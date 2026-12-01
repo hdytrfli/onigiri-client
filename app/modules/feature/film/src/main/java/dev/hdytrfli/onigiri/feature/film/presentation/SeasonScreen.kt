@@ -121,7 +121,8 @@ private fun SeasonScreenLayout(
                     state.season?.let { season ->
                         DetailActionsMenu(
                             itemId = season.id,
-                            actions = setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
+                            actions =
+                                setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
                             onEditImages = { onEditImages(season.id) },
                             onDeleted = { onAction(SeasonAction.OnBackClick) },
                         )

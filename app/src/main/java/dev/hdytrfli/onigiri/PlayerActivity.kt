@@ -55,7 +55,8 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.databinding.ActivityPlayerBinding
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailViewModel
-import dev.hdytrfli.onigiri.models.FindroidEpisode
+import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
+import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueKind
 import dev.hdytrfli.onigiri.player.local.presentation.PlayerEvents
 import dev.hdytrfli.onigiri.player.local.presentation.PlayerViewModel
 import dev.hdytrfli.onigiri.presentation.player.MediaDetailContent
@@ -63,6 +64,7 @@ import dev.hdytrfli.onigiri.presentation.player.MediaDetailHeader
 import dev.hdytrfli.onigiri.presentation.player.PlayerEpisodeAdapter
 import dev.hdytrfli.onigiri.presentation.player.PlayerMenuAdapter
 import dev.hdytrfli.onigiri.presentation.player.PlayerMenuItem
+import dev.hdytrfli.onigiri.presentation.player.PlayerOptionsTab
 import dev.hdytrfli.onigiri.presentation.player.PlayerStatsPanel
 import dev.hdytrfli.onigiri.presentation.player.SubtitleOffsetControl
 import dev.hdytrfli.onigiri.presentation.player.formatSubtitleOffset
@@ -366,8 +368,8 @@ class PlayerActivity : BasePlayerActivity() {
         setMediaHeaderContent(episodesHeaderComposeView)
 
         val episodeAdapter =
-            PlayerEpisodeAdapter(this) { episode ->
-                viewModel.selectEpisode(episode.id)
+            PlayerEpisodeAdapter(this) { entry ->
+                viewModel.selectEpisode(entry.itemId)
                 hideOptionsSheet(episodesOverlay, episodesPanel, episodesScrim)
             }
         episodesList.adapter = episodeAdapter
@@ -395,8 +397,9 @@ class PlayerActivity : BasePlayerActivity() {
                 launch {
                     var lastLogo: String? = null
                     var lastOverview: String? = null
-                    var lastEpisodes: List<FindroidEpisode> = emptyList()
-                    var lastEpisodeId: UUID? = null
+                    var lastQueue: List<PlayerQueueEntry> = emptyList()
+                    var lastQueueItemId: UUID? = null
+                    var lastQueueKind: PlayerQueueKind? = null
                     viewModel.uiState.collect { uiState ->
                         Timber.d("$uiState")
                         uiState.apply {
@@ -459,15 +462,25 @@ class PlayerActivity : BasePlayerActivity() {
                                 statsButton.isEnabled = true
                             }
 
-                            // Episodes
-                            btnEpisodes.isVisible = currentSeasonEpisodes.isNotEmpty()
+                            // Content sheet: episodes, multi-part videos or collection items.
+                            btnEpisodes.isVisible = currentQueue.isNotEmpty()
+                            if (queueKind != lastQueueKind) {
+                                lastQueueKind = queueKind
+                                episodesTitle.setText(
+                                    when (queueKind) {
+                                        PlayerQueueKind.PARTS -> R.string.player_queue_parts
+                                        PlayerQueueKind.COLLECTION ->
+                                            R.string.player_queue_collection
+                                        else -> R.string.other_episodes
+                                    }
+                                )
+                            }
                             if (
-                                currentSeasonEpisodes != lastEpisodes ||
-                                    currentEpisodeId != lastEpisodeId
+                                currentQueue != lastQueue || currentQueueItemId != lastQueueItemId
                             ) {
-                                lastEpisodes = currentSeasonEpisodes
-                                lastEpisodeId = currentEpisodeId
-                                episodeAdapter.submit(currentSeasonEpisodes, currentEpisodeId)
+                                lastQueue = currentQueue
+                                lastQueueItemId = currentQueueItemId
+                                episodeAdapter.submit(currentQueue, currentQueueItemId)
                             }
 
                             // Media detail sheet follows the current item.
@@ -578,29 +591,40 @@ class PlayerActivity : BasePlayerActivity() {
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_subtitles))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_speed))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_offset))
-        val offsetTabSelected = androidx.compose.runtime.mutableStateOf(false)
+        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_player))
+        val selectedOptionsTab = androidx.compose.runtime.mutableStateOf(0)
         optionsOffset.setContent {
             FindroidTheme {
-                if (offsetTabSelected.value) {
-                    SubtitleOffsetControl(
-                        initialDelaySeconds = viewModel.subtitleDelaySeconds,
-                        onDelayChange = { seconds ->
-                            viewModel.setSubtitleDelay(seconds)
-                            showPlayerOverlayMessage(
-                                getString(
-                                    R.string.player_subtitle_offset_value,
-                                    formatSubtitleOffset(seconds),
+                when (selectedOptionsTab.value) {
+                    3 ->
+                        SubtitleOffsetControl(
+                            initialDelaySeconds = viewModel.subtitleDelaySeconds,
+                            onDelayChange = { seconds ->
+                                viewModel.setSubtitleDelay(seconds)
+                                showPlayerOverlayMessage(
+                                    getString(
+                                        R.string.player_subtitle_offset_value,
+                                        formatSubtitleOffset(seconds),
+                                    )
                                 )
-                            )
-                        },
-                    )
+                            },
+                        )
+                    4 -> {
+                        val options by viewModel.playerOptions.collectAsStateWithLifecycle()
+                        PlayerOptionsTab(
+                            options = options,
+                            onOptionChange = { kind, value ->
+                                viewModel.setPlayerOption(kind, value)
+                            },
+                        )
+                    }
                 }
             }
         }
         optionsTabs.addOnTabSelectedListener(
             object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab) {
-                    offsetTabSelected.value = tab.position == 3
+                    selectedOptionsTab.value = tab.position
                     menuAdapter.submit(optionsItems(tab.position))
                 }
 

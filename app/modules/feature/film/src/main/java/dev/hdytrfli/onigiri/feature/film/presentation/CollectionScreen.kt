@@ -39,6 +39,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.PlayButton
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.models.FindroidItem
@@ -53,9 +54,11 @@ import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.GridSize
+import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import java.util.UUID
+import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
 fun CollectionScreen(
@@ -67,6 +70,7 @@ fun CollectionScreen(
     viewModel: CollectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val playbackLauncher = LocalPlaybackLauncher.current
 
     LaunchedEffect(true) { viewModel.loadItems(collectionId) }
     OfflineModeReload { viewModel.loadItems(collectionId, force = true) }
@@ -80,6 +84,13 @@ fun CollectionScreen(
             }
         },
         onEditImages = navigateToEditImages,
+        onPlayAll = {
+            playbackLauncher.launch(
+                itemId = collectionId,
+                itemKind = BaseItemKind.BOX_SET,
+                startFromBeginning = false,
+            )
+        },
         onRefresh = { viewModel.retry(collectionId) },
     )
 }
@@ -89,6 +100,7 @@ private fun CollectionDetailLayout(
     state: CollectionState,
     onAction: (CollectionAction) -> Unit,
     onEditImages: (UUID) -> Unit = {},
+    onPlayAll: () -> Unit = {},
     onRefresh: () -> Unit = {},
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
 ) {
@@ -136,7 +148,8 @@ private fun CollectionDetailLayout(
                         state.collection?.let { collection ->
                             DetailActionsMenu(
                                 itemId = collection.id,
-                                actions = setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
+                                actions =
+                                    setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
                                 onEditImages = { onEditImages(collection.id) },
                                 onDeleted = { onAction(CollectionAction.OnBackClick) },
                             )
@@ -194,6 +207,14 @@ private fun CollectionDetailLayout(
                             if (collection.overview.isNotBlank()) {
                                 Spacer(Modifier.height(MaterialTheme.spacings.small))
                                 OverviewText(text = collection.overview, maxCollapsedLines = 3)
+                            }
+                            if (state.items.isNotEmpty()) {
+                                Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                PlayButton(
+                                    item = collection,
+                                    onClick = onPlayAll,
+                                    label = stringResource(CoreR.string.play_all),
+                                )
                             }
                             Spacer(Modifier.height(MaterialTheme.spacings.medium))
                         }

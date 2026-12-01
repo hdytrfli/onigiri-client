@@ -57,6 +57,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     // After the finger is lifted, keep drawing the scrub position until the player has seeked
     // there, otherwise the periodic position updates snap the bar back to the old position.
     private var awaitingSeek: Boolean = false
+    // When we started waiting for the player to reach the seek target. A paused player or a seek
+    // that snaps to a keyframe never reports a position near the target, so the wait is bounded.
+    private var awaitingSeekSince: Long = 0L
     private var animatedPosition: Long = 0L
     private var seekAnimator: ValueAnimator? = null
 
@@ -116,6 +119,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                         // Hold the scrub position until the player reports a position near it.
                         scrubPosition = position
                         awaitingSeek = true
+                        awaitingSeekSince = SystemClock.elapsedRealtime()
                     } else {
                         // A tap jumps to the tapped timestamp: animate the bar to it instead of
                         // snapping. The player seek itself still starts immediately.
@@ -131,6 +135,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         seekAnimator?.cancel()
         scrubPosition = target
         awaitingSeek = true
+        awaitingSeekSince = SystemClock.elapsedRealtime()
         animatedPosition = currentPosition
         seekAnimator =
             ValueAnimator.ofFloat(currentPosition.toFloat(), target.toFloat()).apply {
@@ -148,8 +153,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         currentPosition = position
         if (seekAnimator?.isRunning != true) {
             animatedPosition = position
-            if (awaitingSeek && kotlin.math.abs(position - scrubPosition) <= SEEK_TOLERANCE_MS) {
-                awaitingSeek = false
+            if (awaitingSeek) {
+                val reachedTarget = kotlin.math.abs(position - scrubPosition) <= SEEK_TOLERANCE_MS
+                val timedOut =
+                    SystemClock.elapsedRealtime() - awaitingSeekSince > AWAIT_SEEK_TIMEOUT_MS
+                // Release the hold when the player gets there, and also when it never will (a
+                // paused seek, or a seek that snapped to a keyframe). Without the timeout the bar
+                // stays frozen on the scrub position for the rest of playback.
+                if (reachedTarget || timedOut) awaitingSeek = false
             }
         }
         super.setPosition(position)
@@ -203,6 +214,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                         scrubbing = false
                         scrubPosition = target
                         awaitingSeek = true
+                        awaitingSeekSince = SystemClock.elapsedRealtime()
                         invalidate()
                     }
                     null -> Unit
@@ -350,6 +362,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
 /** How close the player's position must be to the scrub position before we trust it again. */
 private const val SEEK_TOLERANCE_MS = 1_000L
+
+/** Give up waiting for the player to reach the seek target after this long. */
+private const val AWAIT_SEEK_TIMEOUT_MS = 1_500L
 
 /** Hold this long before the seek bar switches from tap-to-jump to relative scrubbing. */
 private const val HOLD_TO_SCRUB_MS = 180L

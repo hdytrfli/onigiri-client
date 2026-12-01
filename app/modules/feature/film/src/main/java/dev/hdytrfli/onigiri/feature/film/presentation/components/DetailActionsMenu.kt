@@ -83,8 +83,7 @@ fun DetailActionsMenu(
     val showSubtitleSearch =
         DetailAction.SUBTITLE_SEARCH in actions && subtitleState.canManageSubtitles
     val showIdentify = DetailAction.IDENTIFY in actions && identifyState.canManage
-    val showRefreshMetadata =
-        DetailAction.REFRESH_METADATA in actions && identifyState.canManage
+    val showRefreshMetadata = DetailAction.REFRESH_METADATA in actions && identifyState.canManage
     val showEditImages = DetailAction.EDIT_IMAGES in actions && identifyState.canManage
     val showDelete = deleteController.canDelete
 

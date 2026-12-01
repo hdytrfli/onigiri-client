@@ -175,6 +175,11 @@ class JellyfinRepositoryImpl(
                 .orEmpty()
         }
 
+    override suspend fun getAdditionalParts(itemId: UUID): List<BaseItemDto> =
+        withContext(Dispatchers.IO) {
+            jellyfinApi.videosApi.getAdditionalPart(itemId = itemId).content.items
+        }
+
     override suspend fun getShow(itemId: UUID): FindroidShow =
         withContext(Dispatchers.IO) {
             jellyfinApi.userLibraryApi
@@ -1197,8 +1202,7 @@ class JellyfinRepositoryImpl(
                 imageRefreshMode = mode,
                 replaceAllMetadata = option == MetadataRefreshOption.ALL,
                 replaceAllImages = option != MetadataRefreshOption.SCAN && replaceAllImages,
-                regenerateTrickplay =
-                    option != MetadataRefreshOption.SCAN && regenerateTrickplay,
+                regenerateTrickplay = option != MetadataRefreshOption.SCAN && regenerateTrickplay,
             )
         }
     }

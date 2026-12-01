@@ -200,7 +200,7 @@
     <string name="pref_player_mpv_sub_border_style">Border style</string>
     <string name="pref_player_mpv_sub_ass_override">ASS style override</string>
     <string name="pref_player_mpv_sub_pos">Position</string>
-    <string name="pref_player_mpv_sub_pos_summary" formatted="false">Vertical position of the subtitles, 0% at the top and 100% at the bottom</string>
+    <string name="pref_player_mpv_sub_pos_summary">Position of default subtitles, 0% at the top and 100% at the bottom. Styled ASS/SSA subtitles follow their own position unless ASS style override is enabled.</string>
     <string name="pref_player_mpv_sub_anchor">Subtitles anchored to</string>
     <string name="pref_player_mpv_sub_anchor_summary">Which area the subtitle position is measured against</string>
     <string name="advanced">Advanced</string>

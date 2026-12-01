@@ -61,6 +61,9 @@ private const val VIDEO_SYNC = "display-resample"
 /** How far dynamic zoom goes: 1.585 in mpv's log2 scale is three times the fitted size. */
 private const val DYNAMIC_ZOOM_MAX = 1.585
 
+/** mpv's neutral subtitle position: ASS subtitles render exactly as their script says. */
+private const val ASS_NEUTRAL_SUB_POS = 100
+
 /** Zooming out below the fit is allowed, as far as half size. */
 private const val DYNAMIC_ZOOM_MIN = -1.0
 
@@ -1718,6 +1721,52 @@ class MPVPlayer(
 
     override fun setAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean) {
         TODO("Not yet implemented")
+    }
+
+    /** Switches the video output at runtime when the player sheet changes it. */
+    fun setVideoOutputRuntime(value: String) {
+        runCatching { MPVLib.setPropertyString("vo", value) }
+    }
+
+    /** Switches the audio output at runtime when the player sheet changes it. */
+    fun setAudioOutputRuntime(value: String) {
+        runCatching { MPVLib.setPropertyString("ao", value) }
+    }
+
+    /**
+     * Switches hardware decoding at runtime. Unlike vo/ao this is a plain property, so mpv applies
+     * it on the next decoded frame.
+     */
+    fun setHardwareDecodingRuntime(value: String) {
+        runCatching { MPVLib.setPropertyString("hwdec", value) }
+    }
+
+    private var configuredSubPos: Int = 100
+    private var assStyleOverridden: Boolean = true
+    private var subtitleIsAss: Boolean = false
+
+    /**
+     * Applies the configured subtitle position. Plain text subtitles always use it; ASS/SSA
+     * subtitles only follow it when the user's style override says so, otherwise they keep the
+     * position from the script.
+     */
+    fun configureSubtitlePosition(position: Int, assOverridden: Boolean) {
+        configuredSubPos = position
+        assStyleOverridden = assOverridden
+        applySubtitlePosition()
+    }
+
+    /** Called when the selected subtitle track changes, so ASS keeps its scripted position. */
+    fun setSubtitleTrackIsAss(isAss: Boolean) {
+        if (subtitleIsAss == isAss) return
+        subtitleIsAss = isAss
+        applySubtitlePosition()
+    }
+
+    private fun applySubtitlePosition() {
+        val effective =
+            if (subtitleIsAss && !assStyleOverridden) ASS_NEUTRAL_SUB_POS else configuredSubPos
+        runCatching { MPVLib.setPropertyString("sub-pos", effective.toString()) }
     }
 
     fun updateZoomMode(enabled: Boolean) {

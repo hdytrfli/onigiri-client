@@ -38,6 +38,12 @@ interface JellyfinRepository {
 
     suspend fun getEpisode(itemId: UUID): FindroidEpisode
 
+    /**
+     * The other parts of a multi-part video, excluding [itemId] itself. Empty for single-part
+     * videos. Parts are returned in server order.
+     */
+    suspend fun getAdditionalParts(itemId: UUID): List<BaseItemDto>
+
     suspend fun getMovie(itemId: UUID): FindroidMovie
 
     /** Recommendations for a movie, show, or other item. */
@@ -237,9 +243,9 @@ interface JellyfinRepository {
     suspend fun deleteItem(itemId: UUID)
 
     /**
-     * Asks the server to refresh [itemId]'s metadata and images, mirroring the web client's
-     * refresh dialog. [replaceAllImages] and [regenerateTrickplay] only apply when the chosen
-     * option is not [MetadataRefreshOption.SCAN].
+     * Asks the server to refresh [itemId]'s metadata and images, mirroring the web client's refresh
+     * dialog. [replaceAllImages] and [regenerateTrickplay] only apply when the chosen option is not
+     * [MetadataRefreshOption.SCAN].
      */
     suspend fun refreshMetadata(
         itemId: UUID,

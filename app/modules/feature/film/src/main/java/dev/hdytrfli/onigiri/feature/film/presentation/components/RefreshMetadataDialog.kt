@@ -56,8 +56,7 @@ fun RefreshMetadataDialog(
         viewModel.events.collect { event ->
             when (event) {
                 RefreshMetadataEvent.Queued ->
-                    Toast.makeText(context, CoreR.string.refresh_queued, Toast.LENGTH_SHORT)
-                        .show()
+                    Toast.makeText(context, CoreR.string.refresh_queued, Toast.LENGTH_SHORT).show()
                 is RefreshMetadataEvent.Error ->
                     Toast.makeText(
                             context,

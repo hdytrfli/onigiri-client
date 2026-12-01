@@ -217,10 +217,10 @@ private fun EpisodeScreenLayout(
                                 itemId = episode.id,
                                 actions =
                                     setOf(
-                                            DetailAction.SUBTITLE_SEARCH,
-                                            DetailAction.REFRESH_METADATA,
-                                            DetailAction.EDIT_IMAGES,
-                                        ),
+                                        DetailAction.SUBTITLE_SEARCH,
+                                        DetailAction.REFRESH_METADATA,
+                                        DetailAction.EDIT_IMAGES,
+                                    ),
                                 onSubtitleSearch = { onSubtitleSearch(episode.id) },
                                 onEditImages = { onEditImages(episode.id) },
                                 onDeleted = { onAction(EpisodeAction.OnBackClick) },

@@ -95,6 +95,11 @@
     <string name="player_menu_tab_subtitles">Subtitles</string>
     <string name="player_menu_tab_speed">Speed</string>
     <string name="player_menu_tab_offset">Offset</string>
+    <string name="player_menu_tab_player">Player</string>
+    <string name="player_tab_options_summary">Applies to this video and is remembered for it. Defaults come from Settings.</string>
+    <string name="player_option_hardware_decoding">Hardware decoding</string>
+    <string name="player_option_video_output">Video output</string>
+    <string name="player_option_audio_output">Audio output</string>
     <string name="track_unknown">Unknown</string>
     <string name="track_none_audio">No audio</string>
     <string name="track_none_subtitle">No subtitle</string>
@@ -121,6 +126,9 @@
     <string name="player_screen_unlocked">Screen unlocked</string>
     <string name="player_controls_info">Media details</string>
     <string name="other_episodes">Other episodes</string>
+    <string name="player_queue_parts">Parts</string>
+    <string name="player_queue_collection">Collection items</string>
+    <string name="player_part_name">Part %1$d</string>
     <string name="subtitle_font_title">Subtitle font</string>
     <string name="subtitle_font_preview_sample">The quick brown fox jumps over the lazy dog</string>
     <string name="subtitle_font_section_default">Default</string>

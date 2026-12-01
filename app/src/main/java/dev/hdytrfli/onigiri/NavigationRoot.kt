@@ -62,6 +62,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.SeasonScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowsScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.SubtitleSearchScreen
+import dev.hdytrfli.onigiri.feature.film.presentation.components.RefreshMetadataHost
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeSearchResult
 import dev.hdytrfli.onigiri.feature.film.presentation.music.AlbumDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.ArtistDetailScreen
@@ -77,6 +78,7 @@ import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.models.FindroidVideo
 import dev.hdytrfli.onigiri.models.MusicFavoriteKind
 import dev.hdytrfli.onigiri.navigation.navigateOrReuse
 import dev.hdytrfli.onigiri.navigation.resumedAction
@@ -97,7 +99,6 @@ import dev.hdytrfli.onigiri.ui.components.AppSnackbarHost
 import dev.hdytrfli.onigiri.ui.components.AppSnackbarTone
 import dev.hdytrfli.onigiri.ui.components.TAB_TRANSITION_SPEC
 import dev.hdytrfli.onigiri.ui.components.showAppSnackbar
-import dev.hdytrfli.onigiri.feature.film.presentation.components.RefreshMetadataHost
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
@@ -368,92 +369,94 @@ private fun MainNavigation(
     ) {
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
-            NavDisplay(
-                entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
-                onBack = { navigator.goBack() },
-                transitionSpec = {
-                    if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
-                },
-                popTransitionSpec = {
-                    if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
-                },
-                predictivePopTransitionSpec = { _ ->
-                    if (predictiveBack) {
-                        PAGE_TRANSITION_SPEC
-                    } else {
-                        NO_PREVIEW_TRANSITION_SPEC
-                    }
-                },
-            )
-            // Predictive back drives NavDisplay's own animation session, whose commit is the
-            // predictive transform (a no-op when the preview is off). Intercept the gesture with a
-            // plain callback instead, so it commits straight into the normal pop transition -
-            // exactly like the in-app back button, and with no preview while dragging.
-            if (!predictiveBack) {
-                BackHandler(enabled = navigationState.currentBackStack().size > 1) {
-                    navigator.goBack()
-                }
-            }
-            val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
-            val miniStartInset by
-                animateDpAsState(
-                    targetValue = if (suiteVisible) LocalSuiteStartInset.current else 0.dp,
-                    label = "mini-player-start-inset",
-                )
-            val miniBottomInset by
-                animateDpAsState(
-                    targetValue = if (suiteVisible) LocalSuiteBottomInset.current else 0.dp,
-                    label = "mini-player-bottom-inset",
-                )
-            AnimatedVisibility(
-                visible = showMiniPlayer,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                Box(
-                    modifier =
-                        Modifier.padding(
-                            start = miniStartInset,
-                            bottom = miniBottomInset,
-                        )
-                ) {
-                    MiniMusicPlayerHost(viewModel = musicPlayerViewModel)
-                }
-            }
-
-            // The suite is drawn over the content, outside the NavDisplay, so a page transition
-            // never moves it: switching tabs animates only the content behind it. Its presence is
-            // animated, so hiding it on immersive pages is a quick fade instead of a pop.
-            AnimatedVisibility(
-                visible = suiteVisible,
-                enter = SUITE_ENTER_TRANSITION,
-                exit = SUITE_EXIT_TRANSITION,
-                modifier =
-                    Modifier.align(
-                        if (suiteType == NavigationSuiteType.NavigationRail) {
-                            Alignment.CenterStart
+                NavDisplay(
+                    entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                    onBack = { navigator.goBack() },
+                    transitionSpec = {
+                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
+                    },
+                    popTransitionSpec = {
+                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
+                    },
+                    predictivePopTransitionSpec = { _ ->
+                        if (predictiveBack) {
+                            PAGE_TRANSITION_SPEC
                         } else {
-                            Alignment.BottomCenter
+                            NO_PREVIEW_TRANSITION_SPEC
                         }
-                    ),
-            ) {
-                RootNavigationSuite(
-                    navigator = navigator,
-                    selectedRoute = topLevelRoute,
-                    suiteType = suiteType,
+                    },
                 )
-            }
-            AppSnackbarHost(
-                hostState = snackbarHostState,
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(
-                            start = MaterialTheme.spacings.gutter,
-                            end = MaterialTheme.spacings.gutter,
-                            bottom =
-                                LocalSuiteBottomInset.current +
-                                    if (showMiniPlayer) 92.dp else 12.dp,
+                // Predictive back drives NavDisplay's own animation session, whose commit is the
+                // predictive transform (a no-op when the preview is off). Intercept the gesture
+                // with a
+                // plain callback instead, so it commits straight into the normal pop transition -
+                // exactly like the in-app back button, and with no preview while dragging.
+                if (!predictiveBack) {
+                    BackHandler(enabled = navigationState.currentBackStack().size > 1) {
+                        navigator.goBack()
+                    }
+                }
+                val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
+                val miniStartInset by
+                    animateDpAsState(
+                        targetValue = if (suiteVisible) LocalSuiteStartInset.current else 0.dp,
+                        label = "mini-player-start-inset",
+                    )
+                val miniBottomInset by
+                    animateDpAsState(
+                        targetValue = if (suiteVisible) LocalSuiteBottomInset.current else 0.dp,
+                        label = "mini-player-bottom-inset",
+                    )
+                AnimatedVisibility(
+                    visible = showMiniPlayer,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier.padding(
+                                start = miniStartInset,
+                                bottom = miniBottomInset,
+                            )
+                    ) {
+                        MiniMusicPlayerHost(viewModel = musicPlayerViewModel)
+                    }
+                }
+
+                // The suite is drawn over the content, outside the NavDisplay, so a page transition
+                // never moves it: switching tabs animates only the content behind it. Its presence
+                // is
+                // animated, so hiding it on immersive pages is a quick fade instead of a pop.
+                AnimatedVisibility(
+                    visible = suiteVisible,
+                    enter = SUITE_ENTER_TRANSITION,
+                    exit = SUITE_EXIT_TRANSITION,
+                    modifier =
+                        Modifier.align(
+                            if (suiteType == NavigationSuiteType.NavigationRail) {
+                                Alignment.CenterStart
+                            } else {
+                                Alignment.BottomCenter
+                            }
                         ),
-            )
+                ) {
+                    RootNavigationSuite(
+                        navigator = navigator,
+                        selectedRoute = topLevelRoute,
+                        suiteType = suiteType,
+                    )
+                }
+                AppSnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .padding(
+                                start = MaterialTheme.spacings.gutter,
+                                end = MaterialTheme.spacings.gutter,
+                                bottom =
+                                    LocalSuiteBottomInset.current +
+                                        if (showMiniPlayer) 92.dp else 12.dp,
+                            ),
+                )
             }
         }
     }
@@ -1007,6 +1010,7 @@ private fun navigateToItem(navigator: Navigator, item: FindroidItem) {
         is FindroidShow -> navigator.navigate(ShowRoute(showId = item.id.toString()))
         is FindroidSeason -> navigator.navigate(SeasonRoute(seasonId = item.id.toString()))
         is FindroidEpisode -> navigator.navigate(EpisodeRoute(episodeId = item.id.toString()))
+        is FindroidVideo -> Unit
         is FindroidCollection ->
             navigator.navigate(
                 LibraryRoute(

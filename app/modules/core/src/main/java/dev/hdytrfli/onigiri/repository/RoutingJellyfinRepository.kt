@@ -52,6 +52,9 @@ class RoutingJellyfinRepository(
 
     override suspend fun getMovie(itemId: UUID): FindroidMovie = current().getMovie(itemId)
 
+    override suspend fun getAdditionalParts(itemId: UUID): List<BaseItemDto> =
+        current().getAdditionalParts(itemId)
+
     override suspend fun getSimilarItems(itemId: UUID): List<FindroidItem> =
         current().getSimilarItems(itemId)
 

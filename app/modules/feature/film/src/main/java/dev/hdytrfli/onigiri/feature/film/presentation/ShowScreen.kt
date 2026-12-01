@@ -146,7 +146,8 @@ private fun ShowScreenLayout(
                     state.show?.let { show ->
                         DetailActionsMenu(
                             itemId = show.id,
-                            actions = setOf(
+                            actions =
+                                setOf(
                                     DetailAction.IDENTIFY,
                                     DetailAction.REFRESH_METADATA,
                                     DetailAction.EDIT_IMAGES,

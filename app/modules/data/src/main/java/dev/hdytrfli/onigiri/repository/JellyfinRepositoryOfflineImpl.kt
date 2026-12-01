@@ -73,6 +73,8 @@ class JellyfinRepositoryOfflineImpl(
 
     override suspend fun getItemCollections(itemId: UUID): List<FindroidItem> = emptyList()
 
+    override suspend fun getAdditionalParts(itemId: UUID): List<BaseItemDto> = emptyList()
+
     override suspend fun getShow(itemId: UUID): FindroidShow =
         withContext(Dispatchers.IO) {
             database.getShow(itemId).toFindroidShow(database, jellyfinApi.userId!!)

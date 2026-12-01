@@ -16,9 +16,8 @@ import kotlinx.coroutines.launch
 
 /** Backs the refresh-metadata dialog shared by detail pages and list cards. */
 @HiltViewModel
-class RefreshMetadataViewModel
-@Inject
-constructor(private val repository: JellyfinRepository) : ViewModel() {
+class RefreshMetadataViewModel @Inject constructor(private val repository: JellyfinRepository) :
+    ViewModel() {
     private val _state = MutableStateFlow(RefreshMetadataState())
     val state = _state.asStateFlow()
 

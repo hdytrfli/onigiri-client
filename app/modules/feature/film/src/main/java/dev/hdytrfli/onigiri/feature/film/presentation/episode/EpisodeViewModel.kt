@@ -102,7 +102,9 @@ constructor(
     }
 
     private suspend fun getGuestStars(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
-        return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.GUEST_STAR } }
+        return withContext(Dispatchers.Default) {
+            people.filter { it.type == PersonKind.GUEST_STAR }
+        }
     }
 
     private suspend fun getDirector(people: List<FindroidItemPerson>): FindroidItemPerson? {

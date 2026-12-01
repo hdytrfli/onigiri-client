@@ -130,9 +130,7 @@ private fun IdentifyScreenLayout(
             return@TopBarPageShell
         }
         LazyColumn(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(horizontal = MaterialTheme.spacings.gutter),
+            modifier = Modifier.fillMaxSize().padding(horizontal = MaterialTheme.spacings.gutter),
             contentPadding =
                 PaddingValues(
                     top = LocalRootPageContentInset.current + MaterialTheme.spacings.gutter,
@@ -141,110 +139,106 @@ private fun IdentifyScreenLayout(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-                item {
-                    IdentifyCard {
-                        IdentifyField(
-                            label = stringResource(CoreR.string.identify_name),
-                            hint =
-                                when (musicKind) {
-                                    "artist" ->
-                                        stringResource(CoreR.string.identify_music_artist_hint)
-                                    "album" ->
-                                        stringResource(CoreR.string.identify_music_album_hint)
-                                    else -> stringResource(CoreR.string.identify_name_hint)
-                                },
-                            icon =
-                                if (musicKind == null) CoreR.drawable.ic_film
-                                else CoreR.drawable.ic_music,
-                            value = state.query,
-                            onValueChange = onQueryChange,
+            item {
+                IdentifyCard {
+                    IdentifyField(
+                        label = stringResource(CoreR.string.identify_name),
+                        hint =
+                            when (musicKind) {
+                                "artist" -> stringResource(CoreR.string.identify_music_artist_hint)
+                                "album" -> stringResource(CoreR.string.identify_music_album_hint)
+                                else -> stringResource(CoreR.string.identify_name_hint)
+                            },
+                        icon =
+                            if (musicKind == null) CoreR.drawable.ic_film
+                            else CoreR.drawable.ic_music,
+                        value = state.query,
+                        onValueChange = onQueryChange,
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
+                    )
+                    // Advanced fields use one column on every detail type. Music providers do
+                    // not use IMDb/TMDb/TVDb, so those identifiers are replaced by the music
+                    // metadata provider IDs.
+                    AnimatedVisibility(visible = state.advanced) {
+                        Column(
                             modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
-                        )
-                        // Advanced fields use one column on every detail type. Music providers do
-                        // not use IMDb/TMDb/TVDb, so those identifiers are replaced by the music
-                        // metadata provider IDs.
-                        AnimatedVisibility(visible = state.advanced) {
-                            Column(
-                                modifier =
-                                    Modifier.padding(horizontal = MaterialTheme.spacings.medium),
-                                verticalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.medium),
-                            ) {
+                            verticalArrangement =
+                                Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                        ) {
+                            IdentifyField(
+                                label = stringResource(CoreR.string.identify_year),
+                                hint = stringResource(CoreR.string.identify_year_field_hint),
+                                icon = CoreR.drawable.ic_calendar,
+                                value = state.year,
+                                onValueChange = onYearChange,
+                                keyboardType = KeyboardType.Number,
+                            )
+                            if (musicKind == null) {
                                 IdentifyField(
-                                    label = stringResource(CoreR.string.identify_year),
-                                    hint = stringResource(CoreR.string.identify_year_field_hint),
-                                    icon = CoreR.drawable.ic_calendar,
-                                    value = state.year,
-                                    onValueChange = onYearChange,
+                                    label = stringResource(CoreR.string.identify_imdb),
+                                    hint = stringResource(CoreR.string.identify_imdb_hint),
+                                    icon = CoreR.drawable.ic_video,
+                                    value = state.imdbId,
+                                    onValueChange = onImdbChange,
+                                )
+                                IdentifyField(
+                                    label = stringResource(CoreR.string.identify_tmdb),
+                                    hint = stringResource(CoreR.string.identify_tmdb_hint),
+                                    icon = CoreR.drawable.ic_video,
+                                    value = state.tmdbId,
+                                    onValueChange = onTmdbChange,
                                     keyboardType = KeyboardType.Number,
                                 )
-                                if (musicKind == null) {
-                                    IdentifyField(
-                                        label = stringResource(CoreR.string.identify_imdb),
-                                        hint = stringResource(CoreR.string.identify_imdb_hint),
-                                        icon = CoreR.drawable.ic_video,
-                                        value = state.imdbId,
-                                        onValueChange = onImdbChange,
-                                    )
-                                    IdentifyField(
-                                        label = stringResource(CoreR.string.identify_tmdb),
-                                        hint = stringResource(CoreR.string.identify_tmdb_hint),
-                                        icon = CoreR.drawable.ic_video,
-                                        value = state.tmdbId,
-                                        onValueChange = onTmdbChange,
-                                        keyboardType = KeyboardType.Number,
-                                    )
-                                    IdentifyField(
-                                        label = stringResource(CoreR.string.identify_tvdb),
-                                        hint = stringResource(CoreR.string.identify_tvdb_hint),
-                                        icon = CoreR.drawable.ic_video,
-                                        value = state.tvdbId,
-                                        onValueChange = onTvdbChange,
-                                        keyboardType = KeyboardType.Number,
-                                    )
-                                } else {
-                                    IdentifyField(
-                                        label = stringResource(CoreR.string.identify_musicbrainz),
-                                        hint =
-                                            stringResource(CoreR.string.identify_musicbrainz_hint),
-                                        icon = CoreR.drawable.ic_music,
-                                        value = state.musicBrainzId,
-                                        onValueChange = onMusicBrainzChange,
-                                    )
-                                    IdentifyField(
-                                        label = stringResource(CoreR.string.identify_discogs),
-                                        hint = stringResource(CoreR.string.identify_discogs_hint),
-                                        icon = CoreR.drawable.ic_music,
-                                        value = state.discogsId,
-                                        onValueChange = onDiscogsChange,
-                                        keyboardType = KeyboardType.Number,
-                                    )
-                                }
+                                IdentifyField(
+                                    label = stringResource(CoreR.string.identify_tvdb),
+                                    hint = stringResource(CoreR.string.identify_tvdb_hint),
+                                    icon = CoreR.drawable.ic_video,
+                                    value = state.tvdbId,
+                                    onValueChange = onTvdbChange,
+                                    keyboardType = KeyboardType.Number,
+                                )
+                            } else {
+                                IdentifyField(
+                                    label = stringResource(CoreR.string.identify_musicbrainz),
+                                    hint = stringResource(CoreR.string.identify_musicbrainz_hint),
+                                    icon = CoreR.drawable.ic_music,
+                                    value = state.musicBrainzId,
+                                    onValueChange = onMusicBrainzChange,
+                                )
+                                IdentifyField(
+                                    label = stringResource(CoreR.string.identify_discogs),
+                                    hint = stringResource(CoreR.string.identify_discogs_hint),
+                                    icon = CoreR.drawable.ic_music,
+                                    value = state.discogsId,
+                                    onValueChange = onDiscogsChange,
+                                    keyboardType = KeyboardType.Number,
+                                )
                             }
                         }
-                        // Only the advanced toggle is separated, so the fields read as one group.
-                        IdentifyDivider()
-                        AdvancedRow(
-                            checked = state.advanced,
-                            onCheckedChange = onAdvancedChange,
+                    }
+                    // Only the advanced toggle is separated, so the fields read as one group.
+                    IdentifyDivider()
+                    AdvancedRow(
+                        checked = state.advanced,
+                        onCheckedChange = onAdvancedChange,
+                    )
+                }
+            }
+
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    AppButton(onClick = onSearch, enabled = state.query.isNotBlank()) {
+                        Text(text = stringResource(CoreR.string.search))
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_arrow_up_right),
+                            contentDescription = null,
                         )
                     }
                 }
-
-                item {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        AppButton(onClick = onSearch, enabled = state.query.isNotBlank()) {
-                            Text(text = stringResource(CoreR.string.search))
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_arrow_up_right),
-                                contentDescription = null,
-                            )
-                        }
-                    }
-                }
+            }
         }
     }
 }

@@ -11,16 +11,20 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerChapter
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerItem
 import dev.hdytrfli.onigiri.player.core.domain.models.Trickplay
 import dev.hdytrfli.onigiri.player.local.R
+import dev.hdytrfli.onigiri.player.local.domain.PlayerOptionOverrides
+import dev.hdytrfli.onigiri.player.local.domain.PlayerOptionsStore
+import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
+import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueKind
 import dev.hdytrfli.onigiri.player.local.domain.PlaylistManager
 import dev.hdytrfli.onigiri.player.local.domain.StreamInfo
 import dev.hdytrfli.onigiri.player.local.domain.TrackSelectionStore
@@ -43,7 +47,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.SessionInfoDto
 import org.jellyfin.sdk.model.api.TranscodeReason
 import timber.log.Timber
@@ -60,6 +63,7 @@ constructor(
     private val repository: JellyfinRepository,
     private val appPreferences: AppPreferences,
     private val trackSelectionStore: TrackSelectionStore,
+    private val playerOptionsStore: PlayerOptionsStore,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel(), Player.Listener {
     val player: MPVPlayer
@@ -78,6 +82,20 @@ constructor(
     private val eventsChannel = Channel<PlayerEvents>()
     val eventsChannelFlow = eventsChannel.receiveAsFlow()
 
+    private val _playerOptions =
+        MutableStateFlow(
+            MpvPlayerOptions(
+                videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
+                audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
+                hardwareDecoding = appPreferences.getValue(appPreferences.playerMpvHwdec),
+            )
+        )
+
+    /** Effective decoder options for the current item: per-item overrides over the app defaults. */
+    val playerOptions = _playerOptions.asStateFlow()
+
+    private var playerOptionsItemId: UUID? = null
+
     private val _streamInfo = MutableStateFlow<StreamInfo?>(null)
 
     /** How the server is delivering the current stream, for the stats overlay. */
@@ -95,8 +113,9 @@ constructor(
         val currentEpisodeName: String? = null,
         val currentItemId: UUID? = null,
         val currentItemIsEpisode: Boolean = false,
-        val currentSeasonEpisodes: List<FindroidEpisode> = emptyList(),
-        val currentEpisodeId: UUID? = null,
+        val currentQueue: List<PlayerQueueEntry> = emptyList(),
+        val currentQueueItemId: UUID? = null,
+        val queueKind: PlayerQueueKind = PlayerQueueKind.NONE,
     )
 
     private var items: MutableList<PlayerItem> = mutableListOf()
@@ -191,17 +210,83 @@ constructor(
                 .setSubAssOverride(subOptions.getValue("sub-ass-override"))
                 .setSubShadowOffset(subOptions.getValue("sub-shadow-offset"))
                 .build()
+
+        player.configureSubtitlePosition(
+            position = subOptions.getValue("sub-pos").toIntOrNull() ?: 100,
+            assOverridden = subOptions.getValue("sub-ass-override") != "no",
+        )
+    }
+
+    private fun defaultPlayerOptions(): MpvPlayerOptions =
+        MpvPlayerOptions(
+            videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
+            audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
+            hardwareDecoding = appPreferences.getValue(appPreferences.playerMpvHwdec),
+        )
+
+    private fun loadPlayerOptions(itemId: UUID) {
+        playerOptionsItemId = itemId
+        val defaults = defaultPlayerOptions()
+        val scope = currentTrackScope()
+        val overrides = scope?.let { playerOptionsStore.get(it, itemId) }
+        val effective =
+            MpvPlayerOptions(
+                videoOutput = overrides?.videoOutput ?: defaults.videoOutput,
+                audioOutput = overrides?.audioOutput ?: defaults.audioOutput,
+                hardwareDecoding = overrides?.hardwareDecoding ?: defaults.hardwareDecoding,
+            )
+        _playerOptions.value = effective
+        player.setVideoOutputRuntime(effective.videoOutput)
+        player.setAudioOutputRuntime(effective.audioOutput)
+        player.setHardwareDecodingRuntime(effective.hardwareDecoding)
+    }
+
+    /**
+     * Changes a decoder option for the current item and remembers it for the next time the item
+     * plays. The app-wide options in Settings stay the defaults for other items.
+     */
+    fun setPlayerOption(kind: PlayerOptionKind, value: String) {
+        val current = _playerOptions.value
+        val updated =
+            when (kind) {
+                PlayerOptionKind.VIDEO_OUTPUT -> current.copy(videoOutput = value)
+                PlayerOptionKind.AUDIO_OUTPUT -> current.copy(audioOutput = value)
+                PlayerOptionKind.HARDWARE_DECODING -> current.copy(hardwareDecoding = value)
+            }
+        _playerOptions.value = updated
+
+        when (kind) {
+            PlayerOptionKind.VIDEO_OUTPUT -> player.setVideoOutputRuntime(value)
+            PlayerOptionKind.AUDIO_OUTPUT -> player.setAudioOutputRuntime(value)
+            PlayerOptionKind.HARDWARE_DECODING -> player.setHardwareDecodingRuntime(value)
+        }
+
+        val itemId = playerOptionsItemId ?: return
+        val scope = currentTrackScope() ?: return
+        val defaults = defaultPlayerOptions()
+        playerOptionsStore.set(
+            scope,
+            itemId,
+            PlayerOptionOverrides(
+                videoOutput = updated.videoOutput.takeIf { it != defaults.videoOutput },
+                audioOutput = updated.audioOutput.takeIf { it != defaults.audioOutput },
+                hardwareDecoding =
+                    updated.hardwareDecoding.takeIf { it != defaults.hardwareDecoding },
+            ),
+        )
     }
 
     fun initializePlayer(itemId: UUID, itemKind: String, startFromBeginning: Boolean) {
         player.addListener(this)
+        loadPlayerOptions(itemId)
 
         // A different item is about to play: drop the previous item's episode list so the episodes
         // sheet can't show stale data (e.g. when replacing the media via PiP).
         _uiState.update {
             it.copy(
-                currentSeasonEpisodes = emptyList(),
-                currentEpisodeId = null,
+                currentQueue = emptyList(),
+                currentQueueItemId = null,
+                queueKind = PlayerQueueKind.NONE,
                 currentItemIsEpisode = false,
             )
         }
@@ -404,23 +489,14 @@ constructor(
                                 currentEpisodeName = episodeName,
                                 currentItemId = item.itemId,
                                 currentItemIsEpisode = item.parentIndexNumber != null,
-                                // Movies have no episode list; clear the previous series' one.
-                                currentSeasonEpisodes =
-                                    if (item.parentIndexNumber != null) {
-                                        it.currentSeasonEpisodes
-                                    } else {
-                                        emptyList()
-                                    },
-                                currentEpisodeId =
-                                    if (item.parentIndexNumber != null) it.currentEpisodeId
-                                    else null,
+                                // The content sheet lists whatever is playing: the season, the
+                                // parts of a multi-part video, or a collection's items.
+                                currentQueue = playlistManager.getQueueEntries(),
+                                currentQueueItemId = item.itemId,
+                                queueKind = playlistManager.getQueueKind(),
                                 currentChapters = item.chapters,
                                 fileLoaded = false,
                             )
-                        }
-
-                        if (item.parentIndexNumber != null) {
-                            loadSeasonEpisodes(item.itemId)
                         }
 
                         repository.postPlaybackStart(item.itemId)
@@ -486,6 +562,26 @@ constructor(
     override fun onTracksChanged(tracks: Tracks) {
         applyRememberedTrackSelection(tracks)
         autoSelectSubtitles(tracks)
+        updateSubtitleStylePosition(tracks)
+    }
+
+    /**
+     * Tells the player whether the selected subtitle is ASS/SSA, so the position setting can leave
+     * script-styled subtitles untouched unless the user overrides their style.
+     */
+    private fun updateSubtitleStylePosition(tracks: Tracks) {
+        val selectedText =
+            tracks.groups.firstOrNull { group ->
+                group.type == C.TRACK_TYPE_TEXT && group.isSelected
+            }
+        val format =
+            selectedText?.mediaTrackGroup?.let { group ->
+                runCatching { group.getFormat(0) }.getOrNull()
+            }
+        val isAss =
+            format?.sampleMimeType == MimeTypes.TEXT_SSA ||
+                format?.codecs?.contains("ass", ignoreCase = true) == true
+        player.setSubtitleTrackIsAss(isAss)
     }
 
     /**
@@ -646,21 +742,6 @@ constructor(
     fun selectSpeed(speed: Float) {
         player.setPlaybackSpeed(speed)
         playbackSpeed = speed
-    }
-
-    private suspend fun loadSeasonEpisodes(itemId: UUID) {
-        try {
-            val episode = repository.getEpisode(itemId)
-            val episodes =
-                repository.getEpisodes(
-                    seriesId = episode.seriesId,
-                    seasonId = episode.seasonId,
-                    fields = listOf(ItemFields.OVERVIEW),
-                )
-            _uiState.update { it.copy(currentSeasonEpisodes = episodes, currentEpisodeId = itemId) }
-        } catch (e: Exception) {
-            Timber.e(e)
-        }
     }
 
     fun selectEpisode(itemId: UUID) {
@@ -829,6 +910,19 @@ constructor(
         super.onIsPlayingChanged(isPlaying)
         eventsChannel.trySend(PlayerEvents.IsPlayingChanged(isPlaying))
     }
+}
+
+/** The decoder options shown in the player sheet's Player tab. */
+data class MpvPlayerOptions(
+    val videoOutput: String,
+    val audioOutput: String,
+    val hardwareDecoding: String,
+)
+
+enum class PlayerOptionKind {
+    VIDEO_OUTPUT,
+    AUDIO_OUTPUT,
+    HARDWARE_DECODING,
 }
 
 sealed interface PlayerEvents {

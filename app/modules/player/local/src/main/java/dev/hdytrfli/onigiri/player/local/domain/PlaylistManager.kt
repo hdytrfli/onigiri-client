@@ -8,6 +8,9 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidSourceType
 import dev.hdytrfli.onigiri.models.FindroidSources
+import dev.hdytrfli.onigiri.models.FindroidVideo
+import dev.hdytrfli.onigiri.models.SortBy
+import dev.hdytrfli.onigiri.models.toFindroidVideo
 import dev.hdytrfli.onigiri.player.core.domain.models.ExternalSubtitle
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerChapter
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerItem
@@ -20,11 +23,39 @@ import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaStreamType
 import timber.log.Timber
 
+/** What the player's content sheet is listing for the current queue. */
+enum class PlayerQueueKind {
+    NONE,
+    EPISODES,
+    PARTS,
+    COLLECTION,
+}
+
+/** One row in the player's content sheet, built from the active queue. */
+data class PlayerQueueEntry(
+    val itemId: UUID,
+    val name: String,
+    val episodeNumber: Int? = null,
+    val partNumber: Int? = null,
+    val subtitle: String? = null,
+    val thumbnailUri: String? = null,
+    val played: Boolean = false,
+)
+
 class PlaylistManager @Inject internal constructor(private val repository: JellyfinRepository) {
     private var startItem: FindroidItem? = null
     private var items: List<FindroidItem> = emptyList()
     private val playerItems: MutableList<PlayerItem> = mutableListOf()
+    private var queueKind: PlayerQueueKind = PlayerQueueKind.NONE
+
+    /** Poster used for queue rows that carry no image of their own (parts). */
+    private var queueThumbnailFallback: String? = null
+
     var currentItemIndex: Int = 0
+
+    /** True when the current queue has more than one playable item. */
+    private val hasQueue: Boolean
+        get() = items.size > 1
 
     suspend fun getInitialItem(
         itemId: UUID,
@@ -36,12 +67,9 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
 
         val initialItem =
             when (itemKind) {
-                BaseItemKind.MOVIE -> {
-                    val movie = repository.getMovie(itemId)
-
-                    items = listOf(movie)
-                    movie
-                }
+                BaseItemKind.MOVIE,
+                BaseItemKind.VIDEO -> loadMultiPartVideo(itemId)
+                BaseItemKind.BOX_SET -> loadCollection(itemId)
                 BaseItemKind.SERIES -> {
                     val nextUpEpisode = repository.getNextUp(itemId).firstOrNull()
 
@@ -81,6 +109,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                             ?: episodes.first()
 
                     items = episodes
+                    queueKind = PlayerQueueKind.EPISODES
                     episode
                 }
                 BaseItemKind.SEASON -> {
@@ -106,6 +135,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                     val episode = episodes.first()
 
                     items = episodes
+                    queueKind = PlayerQueueKind.EPISODES
                     episode
                 }
                 BaseItemKind.EPISODE -> {
@@ -126,6 +156,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                             .filter { !it.missing }
 
                     items = episodes
+                    queueKind = PlayerQueueKind.EPISODES
                     episode
                 }
                 else -> null
@@ -137,7 +168,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
 
         startItem = initialItem
 
-        currentItemIndex = items.indexOfFirst { it.id == initialItem.id }
+        currentItemIndex = items.indexOfFirst { it.id == initialItem.id }.coerceAtLeast(0)
 
         val playbackPosition =
             if (!startFromBeginning) initialItem.playbackPositionTicks.div(10000) else 0
@@ -147,31 +178,74 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
         return playerItem
     }
 
+    /**
+     * Builds the queue for a multi-part video: the requested item first, followed by the server's
+     * additional parts. A single-part video keeps a one-item queue, so next/previous do nothing.
+     */
+    private suspend fun loadMultiPartVideo(itemId: UUID): FindroidItem? {
+        val movie = repository.getMovie(itemId)
+        queueThumbnailFallback = movie.images.primary?.toString()
+
+        val additionalParts = runCatching {
+            repository.getAdditionalParts(itemId)
+        }.getOrDefault(emptyList())
+        if (additionalParts.isEmpty()) {
+            items = listOf(movie)
+            queueKind = PlayerQueueKind.NONE
+            return movie
+        }
+
+        val parts = additionalParts.mapIndexed { index, part ->
+            part.toFindroidVideo(repository, partIndex = index + 2)
+        }
+
+        items = listOf(movie) + parts
+        queueKind = PlayerQueueKind.PARTS
+        return movie
+    }
+
+    /**
+     * A collection plays its playable children in release order, the same order the collection page
+     * shows them in.
+     */
+    private suspend fun loadCollection(itemId: UUID): FindroidItem? {
+        val collection = repository.getItem(itemId)
+        val children =
+            repository
+                .getItems(parentId = itemId, sortBy = SortBy.RELEASE_DATE)
+                .filter { item ->
+                    item is FindroidMovie || item is FindroidEpisode || item is FindroidVideo
+                }
+                .filter { it.canPlay }
+
+        if (children.isEmpty()) {
+            return null
+        }
+
+        items = children
+        queueKind = PlayerQueueKind.COLLECTION
+        queueThumbnailFallback = collection?.images?.primary?.toString()
+        return children.first()
+    }
+
     suspend fun getPreviousPlayerItem(): PlayerItem? {
         Timber.d("Retrieving previous player item")
 
-        val itemIndex = currentItemIndex - 1
+        if (!hasQueue || currentItemIndex <= 0) {
+            return null
+        }
+
+        val item = items[currentItemIndex - 1]
         val playerItem =
-            when (startItem) {
-                is FindroidMovie -> null
-                is FindroidEpisode -> {
-                    if (currentItemIndex == 0) {
-                        null
-                    } else {
-                        val item = items[itemIndex]
-                        if (playerItems.firstOrNull { it.itemId == item.id } == null) {
-                            try {
-                                item.toPlayerItem(null, 0L)
-                            } catch (e: Exception) {
-                                Timber.e("Failed to retrieve previous player item: $e")
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
+            if (playerItems.firstOrNull { it.itemId == item.id } == null) {
+                try {
+                    item.toPlayerItem(null, 0L)
+                } catch (e: Exception) {
+                    Timber.e("Failed to retrieve previous player item: $e")
+                    null
                 }
-                else -> null
+            } else {
+                null
             }
 
         if (playerItem != null) {
@@ -184,28 +258,21 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
     suspend fun getNextPlayerItem(): PlayerItem? {
         Timber.d("Retrieving next player item")
 
-        val itemIndex = currentItemIndex + 1
+        if (!hasQueue || currentItemIndex >= items.lastIndex) {
+            return null
+        }
+
+        val item = items[currentItemIndex + 1]
         val playerItem =
-            when (startItem) {
-                is FindroidMovie -> null
-                is FindroidEpisode -> {
-                    if (currentItemIndex == items.lastIndex) {
-                        null
-                    } else {
-                        val item = items[itemIndex]
-                        if (playerItems.firstOrNull { it.itemId == item.id } == null) {
-                            try {
-                                item.toPlayerItem(null, 0L)
-                            } catch (e: Exception) {
-                                Timber.e("Failed to retrieve next player item: $e")
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
+            if (playerItems.firstOrNull { it.itemId == item.id } == null) {
+                try {
+                    item.toPlayerItem(null, 0L)
+                } catch (e: Exception) {
+                    Timber.e("Failed to retrieve next player item: $e")
+                    null
                 }
-                else -> null
+            } else {
+                null
             }
 
         if (playerItem != null) {
@@ -242,6 +309,30 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
 
     /** Index of [itemId] in the underlying item list (e.g. the season), or -1 when absent. */
     fun getItemIndex(itemId: UUID): Int = items.indexOfFirst { it.id == itemId }
+
+    /** The active queue, in play order, for the player's content sheet. */
+    fun getQueueEntries(): List<PlayerQueueEntry> = items.mapIndexed { index, item ->
+        val episode = item as? FindroidEpisode
+        val isPart = queueKind == PlayerQueueKind.PARTS
+        PlayerQueueEntry(
+            itemId = item.id,
+            name = item.name,
+            episodeNumber = episode?.indexNumber,
+            partNumber = if (isPart) index + 1 else null,
+            subtitle =
+                when {
+                    isPart -> item.name
+                    episode != null -> episode.overview.takeIf { it.isNotBlank() }
+                    else -> null
+                },
+            thumbnailUri =
+                (item.images.primary ?: episode?.images?.showPrimary)?.toString()
+                    ?: queueThumbnailFallback,
+            played = item.played,
+        )
+    }
+
+    fun getQueueKind(): PlayerQueueKind = queueKind
 
     private suspend fun FindroidItem.toPlayerItem(
         mediaSourceIndex: Int?,
