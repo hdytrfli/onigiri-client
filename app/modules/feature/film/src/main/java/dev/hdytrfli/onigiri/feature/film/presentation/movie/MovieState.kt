@@ -9,6 +9,7 @@ data class MovieState(
     val movie: FindroidMovie? = null,
     val videoMetadata: VideoMetadata? = null,
     val actors: List<FindroidItemPerson> = emptyList(),
+    val guestStars: List<FindroidItemPerson> = emptyList(),
     val director: FindroidItemPerson? = null,
     val writers: List<FindroidItemPerson> = emptyList(),
     val recommendations: List<FindroidItem> = emptyList(),

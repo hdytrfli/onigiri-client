@@ -11,6 +11,7 @@ data class ShowState(
     val nextUp: FindroidEpisode? = null,
     val seasons: List<FindroidSeason> = emptyList(),
     val actors: List<FindroidItemPerson> = emptyList(),
+    val guestStars: List<FindroidItemPerson> = emptyList(),
     val director: FindroidItemPerson? = null,
     val writers: List<FindroidItemPerson> = emptyList(),
     val recommendations: List<FindroidItem> = emptyList(),

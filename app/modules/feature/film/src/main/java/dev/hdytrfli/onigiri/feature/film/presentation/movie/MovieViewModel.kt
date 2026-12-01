@@ -45,6 +45,7 @@ constructor(
                 val source = movie.sources.firstOrNull()
                 val videoMetadata = if (source != null) videoMetadataParser.parse(source) else null
                 val actors = getActors(movie)
+                val guestStars = getGuestStars(movie)
                 val director = getDirector(movie)
                 val writers = getWriters(movie)
                 val displayExtraInfo = appPreferences.getValue(appPreferences.displayExtraInfo)
@@ -69,6 +70,7 @@ constructor(
                 _state.emit(
                     _state.value.copy(
                         movie = movie,
+                        guestStars = guestStars,
                         videoMetadata = videoMetadata,
                         actors = actors,
                         director = director,
@@ -90,6 +92,12 @@ constructor(
     private suspend fun getActors(item: FindroidMovie): List<FindroidItemPerson> {
         return withContext(Dispatchers.Default) {
             item.people.filter { it.type == PersonKind.ACTOR }
+        }
+    }
+
+    private suspend fun getGuestStars(item: FindroidMovie): List<FindroidItemPerson> {
+        return withContext(Dispatchers.Default) {
+            item.people.filter { it.type == PersonKind.GUEST_STAR }
         }
     }
 

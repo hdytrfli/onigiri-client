@@ -14,6 +14,7 @@ import org.jellyfin.sdk.api.client.extensions.devicesApi
 import org.jellyfin.sdk.api.client.extensions.genresApi
 import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.itemLookupApi
+import org.jellyfin.sdk.api.client.extensions.itemRefreshApi
 import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
@@ -80,6 +81,7 @@ class JellyfinApi(
     val itemsApi = api.itemsApi
     val libraryApi = api.libraryApi
     val itemLookupApi = api.itemLookupApi
+    val itemRefreshApi = api.itemRefreshApi
     val mediaInfoApi = api.mediaInfoApi
     val mediaSegmentsApi = api.mediaSegmentsApi
     val moviesApi = api.moviesApi

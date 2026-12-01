@@ -17,6 +17,7 @@ import dev.hdytrfli.onigiri.models.FindroidPerson
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
+import dev.hdytrfli.onigiri.models.MetadataRefreshOption
 import dev.hdytrfli.onigiri.models.RecommendationCategory
 import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
@@ -488,6 +489,15 @@ class JellyfinRepositoryOfflineImpl(
     ) = Unit
 
     override suspend fun deleteItemImage(itemId: UUID, type: ImageType, index: Int?) = Unit
+
+    override suspend fun refreshMetadata(
+        itemId: UUID,
+        option: MetadataRefreshOption,
+        replaceAllImages: Boolean,
+        regenerateTrickplay: Boolean,
+    ) {
+        throw Exception("Metadata refresh is not available in offline mode")
+    }
 
     override suspend fun deleteItem(itemId: UUID) {
         error("Deleting media is unavailable in offline mode")

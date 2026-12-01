@@ -124,6 +124,24 @@ fun MediaDetailContent(detail: MediaDetailState) {
                 detail.actors.forEach { person -> PersonRow(person = person) }
             }
         }
+
+        if (detail.guestStars.isNotEmpty()) {
+            Column(
+                modifier =
+                    Modifier.padding(
+                        start = MaterialTheme.spacings.default,
+                        end = MaterialTheme.spacings.default,
+                        bottom = MaterialTheme.spacings.default,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+            ) {
+                Text(
+                    text = stringResource(CoreR.string.guest_stars),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                detail.guestStars.forEach { person -> PersonRow(person = person) }
+            }
+        }
     }
 }
 

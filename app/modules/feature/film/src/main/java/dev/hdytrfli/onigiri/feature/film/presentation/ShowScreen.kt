@@ -146,7 +146,11 @@ private fun ShowScreenLayout(
                     state.show?.let { show ->
                         DetailActionsMenu(
                             itemId = show.id,
-                            actions = setOf(DetailAction.IDENTIFY, DetailAction.EDIT_IMAGES),
+                            actions = setOf(
+                                    DetailAction.IDENTIFY,
+                                    DetailAction.REFRESH_METADATA,
+                                    DetailAction.EDIT_IMAGES,
+                                ),
                             onIdentify = { onIdentify(show.id) },
                             onIdentifyApplied = onIdentifyApplied,
                             onEditImages = { onEditImages(show.id) },
@@ -284,6 +288,17 @@ private fun ShowScreenLayout(
                             onAction(ShowAction.NavigateToPerson(personId))
                         },
                         contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                    )
+                }
+                if (state.guestStars.isNotEmpty()) {
+                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    ActorsRow(
+                        actors = state.guestStars,
+                        onActorClick = { personId ->
+                            onAction(ShowAction.NavigateToPerson(personId))
+                        },
+                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        titleRes = CoreR.string.guest_stars,
                     )
                 }
                 if (state.showRecommendations && state.collections.isNotEmpty()) {

@@ -216,7 +216,11 @@ private fun EpisodeScreenLayout(
                             DetailActionsMenu(
                                 itemId = episode.id,
                                 actions =
-                                    setOf(DetailAction.SUBTITLE_SEARCH, DetailAction.EDIT_IMAGES),
+                                    setOf(
+                                            DetailAction.SUBTITLE_SEARCH,
+                                            DetailAction.REFRESH_METADATA,
+                                            DetailAction.EDIT_IMAGES,
+                                        ),
                                 onSubtitleSearch = { onSubtitleSearch(episode.id) },
                                 onEditImages = { onEditImages(episode.id) },
                                 onDeleted = { onAction(EpisodeAction.OnBackClick) },
@@ -350,6 +354,17 @@ private fun EpisodeScreenLayout(
                             onAction(EpisodeAction.NavigateToPerson(personId))
                         },
                         contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                    )
+                }
+                if (state.guestStars.isNotEmpty()) {
+                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    ActorsRow(
+                        actors = state.guestStars,
+                        onActorClick = { personId ->
+                            onAction(EpisodeAction.NavigateToPerson(personId))
+                        },
+                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        titleRes = CoreR.string.guest_stars,
                     )
                 }
                 if (

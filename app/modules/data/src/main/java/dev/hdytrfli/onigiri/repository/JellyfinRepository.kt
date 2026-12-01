@@ -12,6 +12,7 @@ import dev.hdytrfli.onigiri.models.FindroidPerson
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
+import dev.hdytrfli.onigiri.models.MetadataRefreshOption
 import dev.hdytrfli.onigiri.models.RecommendationCategory
 import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
@@ -234,6 +235,18 @@ interface JellyfinRepository {
 
     /** Permanently deletes the item from the Jellyfin server. */
     suspend fun deleteItem(itemId: UUID)
+
+    /**
+     * Asks the server to refresh [itemId]'s metadata and images, mirroring the web client's
+     * refresh dialog. [replaceAllImages] and [regenerateTrickplay] only apply when the chosen
+     * option is not [MetadataRefreshOption.SCAN].
+     */
+    suspend fun refreshMetadata(
+        itemId: UUID,
+        option: MetadataRefreshOption,
+        replaceAllImages: Boolean = false,
+        regenerateTrickplay: Boolean = false,
+    )
 
     /**
      * Moves the image of [type] from [oldIndex] to [newIndex]. The image at index 0 is the primary

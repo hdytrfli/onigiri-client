@@ -136,7 +136,7 @@ private fun CollectionDetailLayout(
                         state.collection?.let { collection ->
                             DetailActionsMenu(
                                 itemId = collection.id,
-                                actions = setOf(DetailAction.EDIT_IMAGES),
+                                actions = setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
                                 onEditImages = { onEditImages(collection.id) },
                                 onDeleted = { onAction(CollectionAction.OnBackClick) },
                             )

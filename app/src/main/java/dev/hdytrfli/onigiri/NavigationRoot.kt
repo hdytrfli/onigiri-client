@@ -97,6 +97,7 @@ import dev.hdytrfli.onigiri.ui.components.AppSnackbarHost
 import dev.hdytrfli.onigiri.ui.components.AppSnackbarTone
 import dev.hdytrfli.onigiri.ui.components.TAB_TRANSITION_SPEC
 import dev.hdytrfli.onigiri.ui.components.showAppSnackbar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.RefreshMetadataHost
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
@@ -365,7 +366,8 @@ private fun MainNavigation(
                 context.startActivity(intent)
             },
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        RefreshMetadataHost {
+            Box(modifier = Modifier.fillMaxSize()) {
             NavDisplay(
                 entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
                 onBack = { navigator.goBack() },
@@ -452,6 +454,7 @@ private fun MainNavigation(
                                     if (showMiniPlayer) 92.dp else 12.dp,
                         ),
             )
+            }
         }
     }
 }

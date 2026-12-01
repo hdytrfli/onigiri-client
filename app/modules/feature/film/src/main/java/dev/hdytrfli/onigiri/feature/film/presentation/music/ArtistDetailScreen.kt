@@ -110,7 +110,11 @@ private fun ArtistDetailLayout(
                     trailingContent = {
                         DetailActionsMenu(
                             itemId = artist.id,
-                            actions = setOf(DetailAction.IDENTIFY, DetailAction.EDIT_IMAGES),
+                            actions = setOf(
+                                DetailAction.IDENTIFY,
+                                DetailAction.REFRESH_METADATA,
+                                DetailAction.EDIT_IMAGES,
+                            ),
                             onIdentify = onIdentify,
                             onEditImages = onEditImages,
                             onIdentifyApplied = onIdentifyApplied,

@@ -31,6 +31,7 @@ import java.util.UUID
 enum class DetailAction {
     SUBTITLE_SEARCH,
     IDENTIFY,
+    REFRESH_METADATA,
     EDIT_IMAGES,
 }
 
@@ -57,10 +58,15 @@ fun DetailActionsMenu(
     val deleteController = rememberMediaDeleteController()
 
     var menuOpen by remember { mutableStateOf(false) }
+    var refreshOpen by remember { mutableStateOf(false) }
     var wasApplying by remember { mutableStateOf(false) }
 
     LaunchedEffect(itemId, actions) {
-        if (DetailAction.IDENTIFY in actions || DetailAction.EDIT_IMAGES in actions) {
+        if (
+            DetailAction.IDENTIFY in actions ||
+                DetailAction.REFRESH_METADATA in actions ||
+                DetailAction.EDIT_IMAGES in actions
+        ) {
             identifyViewModel.loadAdmin()
         }
         if (DetailAction.SUBTITLE_SEARCH in actions) {
@@ -77,12 +83,21 @@ fun DetailActionsMenu(
     val showSubtitleSearch =
         DetailAction.SUBTITLE_SEARCH in actions && subtitleState.canManageSubtitles
     val showIdentify = DetailAction.IDENTIFY in actions && identifyState.canManage
+    val showRefreshMetadata =
+        DetailAction.REFRESH_METADATA in actions && identifyState.canManage
     val showEditImages = DetailAction.EDIT_IMAGES in actions && identifyState.canManage
     val showDelete = deleteController.canDelete
 
     // These actions all need the server, so offline mode hides the trigger entirely.
     if (LocalOfflineMode.current) return
-    if (!showSubtitleSearch && !showIdentify && !showEditImages && !showDelete) return
+    if (
+        !showSubtitleSearch &&
+            !showIdentify &&
+            !showRefreshMetadata &&
+            !showEditImages &&
+            !showDelete
+    )
+        return
 
     Box(modifier = modifier) {
         AppIconButton(
@@ -123,6 +138,16 @@ fun DetailActionsMenu(
                     },
                 )
             }
+            if (showRefreshMetadata) {
+                MenuActionItem(
+                    icon = CoreR.drawable.ic_refresh,
+                    label = stringResource(CoreR.string.refresh_metadata),
+                    onClick = {
+                        menuOpen = false
+                        refreshOpen = true
+                    },
+                )
+            }
             if (showEditImages) {
                 MenuActionItem(
                     icon = CoreR.drawable.ic_gallery_thumbnails,
@@ -144,5 +169,9 @@ fun DetailActionsMenu(
                 )
             }
         }
+    }
+
+    if (refreshOpen) {
+        RefreshMetadataDialog(itemId = itemId, onDismiss = { refreshOpen = false })
     }
 }

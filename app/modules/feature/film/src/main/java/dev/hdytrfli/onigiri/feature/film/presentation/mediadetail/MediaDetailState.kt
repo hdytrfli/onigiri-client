@@ -15,6 +15,7 @@ data class MediaDetailState(
     val genres: List<String> = emptyList(),
     val people: List<FindroidItemPerson> = emptyList(),
     val actors: List<FindroidItemPerson> = emptyList(),
+    val guestStars: List<FindroidItemPerson> = emptyList(),
     val director: FindroidItemPerson? = null,
     val writers: List<FindroidItemPerson> = emptyList(),
     val videoMetadata: VideoMetadata? = null,

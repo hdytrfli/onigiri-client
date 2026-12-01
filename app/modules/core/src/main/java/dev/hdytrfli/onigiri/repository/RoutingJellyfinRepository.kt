@@ -12,6 +12,7 @@ import dev.hdytrfli.onigiri.models.FindroidPerson
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
+import dev.hdytrfli.onigiri.models.MetadataRefreshOption
 import dev.hdytrfli.onigiri.models.RecommendationCategory
 import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
@@ -287,6 +288,20 @@ class RoutingJellyfinRepository(
         current().deleteItemImage(itemId, type, index)
 
     override suspend fun deleteItem(itemId: UUID) = current().deleteItem(itemId)
+
+    override suspend fun refreshMetadata(
+        itemId: UUID,
+        option: MetadataRefreshOption,
+        replaceAllImages: Boolean,
+        regenerateTrickplay: Boolean,
+    ) =
+        current()
+            .refreshMetadata(
+                itemId = itemId,
+                option = option,
+                replaceAllImages = replaceAllImages,
+                regenerateTrickplay = regenerateTrickplay,
+            )
 
     override suspend fun updateItemImageIndex(
         itemId: UUID,

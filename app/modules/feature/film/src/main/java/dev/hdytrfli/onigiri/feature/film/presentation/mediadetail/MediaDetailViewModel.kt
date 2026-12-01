@@ -58,6 +58,7 @@ constructor(
                             communityRating = episode.communityRating,
                             people = people,
                             actors = getActors(people),
+                            guestStars = getGuestStars(people),
                             director = getDirector(people),
                             writers = getWriters(people),
                             videoMetadata =
@@ -81,6 +82,7 @@ constructor(
                             genres = movie.genres,
                             people = movie.people,
                             actors = getActors(movie.people),
+                            guestStars = getGuestStars(movie.people),
                             director = getDirector(movie.people),
                             writers = getWriters(movie.people),
                             videoMetadata =
@@ -97,6 +99,10 @@ constructor(
 
     private suspend fun getActors(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
         return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.ACTOR } }
+    }
+
+    private suspend fun getGuestStars(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
+        return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.GUEST_STAR } }
     }
 
     private suspend fun getDirector(people: List<FindroidItemPerson>): FindroidItemPerson? {

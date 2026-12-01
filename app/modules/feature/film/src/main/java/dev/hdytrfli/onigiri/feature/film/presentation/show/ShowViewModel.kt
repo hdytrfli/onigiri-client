@@ -44,6 +44,7 @@ constructor(
                 val nextUp = getNextUp(showId)
                 val seasons = repository.getSeasons(showId)
                 val actors = getActors(show)
+                val guestStars = getGuestStars(show)
                 val director = getDirector(show)
                 val writers = getWriters(show)
                 val showRecommendations =
@@ -67,6 +68,7 @@ constructor(
                 _state.emit(
                     _state.value.copy(
                         show = show,
+                        guestStars = guestStars,
                         nextUp = nextUp,
                         seasons = seasons,
                         actors = actors,
@@ -93,6 +95,12 @@ constructor(
     private suspend fun getActors(item: FindroidShow): List<FindroidItemPerson> {
         return withContext(Dispatchers.Default) {
             item.people.filter { it.type == PersonKind.ACTOR }
+        }
+    }
+
+    private suspend fun getGuestStars(item: FindroidShow): List<FindroidItemPerson> {
+        return withContext(Dispatchers.Default) {
+            item.people.filter { it.type == PersonKind.GUEST_STAR }
         }
     }
 

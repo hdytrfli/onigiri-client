@@ -1,6 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +78,7 @@ fun ItemCard(
             else -> null
         }?.takeIf { it > 0 }
     val isCollection = item is FindroidCollection || item is FindroidBoxSet
+    val onRefreshRequest = LocalRefreshMetadataRequest.current
 
     val width =
         when (direction) {
@@ -89,7 +90,10 @@ fun ItemCard(
             modifier
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(width.dp))
                 .clip(MaterialTheme.shapes.small)
-                .clickable(onClick = { onClick(item) })
+                .combinedClickable(
+                    onClick = { onClick(item) },
+                    onLongClick = { onRefreshRequest(item.id) },
+                )
     ) {
         Surface(shape = MaterialTheme.shapes.small) {
             Box {

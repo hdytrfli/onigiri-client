@@ -55,6 +55,7 @@ constructor(
                             episode.people.none { it.id == seriesPerson.id }
                         }
                 val actors = getActors(people)
+                val guestStars = getGuestStars(people)
                 val director = getDirector(people)
                 val writers = getWriters(people)
                 val displayExtraInfo = appPreferences.getValue(appPreferences.displayExtraInfo)
@@ -77,6 +78,7 @@ constructor(
                 _state.emit(
                     _state.value.copy(
                         episode = episode,
+                        guestStars = guestStars,
                         videoMetadata = videoMetadata,
                         actors = actors,
                         director = director,
@@ -97,6 +99,10 @@ constructor(
 
     private suspend fun getActors(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
         return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.ACTOR } }
+    }
+
+    private suspend fun getGuestStars(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
+        return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.GUEST_STAR } }
     }
 
     private suspend fun getDirector(people: List<FindroidItemPerson>): FindroidItemPerson? {

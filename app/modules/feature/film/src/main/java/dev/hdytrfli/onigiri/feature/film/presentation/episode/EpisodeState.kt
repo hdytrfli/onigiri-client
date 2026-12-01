@@ -8,6 +8,7 @@ data class EpisodeState(
     val episode: FindroidEpisode? = null,
     val videoMetadata: VideoMetadata? = null,
     val actors: List<FindroidItemPerson> = emptyList(),
+    val guestStars: List<FindroidItemPerson> = emptyList(),
     val director: FindroidItemPerson? = null,
     val writers: List<FindroidItemPerson> = emptyList(),
     val moreFromSeason: List<FindroidEpisode> = emptyList(),

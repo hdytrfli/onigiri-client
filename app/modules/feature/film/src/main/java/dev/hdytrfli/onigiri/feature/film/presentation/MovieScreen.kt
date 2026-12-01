@@ -208,6 +208,7 @@ private fun MovieScreenLayout(
                                     setOf(
                                         DetailAction.SUBTITLE_SEARCH,
                                         DetailAction.IDENTIFY,
+                                        DetailAction.REFRESH_METADATA,
                                         DetailAction.EDIT_IMAGES,
                                     ),
                                 onSubtitleSearch = { onSubtitleSearch(movie.id) },
@@ -334,6 +335,17 @@ private fun MovieScreenLayout(
                             onAction(MovieAction.NavigateToPerson(personId))
                         },
                         contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                    )
+                }
+                if (state.guestStars.isNotEmpty()) {
+                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    ActorsRow(
+                        actors = state.guestStars,
+                        onActorClick = { personId ->
+                            onAction(MovieAction.NavigateToPerson(personId))
+                        },
+                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        titleRes = CoreR.string.guest_stars,
                     )
                 }
                 if (state.showRecommendations && state.collections.isNotEmpty()) {

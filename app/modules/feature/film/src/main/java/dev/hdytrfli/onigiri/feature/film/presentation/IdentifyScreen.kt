@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
@@ -41,10 +40,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.IdentifyViewMo
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppTextField
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
-import dev.hdytrfli.onigiri.ui.components.PageContent
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
-import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import java.util.UUID
@@ -132,17 +129,18 @@ private fun IdentifyScreenLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        PageContent {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        top = LocalRootPageContentInset.current + MaterialTheme.spacings.gutter,
-                        bottom = MaterialTheme.spacings.gutter,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+        LazyColumn(
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(horizontal = MaterialTheme.spacings.gutter),
+            contentPadding =
+                PaddingValues(
+                    top = LocalRootPageContentInset.current + MaterialTheme.spacings.gutter,
+                    bottom = MaterialTheme.spacings.gutter,
+                ),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
                 item {
                     IdentifyCard {
                         IdentifyField(
@@ -235,7 +233,7 @@ private fun IdentifyScreenLayout(
 
                 item {
                     Box(
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.CenterEnd,
                     ) {
                         AppButton(onClick = onSearch, enabled = state.query.isNotBlank()) {
@@ -247,16 +245,15 @@ private fun IdentifyScreenLayout(
                         }
                     }
                 }
-            }
         }
     }
 }
 
-/** A centred, width-capped settings-style card used by the Identify form. */
+/** A full-width settings-style card used by the Identify form. */
 @Composable
 private fun IdentifyCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
-        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         colors =
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {

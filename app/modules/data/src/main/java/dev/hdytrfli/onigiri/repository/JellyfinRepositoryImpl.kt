@@ -16,6 +16,7 @@ import dev.hdytrfli.onigiri.models.FindroidPerson
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
+import dev.hdytrfli.onigiri.models.MetadataRefreshOption
 import dev.hdytrfli.onigiri.models.RecommendationCategory
 import dev.hdytrfli.onigiri.models.RecommendationKind
 import dev.hdytrfli.onigiri.models.SortBy
@@ -56,6 +57,7 @@ import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemFilter
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.MediaType
+import org.jellyfin.sdk.model.api.MetadataRefreshMode
 import org.jellyfin.sdk.model.api.MovieInfo
 import org.jellyfin.sdk.model.api.MovieInfoRemoteSearchQuery
 import org.jellyfin.sdk.model.api.PlayMethod
@@ -1172,6 +1174,33 @@ class JellyfinRepositoryImpl(
 
     override suspend fun deleteItem(itemId: UUID) {
         withContext(Dispatchers.IO) { jellyfinApi.libraryApi.deleteItem(itemId) }
+    }
+
+    override suspend fun refreshMetadata(
+        itemId: UUID,
+        option: MetadataRefreshOption,
+        replaceAllImages: Boolean,
+        regenerateTrickplay: Boolean,
+    ) {
+        withContext(Dispatchers.IO) {
+            // Jellyfin web maps its three dialog options onto two refresh modes: a scan uses the
+            // default mode, while both "missing" and "all" use a full refresh.
+            val mode =
+                if (option == MetadataRefreshOption.SCAN) {
+                    MetadataRefreshMode.DEFAULT
+                } else {
+                    MetadataRefreshMode.FULL_REFRESH
+                }
+            jellyfinApi.itemRefreshApi.refreshItem(
+                itemId = itemId,
+                metadataRefreshMode = mode,
+                imageRefreshMode = mode,
+                replaceAllMetadata = option == MetadataRefreshOption.ALL,
+                replaceAllImages = option != MetadataRefreshOption.SCAN && replaceAllImages,
+                regenerateTrickplay =
+                    option != MetadataRefreshOption.SCAN && regenerateTrickplay,
+            )
+        }
     }
 
     override suspend fun updateItemImageIndex(

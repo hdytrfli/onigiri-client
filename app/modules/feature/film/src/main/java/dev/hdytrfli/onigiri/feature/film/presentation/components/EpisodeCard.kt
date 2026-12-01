@@ -1,7 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +34,7 @@ import dev.hdytrfli.onigiri.ui.theme.spacings
 @Composable
 fun EpisodeCard(episode: FindroidEpisode, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val backgroundColor = MaterialTheme.colorScheme.background
+    val onRefreshRequest = LocalRefreshMetadataRequest.current
 
     Row(
         modifier =
@@ -41,7 +42,10 @@ fun EpisodeCard(episode: FindroidEpisode, onClick: () -> Unit, modifier: Modifie
                 .height(112.dp)
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(onClick = onClick)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { onRefreshRequest(episode.id) },
+                )
     ) {
         Box {
             ItemPoster(
