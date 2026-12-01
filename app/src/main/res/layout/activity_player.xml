@@ -208,9 +208,9 @@
                     app:tabIndicatorColor="@android:color/white"
                     app:tabIndicatorFullWidth="false"
                     app:tabMode="scrollable"
-                    app:tabPaddingEnd="6dp"
-                    app:tabPaddingStart="6dp"
-                    app:tabMinWidth="48dp"
+                    app:tabPaddingEnd="9dp"
+                    app:tabPaddingStart="9dp"
+                    app:tabMinWidth="60dp"
                     app:tabSelectedTextColor="@android:color/white"
                     app:tabTextColor="@color/player_text_secondary" />
 
