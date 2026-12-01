@@ -60,6 +60,28 @@ constructor(
         loadItems(parentId, force = true)
     }
 
+    /** Toggles the whole collection's watched state and reloads the cached detail. */
+    fun setPlayed(played: Boolean) {
+        val id = currentId ?: return
+        viewModelScope.launch {
+            runCatching {
+                if (played) repository.markAsPlayed(id) else repository.markAsUnplayed(id)
+            }
+            swrStore.invalidateMediaLists()
+            loadItems(id, force = true)
+        }
+    }
+
+    fun setFavorite(favorite: Boolean) {
+        val id = currentId ?: return
+        viewModelScope.launch {
+            runCatching {
+                if (favorite) repository.markAsFavorite(id) else repository.unmarkAsFavorite(id)
+            }
+            loadItems(id, force = true)
+        }
+    }
+
     private fun observe(parentId: UUID) {
         if (currentId == parentId) return
         currentId = parentId

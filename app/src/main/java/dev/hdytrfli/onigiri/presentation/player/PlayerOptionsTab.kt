@@ -19,14 +19,36 @@ import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 /**
- * The player sheet's Player tab: decoder options for the current video. Choices are stored per
- * item, layered over the app-wide defaults from Settings.
+ * One decoder option list in the player sheet. Each option gets its own tab, and the choice is
+ * stored per item, layered over the app-wide defaults from Settings.
  */
 @Composable
 fun PlayerOptionsTab(
+    kind: PlayerOptionKind,
     options: MpvPlayerOptions,
     onOptionChange: (PlayerOptionKind, String) -> Unit,
 ) {
+    val values: Array<String>
+    val labels: Array<String>
+    val selected: String
+    when (kind) {
+        PlayerOptionKind.HARDWARE_DECODING -> {
+            values = stringArrayResource(SettingsR.array.mpv_hwdec)
+            labels = stringArrayResource(SettingsR.array.mpv_hwdec_options)
+            selected = options.hardwareDecoding
+        }
+        PlayerOptionKind.VIDEO_OUTPUT -> {
+            values = stringArrayResource(SettingsR.array.mpv_vos)
+            labels = stringArrayResource(SettingsR.array.mpv_vo_options)
+            selected = options.videoOutput
+        }
+        PlayerOptionKind.AUDIO_OUTPUT -> {
+            values = stringArrayResource(SettingsR.array.mpv_aos)
+            labels = stringArrayResource(SettingsR.array.mpv_ao_options)
+            selected = options.audioOutput
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacings.default),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
@@ -36,49 +58,13 @@ fun PlayerOptionsTab(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OptionGroup(
-            title = stringResource(R.string.player_option_hardware_decoding),
-            values = stringArrayResource(SettingsR.array.mpv_hwdec),
-            labels = stringArrayResource(SettingsR.array.mpv_hwdec_options),
-            selected = options.hardwareDecoding,
-            onSelect = { onOptionChange(PlayerOptionKind.HARDWARE_DECODING, it) },
-        )
-        OptionGroup(
-            title = stringResource(R.string.player_option_video_output),
-            values = stringArrayResource(SettingsR.array.mpv_vos),
-            labels = stringArrayResource(SettingsR.array.mpv_vo_options),
-            selected = options.videoOutput,
-            onSelect = { onOptionChange(PlayerOptionKind.VIDEO_OUTPUT, it) },
-        )
-        OptionGroup(
-            title = stringResource(R.string.player_option_audio_output),
-            values = stringArrayResource(SettingsR.array.mpv_aos),
-            labels = stringArrayResource(SettingsR.array.mpv_ao_options),
-            selected = options.audioOutput,
-            onSelect = { onOptionChange(PlayerOptionKind.AUDIO_OUTPUT, it) },
-        )
-    }
-}
-
-@Composable
-private fun OptionGroup(
-    title: String,
-    values: Array<String>,
-    labels: Array<String>,
-    selected: String,
-    onSelect: (String) -> Unit,
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(top = MaterialTheme.spacings.small),
-    )
-    values.forEachIndexed { index, value ->
-        AppOptionRow(
-            text = labels.getOrElse(index) { value },
-            onClick = { onSelect(value) },
-            selected = value == selected,
-            role = Role.RadioButton,
-        )
+        values.forEachIndexed { index, value ->
+            AppOptionRow(
+                text = labels.getOrElse(index) { value },
+                onClick = { onOptionChange(kind, value) },
+                selected = value == selected,
+                role = Role.RadioButton,
+            )
+        }
     }
 }

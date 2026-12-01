@@ -58,6 +58,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailVie
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueKind
 import dev.hdytrfli.onigiri.player.local.presentation.PlayerEvents
+import dev.hdytrfli.onigiri.player.local.presentation.PlayerOptionKind
 import dev.hdytrfli.onigiri.player.local.presentation.PlayerViewModel
 import dev.hdytrfli.onigiri.presentation.player.MediaDetailContent
 import dev.hdytrfli.onigiri.presentation.player.MediaDetailHeader
@@ -591,7 +592,9 @@ class PlayerActivity : BasePlayerActivity() {
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_subtitles))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_speed))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_offset))
-        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_player))
+        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_decoding))
+        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_video_output))
+        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_audio_output))
         val selectedOptionsTab = androidx.compose.runtime.mutableStateOf(0)
         optionsOffset.setContent {
             FindroidTheme {
@@ -609,9 +612,17 @@ class PlayerActivity : BasePlayerActivity() {
                                 )
                             },
                         )
-                    4 -> {
+                    4,
+                    5,
+                    6 -> {
                         val options by viewModel.playerOptions.collectAsStateWithLifecycle()
                         PlayerOptionsTab(
+                            kind =
+                                when (selectedOptionsTab.value) {
+                                    4 -> PlayerOptionKind.HARDWARE_DECODING
+                                    5 -> PlayerOptionKind.VIDEO_OUTPUT
+                                    else -> PlayerOptionKind.AUDIO_OUTPUT
+                                },
                             options = options,
                             onOptionChange = { kind, value ->
                                 viewModel.setPlayerOption(kind, value)
@@ -732,6 +743,7 @@ class PlayerActivity : BasePlayerActivity() {
             itemId = itemId,
             itemKind = itemKind ?: "",
             startFromBeginning = startFromBeginning,
+            shuffle = intent.getBooleanExtra("shuffle", false),
         )
         hideSystemUI()
     }
@@ -748,6 +760,7 @@ class PlayerActivity : BasePlayerActivity() {
             itemId = itemId,
             itemKind = itemKind ?: "",
             startFromBeginning = startFromBeginning,
+            shuffle = intent.extras!!.getBoolean("shuffle"),
         )
     }
 

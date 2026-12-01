@@ -34,12 +34,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMe
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.PlayButton
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.models.FindroidItem
@@ -84,13 +84,21 @@ fun CollectionScreen(
             }
         },
         onEditImages = navigateToEditImages,
-        onPlayAll = {
+        onPlayAll = { startFromBeginning ->
             playbackLauncher.launch(
                 itemId = collectionId,
                 itemKind = BaseItemKind.BOX_SET,
-                startFromBeginning = false,
+                startFromBeginning = startFromBeginning,
             )
         },
+        onShuffle = {
+            playbackLauncher.launchShuffled(
+                itemId = collectionId,
+                itemKind = BaseItemKind.BOX_SET,
+            )
+        },
+        onTogglePlayed = { viewModel.setPlayed(!(state.collection?.played ?: false)) },
+        onToggleFavorite = { viewModel.setFavorite(!(state.collection?.favorite ?: false)) },
         onRefresh = { viewModel.retry(collectionId) },
     )
 }
@@ -100,7 +108,10 @@ private fun CollectionDetailLayout(
     state: CollectionState,
     onAction: (CollectionAction) -> Unit,
     onEditImages: (UUID) -> Unit = {},
-    onPlayAll: () -> Unit = {},
+    onPlayAll: (startFromBeginning: Boolean) -> Unit = {},
+    onShuffle: () -> Unit = {},
+    onTogglePlayed: () -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     onRefresh: () -> Unit = {},
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
 ) {
@@ -210,10 +221,16 @@ private fun CollectionDetailLayout(
                             }
                             if (state.items.isNotEmpty()) {
                                 Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                PlayButton(
+                                ItemButtonsBar(
                                     item = collection,
-                                    onClick = onPlayAll,
-                                    label = stringResource(CoreR.string.play_all),
+                                    onPlayClick = onPlayAll,
+                                    onMarkAsPlayedClick = onTogglePlayed,
+                                    onMarkAsFavoriteClick = onToggleFavorite,
+                                    onShuffleClick = onShuffle,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    showRestartButton = false,
+                                    playLabel = stringResource(CoreR.string.play_all),
+                                    forcePlayEnabled = true,
                                 )
                             }
                             Spacer(Modifier.height(MaterialTheme.spacings.medium))

@@ -227,8 +227,7 @@ constructor(
     private fun loadPlayerOptions(itemId: UUID) {
         playerOptionsItemId = itemId
         val defaults = defaultPlayerOptions()
-        val scope = currentTrackScope()
-        val overrides = scope?.let { playerOptionsStore.get(it, itemId) }
+        val overrides = playerOptionsStore.get(currentScopeKey(), itemId)
         val effective =
             MpvPlayerOptions(
                 videoOutput = overrides?.videoOutput ?: defaults.videoOutput,
@@ -261,22 +260,29 @@ constructor(
             PlayerOptionKind.HARDWARE_DECODING -> player.setHardwareDecodingRuntime(value)
         }
 
-        val itemId = playerOptionsItemId ?: return
-        val scope = currentTrackScope() ?: return
-        val defaults = defaultPlayerOptions()
+        // Use the item that is actually playing, so the choice is stored for it even when the
+        // queue moved on since the player was created.
+        val itemId = currentItemId() ?: playerOptionsItemId ?: return
+        // Store the effective values, so reopening the item restores exactly what was chosen.
         playerOptionsStore.set(
-            scope,
+            currentScopeKey(),
             itemId,
             PlayerOptionOverrides(
-                videoOutput = updated.videoOutput.takeIf { it != defaults.videoOutput },
-                audioOutput = updated.audioOutput.takeIf { it != defaults.audioOutput },
-                hardwareDecoding =
-                    updated.hardwareDecoding.takeIf { it != defaults.hardwareDecoding },
+                videoOutput = updated.videoOutput,
+                audioOutput = updated.audioOutput,
+                hardwareDecoding = updated.hardwareDecoding,
             ),
         )
     }
 
-    fun initializePlayer(itemId: UUID, itemKind: String, startFromBeginning: Boolean) {
+    private fun currentScopeKey(): String = currentTrackScope() ?: "default"
+
+    fun initializePlayer(
+        itemId: UUID,
+        itemKind: String,
+        startFromBeginning: Boolean,
+        shuffle: Boolean = false,
+    ) {
         player.addListener(this)
         loadPlayerOptions(itemId)
 
@@ -299,6 +305,7 @@ constructor(
                         itemKind = BaseItemKind.fromName(itemKind),
                         mediaSourceIndex = null,
                         startFromBeginning = startFromBeginning,
+                        shuffle = shuffle,
                     )
                 } catch (e: Exception) {
                     Timber.e(e)

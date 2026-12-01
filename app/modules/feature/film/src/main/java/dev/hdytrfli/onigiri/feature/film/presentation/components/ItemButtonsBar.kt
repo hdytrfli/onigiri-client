@@ -11,6 +11,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -28,6 +29,7 @@ fun ItemButtonsBar(
     onMarkAsPlayedClick: () -> Unit,
     onMarkAsFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onShuffleClick: (() -> Unit)? = null,
     canPlay: Boolean = true,
     playLabel: String? = null,
     @DrawableRes playIconRes: Int = CoreR.drawable.ic_play,
@@ -64,6 +66,17 @@ fun ItemButtonsBar(
                         },
                     )
                 }
+                onShuffleClick?.let { shuffleClick ->
+                    AppIconButton(
+                        onClick = shuffleClick,
+                        content = {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_shuffle),
+                                contentDescription = stringResource(CoreR.string.shuffle),
+                            )
+                        },
+                    )
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
@@ -86,6 +99,17 @@ fun ItemButtonsBar(
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_rotate_ccw),
                                 contentDescription = null,
+                            )
+                        },
+                    )
+                }
+                onShuffleClick?.let { shuffleClick ->
+                    AppIconButton(
+                        onClick = shuffleClick,
+                        content = {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_shuffle),
+                                contentDescription = stringResource(CoreR.string.shuffle),
                             )
                         },
                     )

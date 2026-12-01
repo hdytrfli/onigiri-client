@@ -31,6 +31,11 @@ fun BaseItemDto.toFindroidBoxSet(jellyfinRepository: JellyfinRepository): Findro
         id = id,
         name = name.orEmpty(),
         overview = overview.orEmpty(),
+        played = userData?.played == true,
+        favorite = userData?.isFavorite == true,
+        canPlay = true,
+        runtimeTicks = runTimeTicks ?: 0,
+        playbackPositionTicks = userData?.playbackPositionTicks ?: 0,
         itemCount = childCount ?: 0,
         images = toFindroidImages(jellyfinRepository),
     )

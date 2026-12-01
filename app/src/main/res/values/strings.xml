@@ -95,7 +95,9 @@
     <string name="player_menu_tab_subtitles">Subtitles</string>
     <string name="player_menu_tab_speed">Speed</string>
     <string name="player_menu_tab_offset">Offset</string>
-    <string name="player_menu_tab_player">Player</string>
+    <string name="player_menu_tab_decoding">Decoding</string>
+    <string name="player_menu_tab_video_output">Video out</string>
+    <string name="player_menu_tab_audio_output">Audio out</string>
     <string name="player_tab_options_summary">Applies to this video and is remembered for it. Defaults come from Settings.</string>
     <string name="player_option_hardware_decoding">Hardware decoding</string>
     <string name="player_option_video_output">Video output</string>

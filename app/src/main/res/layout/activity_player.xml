@@ -205,10 +205,9 @@
                     android:id="@+id/player_options_tabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:tabGravity="fill"
                     app:tabIndicatorColor="@android:color/white"
                     app:tabIndicatorFullWidth="false"
-                    app:tabMode="fixed"
+                    app:tabMode="scrollable"
                     app:tabSelectedTextColor="@android:color/white"
                     app:tabTextColor="@color/player_text_secondary" />
 

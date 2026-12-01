@@ -332,6 +332,21 @@ private fun MainNavigation(
 
     val tabReselect = remember { TabReselect() }
 
+    fun startPlayer(
+        itemId: java.util.UUID,
+        itemKind: BaseItemKind,
+        startFromBeginning: Boolean,
+        shuffle: Boolean,
+    ) {
+        musicPlayerViewModel.pause()
+        val intent = Intent(context, PlayerActivity::class.java)
+        intent.putExtra("itemId", itemId.toString())
+        intent.putExtra("itemKind", itemKind.serialName)
+        intent.putExtra("startFromBeginning", startFromBeginning)
+        intent.putExtra("shuffle", shuffle)
+        context.startActivity(intent)
+    }
+
     val entryProvider = entryProvider {
         mainEntries(
             navigator = navigator,
@@ -358,13 +373,15 @@ private fun MainNavigation(
                 navigator.navigate(HomeRoute)
             },
         LocalPlaybackLauncher provides
-            PlaybackLauncher { itemId, itemKind, startFromBeginning ->
-                musicPlayerViewModel.pause()
-                val intent = Intent(context, PlayerActivity::class.java)
-                intent.putExtra("itemId", itemId.toString())
-                intent.putExtra("itemKind", itemKind.serialName)
-                intent.putExtra("startFromBeginning", startFromBeginning)
-                context.startActivity(intent)
+            object : PlaybackLauncher {
+                override fun launch(
+                    itemId: java.util.UUID,
+                    itemKind: BaseItemKind,
+                    startFromBeginning: Boolean,
+                ) = startPlayer(itemId, itemKind, startFromBeginning, shuffle = false)
+
+                override fun launchShuffled(itemId: java.util.UUID, itemKind: BaseItemKind) =
+                    startPlayer(itemId, itemKind, startFromBeginning = false, shuffle = true)
             },
     ) {
         RefreshMetadataHost {

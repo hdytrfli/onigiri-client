@@ -62,6 +62,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
         itemKind: BaseItemKind,
         mediaSourceIndex: Int? = null,
         startFromBeginning: Boolean = false,
+        shuffle: Boolean = false,
     ): PlayerItem? {
         Timber.d("Retrieving initial player item")
 
@@ -69,7 +70,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             when (itemKind) {
                 BaseItemKind.MOVIE,
                 BaseItemKind.VIDEO -> loadMultiPartVideo(itemId)
-                BaseItemKind.BOX_SET -> loadCollection(itemId)
+                BaseItemKind.BOX_SET -> loadCollection(itemId, shuffle)
                 BaseItemKind.SERIES -> {
                     val nextUpEpisode = repository.getNextUp(itemId).firstOrNull()
 
@@ -188,7 +189,8 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
 
         val additionalParts = runCatching {
             repository.getAdditionalParts(itemId)
-        }.getOrDefault(emptyList())
+        }
+            .getOrDefault(emptyList())
         if (additionalParts.isEmpty()) {
             items = listOf(movie)
             queueKind = PlayerQueueKind.NONE
@@ -208,7 +210,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
      * A collection plays its playable children in release order, the same order the collection page
      * shows them in.
      */
-    private suspend fun loadCollection(itemId: UUID): FindroidItem? {
+    private suspend fun loadCollection(itemId: UUID, shuffle: Boolean): FindroidItem? {
         val collection = repository.getItem(itemId)
         val children =
             repository
@@ -222,10 +224,10 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             return null
         }
 
-        items = children
+        items = if (shuffle) children.shuffled() else children
         queueKind = PlayerQueueKind.COLLECTION
         queueThumbnailFallback = collection?.images?.primary?.toString()
-        return children.first()
+        return items.first()
     }
 
     suspend fun getPreviousPlayerItem(): PlayerItem? {

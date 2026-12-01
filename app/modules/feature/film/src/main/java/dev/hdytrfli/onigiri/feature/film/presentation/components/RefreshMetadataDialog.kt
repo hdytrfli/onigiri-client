@@ -1,14 +1,9 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +25,6 @@ import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
-import dev.hdytrfli.onigiri.ui.theme.spacings
 import java.util.UUID
 
 /**
@@ -75,6 +69,7 @@ fun RefreshMetadataDialog(
 
     BaseDialog(
         title = stringResource(CoreR.string.refresh_metadata),
+        description = stringResource(CoreR.string.refresh_metadata_summary),
         onDismiss = onDismiss,
         negativeButton = {
             AppButton(onClick = onDismiss, variant = AppButtonVariant.Ghost) {
@@ -98,69 +93,47 @@ fun RefreshMetadataDialog(
             }
         },
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacings.small),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
-        ) {
-            Text(
-                text = stringResource(CoreR.string.refresh_mode),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
-            )
-            RefreshModeRow(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AppOptionRow(
                 text = stringResource(CoreR.string.refresh_mode_scan),
-                selected = option == MetadataRefreshOption.SCAN,
                 onClick = { option = MetadataRefreshOption.SCAN },
+                selected = option == MetadataRefreshOption.SCAN,
+                role = Role.RadioButton,
             )
-            RefreshModeRow(
+            AppOptionRow(
                 text = stringResource(CoreR.string.refresh_mode_missing),
-                selected = option == MetadataRefreshOption.MISSING,
                 onClick = { option = MetadataRefreshOption.MISSING },
+                selected = option == MetadataRefreshOption.MISSING,
+                role = Role.RadioButton,
             )
-            RefreshModeRow(
+            AppOptionRow(
                 text = stringResource(CoreR.string.refresh_mode_all),
-                selected = option == MetadataRefreshOption.ALL,
                 onClick = { option = MetadataRefreshOption.ALL },
+                selected = option == MetadataRefreshOption.ALL,
+                role = Role.RadioButton,
             )
 
             // The image options only apply to a full refresh, matching the web dialog.
             if (fullRefresh) {
-                CheckRow(
+                AppOptionRow(
                     text = stringResource(CoreR.string.refresh_replace_images),
-                    checked = replaceImages,
-                    onCheckedChange = { replaceImages = it },
+                    onClick = { replaceImages = !replaceImages },
+                    selected = replaceImages,
+                    showCheck = false,
+                    role = Role.Checkbox,
+                    trailingContent = { Checkbox(checked = replaceImages, onCheckedChange = null) },
                 )
-                CheckRow(
+                AppOptionRow(
                     text = stringResource(CoreR.string.refresh_replace_trickplay),
-                    checked = replaceTrickplay,
-                    onCheckedChange = { replaceTrickplay = it },
+                    onClick = { replaceTrickplay = !replaceTrickplay },
+                    selected = replaceTrickplay,
+                    showCheck = false,
+                    role = Role.Checkbox,
+                    trailingContent = {
+                        Checkbox(checked = replaceTrickplay, onCheckedChange = null)
+                    },
                 )
             }
-
-            Spacer(Modifier.height(MaterialTheme.spacings.small))
-            Text(
-                text = stringResource(CoreR.string.refresh_dialog_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
-            )
         }
     }
-}
-
-@Composable
-private fun RefreshModeRow(text: String, selected: Boolean, onClick: () -> Unit) {
-    AppOptionRow(text = text, onClick = onClick, selected = selected, role = Role.RadioButton)
-}
-
-@Composable
-private fun CheckRow(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    AppOptionRow(
-        text = text,
-        onClick = { onCheckedChange(!checked) },
-        selected = checked,
-        showCheck = false,
-        role = Role.Checkbox,
-        trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
-    )
 }
