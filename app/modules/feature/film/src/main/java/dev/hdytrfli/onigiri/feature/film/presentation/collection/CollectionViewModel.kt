@@ -60,6 +60,19 @@ constructor(
         loadItems(parentId, force = true)
     }
 
+    /** Toggles a card field (year/rating/age rating) for every list, like the library screens. */
+    fun toggleDisplayField(field: ListDisplayField) {
+        val fields = _state.value.displayFields.toMutableSet()
+        if (!fields.add(field)) {
+            fields.remove(field)
+        }
+        appPreferences.setValue(
+            appPreferences.listDisplayFields,
+            fields.map { it.key }.toSet(),
+        )
+        _state.value = _state.value.copy(displayFields = fields)
+    }
+
     /** Toggles the whole collection's watched state and reloads the cached detail. */
     fun setPlayed(played: Boolean) {
         val id = currentId ?: return

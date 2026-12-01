@@ -18,7 +18,9 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,7 +41,9 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.models.FindroidItem
@@ -99,6 +103,7 @@ fun CollectionScreen(
         },
         onTogglePlayed = { viewModel.setPlayed(!(state.collection?.played ?: false)) },
         onToggleFavorite = { viewModel.setFavorite(!(state.collection?.favorite ?: false)) },
+        onToggleDisplayField = viewModel::toggleDisplayField,
         onRefresh = { viewModel.retry(collectionId) },
     )
 }
@@ -112,6 +117,7 @@ private fun CollectionDetailLayout(
     onShuffle: () -> Unit = {},
     onTogglePlayed: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
+    onToggleDisplayField: (ListDisplayField) -> Unit = {},
     onRefresh: () -> Unit = {},
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
 ) {
@@ -123,6 +129,7 @@ private fun CollectionDetailLayout(
 
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
     val scrollState = rememberScrollState()
+    var showDisplayDialog by remember { mutableStateOf(false) }
 
     // First and last release year across the collection items.
     val yearRange =
@@ -155,6 +162,11 @@ private fun CollectionDetailLayout(
                             state = pullToRefreshState,
                             isRefreshing = state.isLoading,
                             onRefresh = onRefresh,
+                        )
+                        ListOptionsMenu(
+                            onDisplayInfoClick = { showDisplayDialog = true },
+                            onSortClick = {},
+                            showSort = false,
                         )
                         state.collection?.let { collection ->
                             DetailActionsMenu(
@@ -246,6 +258,11 @@ private fun CollectionDetailLayout(
                                     direction = Direction.VERTICAL,
                                     onClick = { onAction(CollectionAction.OnItemClick(item)) },
                                     fillWidth = true,
+                                    showYear = ListDisplayField.Year in state.displayFields,
+                                    showCommunityRating =
+                                        ListDisplayField.CommunityRating in state.displayFields,
+                                    showAgeRating =
+                                        ListDisplayField.AgeRating in state.displayFields,
                                 )
                             }
                         }
@@ -260,6 +277,14 @@ private fun CollectionDetailLayout(
                 )
             }
         }
+    }
+
+    if (showDisplayDialog) {
+        DisplayInfoDialog(
+            fields = state.displayFields,
+            onToggle = onToggleDisplayField,
+            onDismiss = { showDisplayDialog = false },
+        )
     }
 }
 

@@ -153,6 +153,16 @@ constructor(
         player.setSubtitleDelay(offset.toDouble())
     }
 
+    /** Restores the playback speed remembered for the current item, if any. */
+    private fun applyRememberedSpeed() {
+        val itemId = currentItemId() ?: return
+        val scope = currentTrackScope() ?: return
+        val speed = trackSelectionStore.getSpeed(scope, itemId)
+        if (speed.isNaN()) return
+        playbackSpeed = speed
+        player.setPlaybackSpeed(speed)
+    }
+
     /** The item whose remembered track selection was already applied, so it isn't re-applied. */
     private var appliedSelectionItemId: String? = null
 
@@ -235,9 +245,18 @@ constructor(
                 hardwareDecoding = overrides?.hardwareDecoding ?: defaults.hardwareDecoding,
             )
         _playerOptions.value = effective
-        player.setVideoOutputRuntime(effective.videoOutput)
-        player.setAudioOutputRuntime(effective.audioOutput)
-        player.setHardwareDecodingRuntime(effective.hardwareDecoding)
+        // The player was built with the app defaults. Re-applying the same vo/ao at runtime makes
+        // mpv rebuild those outputs, which can drop the freshly restored track selections, so only
+        // switch when this item actually has a different override.
+        if (effective.videoOutput != defaults.videoOutput) {
+            player.setVideoOutputRuntime(effective.videoOutput)
+        }
+        if (effective.audioOutput != defaults.audioOutput) {
+            player.setAudioOutputRuntime(effective.audioOutput)
+        }
+        if (effective.hardwareDecoding != defaults.hardwareDecoding) {
+            player.setHardwareDecodingRuntime(effective.hardwareDecoding)
+        }
     }
 
     /**
@@ -462,6 +481,7 @@ constructor(
         subtitleDelaySeconds = 0f
         player.setSubtitleDelay(0.0)
         applyRememberedSubtitleOffset()
+        applyRememberedSpeed()
         savedStateHandle["mediaItemIndex"] = player.currentMediaItemIndex
         viewModelScope.launch {
             try {
@@ -570,6 +590,8 @@ constructor(
         applyRememberedTrackSelection(tracks)
         autoSelectSubtitles(tracks)
         updateSubtitleStylePosition(tracks)
+        // Some subtitle tracks reset the delay when they load, so restore the remembered offset.
+        applyRememberedSubtitleOffset()
     }
 
     /**
@@ -641,34 +663,44 @@ constructor(
 
         val parameters = player.trackSelectionParameters.buildUpon()
 
+        var allApplied = true
         if (storedAudio != TrackSelectionStore.UNSET) {
-            applyTrackSelection(parameters, tracks, C.TRACK_TYPE_AUDIO, storedAudio)
+            allApplied =
+                applyTrackSelection(parameters, tracks, C.TRACK_TYPE_AUDIO, storedAudio) &&
+                    allApplied
         }
         if (storedText != TrackSelectionStore.UNSET) {
-            applyTrackSelection(parameters, tracks, C.TRACK_TYPE_TEXT, storedText)
+            allApplied =
+                applyTrackSelection(parameters, tracks, C.TRACK_TYPE_TEXT, storedText) && allApplied
         }
 
         player.trackSelectionParameters = parameters.build()
-        appliedSelectionItemId = itemId.toString()
+        // The first tracks-changed event can arrive before every track is reported. Only mark the
+        // item as restored once the stored choices were actually found, so a later event retries.
+        if (allApplied) appliedSelectionItemId = itemId.toString()
     }
 
-    /** Applies [index] (or [TrackSelectionStore.DISABLED]) for [trackType] to [parameters]. */
+    /**
+     * Applies [index] (or [TrackSelectionStore.DISABLED]) for [trackType] to [parameters]. Returns
+     * false when the stored track is not in [tracks] yet, so the caller can retry later.
+     */
     private fun applyTrackSelection(
         parameters: TrackSelectionParameters.Builder,
         tracks: Tracks,
         trackType: @C.TrackType Int,
         index: Int,
-    ) {
+    ): Boolean {
         if (index == TrackSelectionStore.DISABLED) {
             parameters.clearOverridesOfType(trackType).setTrackTypeDisabled(trackType, true)
-            return
+            return true
         }
         val group =
             tracks.groups.filter { it.type == trackType && it.isSupported }.getOrNull(index)
-                ?: return
+                ?: return false
         parameters
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
             .setTrackTypeDisabled(trackType, false)
+        return true
     }
 
     private fun currentItemId(): UUID? =
@@ -749,6 +781,9 @@ constructor(
     fun selectSpeed(speed: Float) {
         player.setPlaybackSpeed(speed)
         playbackSpeed = speed
+        val scope = currentTrackScope() ?: return
+        val itemId = currentItemId() ?: return
+        trackSelectionStore.setSpeed(scope, itemId, speed)
     }
 
     fun selectEpisode(itemId: UUID) {

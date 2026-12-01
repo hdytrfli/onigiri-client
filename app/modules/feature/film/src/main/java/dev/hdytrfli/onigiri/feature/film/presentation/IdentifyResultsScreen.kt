@@ -2,6 +2,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,6 @@ import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
-import dev.hdytrfli.onigiri.ui.components.PageContent
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -142,7 +142,7 @@ private fun IdentifyResultsLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        PageContent {
+        Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.isSearching ->
                     AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -166,9 +166,11 @@ private fun IdentifyResultsLayout(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding =
                             PaddingValues(
+                                start = MaterialTheme.spacings.gutter,
                                 top =
                                     LocalRootPageContentInset.current +
                                         MaterialTheme.spacings.gutter,
+                                end = MaterialTheme.spacings.gutter,
                                 bottom = MaterialTheme.spacings.gutter,
                             ),
                         horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),

@@ -35,6 +35,17 @@ class TrackSelectionStore @Inject constructor(private val sharedPreferences: Sha
         sharedPreferences.edit().putFloat(OFFSET_PREFIX + itemId, seconds).apply()
     }
 
+    /** The stored playback speed for [itemId], or [Float.NaN] when none is stored. */
+    fun getSpeed(scope: String, itemId: UUID): Float {
+        ensureScope(scope)
+        return sharedPreferences.getFloat(SPEED_PREFIX + itemId, Float.NaN)
+    }
+
+    fun setSpeed(scope: String, itemId: UUID, speed: Float) {
+        ensureScope(scope)
+        sharedPreferences.edit().putFloat(SPEED_PREFIX + itemId, speed).apply()
+    }
+
     private fun get(scope: String, prefix: String, itemId: UUID): Int {
         ensureScope(scope)
         return sharedPreferences.getInt(prefix + itemId, UNSET)
@@ -55,7 +66,8 @@ class TrackSelectionStore @Inject constructor(private val sharedPreferences: Sha
             .filter {
                 it.startsWith(AUDIO_PREFIX) ||
                     it.startsWith(TEXT_PREFIX) ||
-                    it.startsWith(OFFSET_PREFIX)
+                    it.startsWith(OFFSET_PREFIX) ||
+                    it.startsWith(SPEED_PREFIX)
             }
             .forEach(editor::remove)
         editor.putString(SCOPE_KEY, scope)
@@ -72,6 +84,7 @@ class TrackSelectionStore @Inject constructor(private val sharedPreferences: Sha
         private const val AUDIO_PREFIX = "pref_track_audio_"
         private const val TEXT_PREFIX = "pref_track_text_"
         private const val OFFSET_PREFIX = "pref_sub_offset_"
+        private const val SPEED_PREFIX = "pref_playback_speed_"
         private const val SCOPE_KEY = "pref_track_scope"
     }
 }

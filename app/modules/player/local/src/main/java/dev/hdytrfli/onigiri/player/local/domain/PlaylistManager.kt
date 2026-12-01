@@ -324,8 +324,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             subtitle =
                 when {
                     isPart -> item.name
-                    episode != null -> episode.overview.takeIf { it.isNotBlank() }
-                    else -> null
+                    else -> item.overview.takeIf { it.isNotBlank() }
                 },
             thumbnailUri =
                 (item.images.primary ?: episode?.images?.showPrimary)?.toString()
