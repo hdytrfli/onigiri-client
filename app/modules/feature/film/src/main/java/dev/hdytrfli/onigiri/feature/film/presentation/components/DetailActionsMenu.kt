@@ -50,6 +50,8 @@ fun DetailActionsMenu(
     onIdentifyApplied: () -> Unit = {},
     onEditImages: () -> Unit = {},
     onDeleted: () -> Unit = {},
+    /** When set, a local "Display info" entry is added to the same menu. */
+    onDisplayInfoClick: (() -> Unit)? = null,
     identifyViewModel: IdentifyViewModel = hiltViewModel(),
     subtitleViewModel: SubtitleSearchViewModel = hiltViewModel(),
 ) {
@@ -80,17 +82,21 @@ fun DetailActionsMenu(
         wasApplying = identifyState.isApplying
     }
 
+    val online = !LocalOfflineMode.current
     val showSubtitleSearch =
-        DetailAction.SUBTITLE_SEARCH in actions && subtitleState.canManageSubtitles
-    val showIdentify = DetailAction.IDENTIFY in actions && identifyState.canManage
-    val showRefreshMetadata = DetailAction.REFRESH_METADATA in actions && identifyState.canManage
-    val showEditImages = DetailAction.EDIT_IMAGES in actions && identifyState.canManage
-    val showDelete = deleteController.canDelete
+        online && DetailAction.SUBTITLE_SEARCH in actions && subtitleState.canManageSubtitles
+    val showIdentify = online && DetailAction.IDENTIFY in actions && identifyState.canManage
+    val showRefreshMetadata =
+        online && DetailAction.REFRESH_METADATA in actions && identifyState.canManage
+    val showEditImages = online && DetailAction.EDIT_IMAGES in actions && identifyState.canManage
+    val showDelete = online && deleteController.canDelete
 
-    // These actions all need the server, so offline mode hides the trigger entirely.
-    if (LocalOfflineMode.current) return
+    // Display info is local, so it stays available offline; every other action needs the server.
+    val showDisplayInfo = onDisplayInfoClick != null
+    if (!showDisplayInfo && !online) return
     if (
-        !showSubtitleSearch &&
+        !showDisplayInfo &&
+            !showSubtitleSearch &&
             !showIdentify &&
             !showRefreshMetadata &&
             !showEditImages &&
@@ -117,6 +123,16 @@ fun DetailActionsMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
         ) {
+            if (showDisplayInfo) {
+                MenuActionItem(
+                    icon = CoreR.drawable.ic_tv_minimal,
+                    label = stringResource(CoreR.string.display_info),
+                    onClick = {
+                        menuOpen = false
+                        onDisplayInfoClick?.invoke()
+                    },
+                )
+            }
             if (showSubtitleSearch) {
                 MenuActionItem(
                     icon = CoreR.drawable.ic_case_sensitive,

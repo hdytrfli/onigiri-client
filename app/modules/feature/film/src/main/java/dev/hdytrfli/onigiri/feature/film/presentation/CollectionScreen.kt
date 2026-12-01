@@ -41,7 +41,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
@@ -162,11 +161,6 @@ private fun CollectionDetailLayout(
                             state = pullToRefreshState,
                             isRefreshing = state.isLoading,
                             onRefresh = onRefresh,
-                        )
-                        ListOptionsMenu(
-                            onDisplayInfoClick = { showDisplayDialog = true },
-                            onSortClick = {},
-                            showSort = false,
                         )
                         state.collection?.let { collection ->
                             DetailActionsMenu(

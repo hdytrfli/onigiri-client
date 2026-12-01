@@ -463,8 +463,9 @@ class PlayerActivity : BasePlayerActivity() {
                                 statsButton.isEnabled = true
                             }
 
-                            // Content sheet: episodes, multi-part videos or collection items.
-                            btnEpisodes.isVisible = currentQueue.isNotEmpty()
+                            // The content sheet only exists when there is something to switch to:
+                            // other episodes, the parts of a multi-part video, or collection items.
+                            btnEpisodes.isVisible = currentQueue.size > 1
                             if (queueKind != lastQueueKind) {
                                 lastQueueKind = queueKind
                                 episodesTitle.setText(

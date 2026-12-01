@@ -5,6 +5,7 @@ import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.PlayAccess
 
 /**
@@ -30,11 +31,14 @@ data class FindroidVideo(
     override val chapters: List<FindroidChapter>,
     /** 1-based part number within the multi-part group. */
     val partIndex: Int = 0,
+    /** The server kind this video came from (Video, Trailer, MusicVideo, ...). */
+    val kind: BaseItemKind? = null,
 ) : FindroidItem
 
 suspend fun BaseItemDto.toFindroidVideo(
     jellyfinRepository: JellyfinRepository,
     partIndex: Int,
+    kind: BaseItemKind? = type,
 ): FindroidVideo {
     return FindroidVideo(
         id = id,
@@ -51,5 +55,6 @@ suspend fun BaseItemDto.toFindroidVideo(
         images = toFindroidImages(jellyfinRepository),
         chapters = toFindroidChapters(),
         partIndex = partIndex,
+        kind = kind,
     )
 }

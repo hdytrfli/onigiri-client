@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.models.FindroidBook
+import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.models.FindroidVideo
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -37,6 +39,9 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
                                     listOf(
                                         BaseItemKind.MOVIE,
                                         BaseItemKind.SERIES,
+                                        BaseItemKind.EPISODE,
+                                        BaseItemKind.MUSIC_VIDEO,
+                                        BaseItemKind.TRAILER,
                                         BaseItemKind.BOOK,
                                         BaseItemKind.AUDIO_BOOK,
                                     ),
@@ -48,14 +53,21 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
 
                 val movies = items.filterIsInstance<FindroidMovie>()
                 val shows = items.filterIsInstance<FindroidShow>()
-                val books = items.filterIsInstance<FindroidBook>()
+                val episodes = items.filterIsInstance<FindroidEpisode>()
+                val videos = items.filterIsInstance<FindroidVideo>()
+                val booksAndAudiobooks = items.filterIsInstance<FindroidBook>()
 
                 _state.emit(
                     _state.value.copy(
                         person = person,
                         starredInMovies = movies,
                         starredInShows = shows,
-                        starredInBooks = books,
+                        starredInEpisodes = episodes,
+                        starredInTrailers = videos.filter { it.kind == BaseItemKind.TRAILER },
+                        starredInMusicVideos =
+                            videos.filter { it.kind == BaseItemKind.MUSIC_VIDEO },
+                        audiobooks = booksAndAudiobooks.filter { it.isAudiobook },
+                        books = booksAndAudiobooks.filter { !it.isAudiobook },
                     )
                 )
             } catch (e: CancellationException) {

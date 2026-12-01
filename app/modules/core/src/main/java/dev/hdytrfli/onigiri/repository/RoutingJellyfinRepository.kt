@@ -106,6 +106,7 @@ class RoutingJellyfinRepository(
         limit: Int?,
         searchTerm: String?,
         genreIds: List<UUID>?,
+        fields: List<ItemFields>?,
     ): List<FindroidItem> =
         current()
             .getItems(
@@ -118,6 +119,7 @@ class RoutingJellyfinRepository(
                 limit = limit,
                 searchTerm = searchTerm,
                 genreIds = genreIds,
+                fields = fields,
             )
 
     override suspend fun getGenres(includeTypes: List<BaseItemKind>): List<FindroidGenre> =

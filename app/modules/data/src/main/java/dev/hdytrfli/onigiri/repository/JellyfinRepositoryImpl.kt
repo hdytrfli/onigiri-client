@@ -426,6 +426,7 @@ class JellyfinRepositoryImpl(
         limit: Int?,
         searchTerm: String?,
         genreIds: List<UUID>?,
+        fields: List<ItemFields>?,
     ): List<FindroidItem> =
         withContext(Dispatchers.IO) {
             jellyfinApi.itemsApi
@@ -440,6 +441,7 @@ class JellyfinRepositoryImpl(
                     limit = limit,
                     searchTerm = searchTerm,
                     genreIds = genreIds,
+                    fields = fields,
                 )
                 .content
                 .items

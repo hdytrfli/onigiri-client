@@ -46,6 +46,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.person.PersonState
 import dev.hdytrfli.onigiri.feature.film.presentation.person.PersonViewModel
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidPerson
+import dev.hdytrfli.onigiri.models.FindroidVideo
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
@@ -55,9 +56,16 @@ import dev.hdytrfli.onigiri.ui.preview.dummyPersonDetail
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.GridSize
+import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
+import java.time.LocalDate
+import java.time.Period
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import java.util.UUID
+import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
 fun PersonScreen(
@@ -106,6 +114,19 @@ private fun PersonScreenLayout(
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
+    val playbackLauncher = LocalPlaybackLauncher.current
+    // Trailers and music videos have no detail page: open them straight in the player instead.
+    val openItem: (FindroidItem) -> Unit = { item ->
+        if (item is FindroidVideo) {
+            playbackLauncher.launch(
+                item.id,
+                item.kind ?: BaseItemKind.VIDEO,
+                startFromBeginning = false,
+            )
+        } else {
+            onAction(PersonAction.NavigateToItem(item))
+        }
+    }
 
     TopBarPageShell(
         topBar = {
@@ -143,6 +164,7 @@ private fun PersonScreenLayout(
                                     text = person.name,
                                     style = MaterialTheme.typography.headlineMedium,
                                 )
+                                PersonLifeDetails(person)
                                 if (person.overview.isNotBlank()) {
                                     OverviewText(text = person.overview, maxCollapsedLines = 12)
                                 }
@@ -161,6 +183,7 @@ private fun PersonScreenLayout(
                                 text = person.name,
                                 style = MaterialTheme.typography.headlineMedium,
                             )
+                            PersonLifeDetails(person)
                             if (person.overview.isNotBlank()) {
                                 OverviewText(text = person.overview, maxCollapsedLines = 4)
                             }
@@ -171,74 +194,55 @@ private fun PersonScreenLayout(
                 Spacer(Modifier.height(MaterialTheme.spacings.default))
 
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default)) {
-                    if (state.starredInMovies.isNotEmpty()) {
-                        Column {
-                            Text(
-                                text = stringResource(CoreR.string.movies_label),
-                                modifier = Modifier.padding(itemsPadding),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
-                            GridRows(
-                                items = state.starredInMovies,
-                                columns = gridColumns(GridSize.POSTER),
-                                modifier = Modifier.padding(itemsPadding),
-                            ) { item ->
-                                ItemCard(
-                                    item = item,
-                                    direction = Direction.VERTICAL,
-                                    onClick = { onAction(PersonAction.NavigateToItem(item)) },
-                                    fillWidth = true,
-                                )
-                            }
-                        }
-                    }
-
-                    if (state.starredInShows.isNotEmpty()) {
-                        Column {
-                            Text(
-                                text = stringResource(CoreR.string.shows_label),
-                                modifier = Modifier.padding(itemsPadding),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
-                            GridRows(
-                                items = state.starredInShows,
-                                columns = gridColumns(GridSize.POSTER),
-                                modifier = Modifier.padding(itemsPadding),
-                            ) { item ->
-                                ItemCard(
-                                    item = item,
-                                    direction = Direction.VERTICAL,
-                                    onClick = { onAction(PersonAction.NavigateToItem(item)) },
-                                    fillWidth = true,
-                                )
-                            }
-                        }
-                    }
-
-                    if (state.starredInBooks.isNotEmpty()) {
-                        Column {
-                            Text(
-                                text = stringResource(CoreR.string.books_label),
-                                modifier = Modifier.padding(itemsPadding),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
-                            GridRows(
-                                items = state.starredInBooks,
-                                columns = gridColumns(GridSize.POSTER),
-                                modifier = Modifier.padding(itemsPadding),
-                            ) { item ->
-                                ItemCard(
-                                    item = item,
-                                    direction = Direction.VERTICAL,
-                                    onClick = { onAction(PersonAction.NavigateToItem(item)) },
-                                    fillWidth = true,
-                                )
-                            }
-                        }
-                    }
+                    PersonSection(
+                        title = stringResource(CoreR.string.movies_label),
+                        items = state.starredInMovies,
+                        thumbnail = false,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
+                    PersonSection(
+                        title = stringResource(CoreR.string.shows_label),
+                        items = state.starredInShows,
+                        thumbnail = false,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
+                    PersonSection(
+                        title = stringResource(CoreR.string.episodes_label),
+                        items = state.starredInEpisodes,
+                        thumbnail = true,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
+                    PersonSection(
+                        title = stringResource(CoreR.string.trailers_label),
+                        items = state.starredInTrailers,
+                        thumbnail = true,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
+                    PersonSection(
+                        title = stringResource(CoreR.string.music_videos_label),
+                        items = state.starredInMusicVideos,
+                        thumbnail = true,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
+                    PersonSection(
+                        title = stringResource(CoreR.string.audiobooks_label),
+                        items = state.audiobooks,
+                        thumbnail = false,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
+                    PersonSection(
+                        title = stringResource(CoreR.string.books_label),
+                        items = state.books,
+                        thumbnail = false,
+                        itemsPadding = itemsPadding,
+                        onItemClick = openItem,
+                    )
                 }
 
                 Spacer(Modifier.height(paddingBottom))
@@ -253,6 +257,90 @@ private fun PersonScreenLayout(
                 }
             }
     }
+}
+
+@Composable
+private fun PersonSection(
+    title: String,
+    items: List<FindroidItem>,
+    thumbnail: Boolean,
+    itemsPadding: PaddingValues,
+    onItemClick: (FindroidItem) -> Unit,
+) {
+    if (items.isEmpty()) return
+    Column {
+        Text(
+            text = title,
+            modifier = Modifier.padding(itemsPadding),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
+        GridRows(
+            items = items,
+            columns = gridColumns(if (thumbnail) GridSize.THUMBNAIL else GridSize.POSTER),
+            modifier = Modifier.padding(itemsPadding),
+        ) { item ->
+            ItemCard(
+                item = item,
+                direction = Direction.VERTICAL,
+                onClick = { onItemClick(item) },
+                fillWidth = true,
+            )
+        }
+    }
+}
+
+/** Birth date, death date and birth place, the way Jellyfin shows them on a person page. */
+@Composable
+private fun PersonLifeDetails(person: FindroidPerson, modifier: Modifier = Modifier) {
+    val birth = person.birthDate?.toLocalDate()
+    val death = person.deathDate?.toLocalDate()
+    if (birth == null && death == null && person.birthPlace == null) return
+
+    val formatter = remember {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+    ) {
+        birth?.let {
+            val age = Period.between(it, death ?: LocalDate.now()).years
+            PersonLifeLine(
+                text = stringResource(CoreR.string.person_born, it.format(formatter)),
+                age = age,
+            )
+        }
+        death?.let {
+            val age = birth?.let { born -> Period.between(born, it).years }
+            PersonLifeLine(
+                text = stringResource(CoreR.string.person_died, it.format(formatter)),
+                age = age,
+            )
+        }
+        person.birthPlace?.let {
+            Text(
+                text = stringResource(CoreR.string.person_birth_place, it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PersonLifeLine(text: String, age: Int?) {
+    Text(
+        text =
+            if (age != null) {
+                "$text (${stringResource(CoreR.string.person_age, age)})"
+            } else {
+                text
+            },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

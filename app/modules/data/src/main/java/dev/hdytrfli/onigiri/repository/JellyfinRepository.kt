@@ -91,6 +91,7 @@ interface JellyfinRepository {
         limit: Int? = null,
         searchTerm: String? = null,
         genreIds: List<UUID>? = null,
+        fields: List<ItemFields>? = null,
     ): List<FindroidItem>
 
     suspend fun getGenres(includeTypes: List<BaseItemKind>): List<FindroidGenre>

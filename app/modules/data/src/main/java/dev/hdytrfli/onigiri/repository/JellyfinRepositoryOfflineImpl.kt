@@ -127,7 +127,9 @@ class JellyfinRepositoryOfflineImpl(
         limit: Int?,
         searchTerm: String?,
         genreIds: List<UUID>?,
+        fields: List<ItemFields>?,
     ): List<FindroidItem> {
+        // Offline items already carry their full local metadata; the field list is a server hint.
         val types = includeTypes?.toSet()
         val items =
             downloadedItems().filter { item ->

@@ -107,6 +107,12 @@
     <string name="display_rating">Community rating</string>
     <string name="display_age_rating">Age rating</string>
     <string name="episodes_label">Episodes</string>
+    <string name="trailers_label">Trailers</string>
+    <string name="music_videos_label">Music videos</string>
+    <string name="person_born">Born: %1$s</string>
+    <string name="person_died">Died: %1$s</string>
+    <string name="person_age">%1$d years old</string>
+    <string name="person_birth_place">Birth place: %1$s</string>
     <string name="hide">Hide</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_by_summary">Tap a field to sort; tap the selected field again to reverse</string>

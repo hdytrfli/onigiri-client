@@ -68,8 +68,10 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
 
         val initialItem =
             when (itemKind) {
-                BaseItemKind.MOVIE,
-                BaseItemKind.VIDEO -> loadMultiPartVideo(itemId)
+                BaseItemKind.MOVIE -> loadMultiPartVideo(itemId)
+                BaseItemKind.VIDEO,
+                BaseItemKind.TRAILER,
+                BaseItemKind.MUSIC_VIDEO -> loadSingleVideo(itemId)
                 BaseItemKind.BOX_SET -> loadCollection(itemId, shuffle)
                 BaseItemKind.SERIES -> {
                     val nextUpEpisode = repository.getNextUp(itemId).firstOrNull()
@@ -206,6 +208,14 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
         return movie
     }
 
+    /** A standalone video item (trailer, music video, plain video) with no queue. */
+    private suspend fun loadSingleVideo(itemId: UUID): FindroidItem? {
+        val item = repository.getItem(itemId) ?: return null
+        items = listOf(item)
+        queueKind = PlayerQueueKind.NONE
+        return item
+    }
+
     /**
      * A collection plays its playable children in release order, the same order the collection page
      * shows them in.
@@ -214,7 +224,11 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
         val collection = repository.getItem(itemId)
         val children =
             repository
-                .getItems(parentId = itemId, sortBy = SortBy.RELEASE_DATE)
+                .getItems(
+                    parentId = itemId,
+                    sortBy = SortBy.RELEASE_DATE,
+                    fields = listOf(ItemFields.OVERVIEW),
+                )
                 .filter { item ->
                     item is FindroidMovie || item is FindroidEpisode || item is FindroidVideo
                 }

@@ -32,7 +32,9 @@ suspend fun BaseItemDto.toFindroidItem(
     return when (type) {
         BaseItemKind.MOVIE -> toFindroidMovie(jellyfinRepository, serverDatabase)
         BaseItemKind.EPISODE -> toFindroidEpisode(jellyfinRepository)
-        BaseItemKind.VIDEO -> toFindroidVideo(jellyfinRepository, partIndex = 0)
+        BaseItemKind.VIDEO,
+        BaseItemKind.MUSIC_VIDEO,
+        BaseItemKind.TRAILER -> toFindroidVideo(jellyfinRepository, partIndex = 0)
         BaseItemKind.SEASON -> toFindroidSeason(jellyfinRepository)
         BaseItemKind.SERIES -> toFindroidShow(jellyfinRepository)
         BaseItemKind.BOX_SET -> toFindroidBoxSet(jellyfinRepository)
