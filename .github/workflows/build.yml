@@ -72,12 +72,26 @@ jobs:
 
       # Beta release notes should include everything since the previous stable release, not just
       # since the latest beta tag.
+      #
+      # The tag is found by walking back through history from the release commit: the repo still
+      # carries older, higher-numbered tags from inherited history (v1.1.0, v1.0.2, ...), so
+      # sorting tags by version would pick one of those instead of the release this one follows.
       - name: Find previous stable tag
         id: changelog_range
         shell: bash
         run: |
           current="${{ github.ref_name }}"
-          previous=$(git tag --list 'v*' --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$current" | head -n1 || true)
+          previous=""
+          target=$(git rev-parse --verify "${current}^{}^" 2>/dev/null || true)
+          while [ -n "$target" ]; do
+            tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$target" 2>/dev/null || true)
+            [ -z "$tag" ] && break
+            if echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' && [ "$tag" != "$current" ]; then
+              previous="$tag"
+              break
+            fi
+            target=$(git rev-parse --verify "${tag}^{}^" 2>/dev/null || true)
+          done
           if [ -z "$previous" ]; then
             echo "args=--latest" >> "$GITHUB_OUTPUT"
           else
