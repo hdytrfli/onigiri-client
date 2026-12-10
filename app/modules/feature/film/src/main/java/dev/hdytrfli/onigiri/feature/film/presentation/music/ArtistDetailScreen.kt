@@ -18,10 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
@@ -148,12 +150,15 @@ private fun ArtistDetailLayout(
                         ) {
                             Column(
                                 modifier =
-                                    Modifier.align(Alignment.BottomStart)
-                                        .padding(start = paddingStart, end = paddingEnd)
+                                    Modifier.align(Alignment.BottomCenter)
+                                        .padding(start = paddingStart, end = paddingEnd),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 ItemTitle(
                                     title = artist.name,
                                     logoUri = artist.images.logo,
+                                    alignment = Alignment.Center,
+                                    textAlign = TextAlign.Center,
                                 )
                                 artist.albumCount?.let {
                                     Text(
@@ -182,6 +187,12 @@ private fun ArtistDetailLayout(
                     if (artist.overview.isNotBlank()) {
                         item {
                             Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                            Text(
+                                text = stringResource(CoreR.string.overview_label),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = paddingStart),
+                            )
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
                             OverviewText(
                                 text = artist.overview,
                                 maxCollapsedLines = 3,

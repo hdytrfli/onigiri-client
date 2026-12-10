@@ -1,16 +1,18 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,13 +24,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidItem
+import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 /**
- * The detail-page action row, Jellyfin-style: Play and a "more" circle by default. Tapping more
- * expands the extra actions (watched, favorite, details) horizontally, centred around the row.
+ * The detail-page action row, matching the home hero: two equal pills, the primary action and
+ * "More". Tapping More reveals the extra actions (watched, favourite, details, shuffle) in a row
+ * below with an expand animation.
  */
 @Composable
 fun DetailActionBar(
@@ -39,27 +44,48 @@ fun DetailActionBar(
     modifier: Modifier = Modifier,
     onToggleDetails: (() -> Unit)? = null,
     detailsVisible: Boolean = false,
+    onShuffleClick: (() -> Unit)? = null,
     playLabel: String? = null,
+    playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
-        PlayButton(
-            item = item,
-            onClick = { onPlayClick(false) },
-            modifier = Modifier.weight(1f),
-            enabled = item.canPlay && canPlay,
-            label = playLabel,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayButton(
+                item = item,
+                onClick = { onPlayClick(false) },
+                modifier = Modifier.weight(1f),
+                enabled = item.canPlay && canPlay,
+                label = playLabel,
+                iconRes = playIconRes,
+            )
+            AppButton(
+                onClick = { expanded = !expanded },
+                variant = AppButtonVariant.Secondary,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_ellipsis),
+                    contentDescription = null,
+                )
+                Text(stringResource(CoreR.string.more))
+            }
+        }
+
         AnimatedVisibility(
             visible = expanded,
-            enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
-            exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End),
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
@@ -110,16 +136,18 @@ fun DetailActionBar(
                         },
                     )
                 }
+                onShuffleClick?.let { shuffle ->
+                    AppIconButton(
+                        onClick = shuffle,
+                        content = {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_shuffle),
+                                contentDescription = stringResource(CoreR.string.shuffle),
+                            )
+                        },
+                    )
+                }
             }
         }
-        AppIconButton(
-            onClick = { expanded = !expanded },
-            content = {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_ellipsis),
-                    contentDescription = stringResource(CoreR.string.more_options),
-                )
-            },
-        )
     }
 }

@@ -302,9 +302,9 @@ private fun HeroSlide(
                         remember(context, backdrop) {
                             ImageRequest.Builder(context)
                                 .data(backdrop)
-                                // Backdrops are multi-megabyte bitmaps: let the disk cache serve
-                                // them instead of keeping them in the shared memory pool.
-                                .memoryCachePolicy(CachePolicy.DISABLED)
+                                // Keep it in the memory cache: the carousel reuses the same art
+                                // across slides, and a disk reload showed as a flash.
+                                .memoryCachePolicy(CachePolicy.ENABLED)
                                 .build()
                         }
                     AsyncImage(
@@ -477,8 +477,8 @@ private fun HeroLogo(
         remember(context, logo) {
             ImageRequest.Builder(context)
                 .data(logo)
-                // Logos are one-off images: served from disk, not the bitmap pool.
-                .memoryCachePolicy(CachePolicy.DISABLED)
+                // Cached in memory: the slide swap would otherwise reload and flash.
+                .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
         }
     val ratio = aspect

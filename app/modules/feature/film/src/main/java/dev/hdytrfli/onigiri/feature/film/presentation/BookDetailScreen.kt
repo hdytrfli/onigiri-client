@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,10 +30,10 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R
 import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoRows
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -188,43 +190,63 @@ fun BookDetailScreen(
                     ItemHeader(item = item, scrollState = scrollState) {
                         Column(
                             modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd)
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(start = paddingStart, end = paddingEnd),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             ItemTitle(
                                 title = item.name,
                                 logoUri = item.images.logo,
-                                maxLines = 1,
+                                maxLines = 2,
+                                alignment = Alignment.Center,
+                                textAlign = TextAlign.Center,
+                            )
+                            (item.productionYear ?: item.premiereDate?.year)?.let { year ->
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                Text(
+                                    text = year.toString(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color =
+                                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                                )
+                            }
+                            Spacer(Modifier.height(MaterialTheme.spacings.default))
+                            DetailActionBar(
+                                item = item,
+                                onPlayClick = { startFromBeginning ->
+                                    when {
+                                        audiobook -> {
+                                            viewModel.playAudiobook(item)
+                                            onOpenPlayer()
+                                        }
+                                        readable -> onRead(item, startFromBeginning)
+                                    }
+                                },
+                                onMarkAsPlayedClick = {
+                                    viewModel.setPlayed(item.id, !item.played)
+                                },
+                                onMarkAsFavoriteClick = {
+                                    viewModel.setFavorite(item.id, !item.favorite)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                playLabel = readLabel,
+                                playIconRes =
+                                    if (audiobook) {
+                                        CoreR.drawable.ic_play
+                                    } else {
+                                        CoreR.drawable.ic_book_open
+                                    },
+                                canPlay = readable || audiobook,
                             )
                         }
                     }
                     Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                         Spacer(Modifier.height(MaterialTheme.spacings.small))
-                        ItemButtonsBar(
-                            item = item,
-                            onPlayClick = { startFromBeginning ->
-                                when {
-                                    audiobook -> {
-                                        viewModel.playAudiobook(item)
-                                        onOpenPlayer()
-                                    }
-                                    readable -> onRead(item, startFromBeginning)
-                                }
-                            },
-                            onMarkAsPlayedClick = { viewModel.setPlayed(item.id, !item.played) },
-                            onMarkAsFavoriteClick = {
-                                viewModel.setFavorite(item.id, !item.favorite)
-                            },
-                            canPlay = readable || audiobook,
-                            playLabel = readLabel,
-                            playIconRes =
-                                if (audiobook) CoreR.drawable.ic_play
-                                else CoreR.drawable.ic_book_open,
-                            showRestartButton = readable,
-                            hasProgress = readable && progress > 0f && !item.played,
-                            forcePlayEnabled = readable || audiobook,
-                            modifier = Modifier.fillMaxWidth(),
+                        Text(
+                            text = stringResource(CoreR.string.overview_label),
+                            style = MaterialTheme.typography.titleMedium,
                         )
+                        Spacer(Modifier.height(MaterialTheme.spacings.small))
                         Spacer(Modifier.height(MaterialTheme.spacings.medium))
                         OverviewText(text = item.overview, maxCollapsedLines = 4)
                         Spacer(Modifier.height(MaterialTheme.spacings.medium))

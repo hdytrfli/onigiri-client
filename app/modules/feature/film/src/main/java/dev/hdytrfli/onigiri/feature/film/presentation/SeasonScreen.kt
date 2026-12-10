@@ -24,10 +24,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EpisodeGridCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -156,13 +156,15 @@ private fun SeasonScreenLayout(
                         content = {
                             Column(
                                 modifier =
-                                    Modifier.align(Alignment.BottomStart)
-                                        .padding(start = paddingStart, end = paddingEnd)
+                                    Modifier.align(Alignment.BottomCenter)
+                                        .padding(start = paddingStart, end = paddingEnd),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 ItemTitle(
                                     title = season.seriesName,
                                     logoUri = season.images.showLogo,
                                     maxLines = 1,
+                                    alignment = Alignment.Center,
                                 )
                                 Text(
                                     text = season.name,
@@ -170,38 +172,43 @@ private fun SeasonScreenLayout(
                                     maxLines = 1,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
+                                season.productionYear?.let { year ->
+                                    Text(
+                                        text = year.toString(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color =
+                                            MaterialTheme.colorScheme.onBackground.copy(
+                                                alpha = 0.85f
+                                            ),
+                                    )
+                                }
+                                Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                DetailActionBar(
+                                    item = season,
+                                    onPlayClick = { startFromBeginning ->
+                                        onAction(
+                                            SeasonAction.Play(
+                                                startFromBeginning = startFromBeginning
+                                            )
+                                        )
+                                    },
+                                    onMarkAsPlayedClick = {
+                                        when (season.played) {
+                                            true -> onAction(SeasonAction.UnmarkAsPlayed)
+                                            false -> onAction(SeasonAction.MarkAsPlayed)
+                                        }
+                                    },
+                                    onMarkAsFavoriteClick = {
+                                        when (season.favorite) {
+                                            true -> onAction(SeasonAction.UnmarkAsFavorite)
+                                            false -> onAction(SeasonAction.MarkAsFavorite)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    canPlay = state.episodes.isNotEmpty(),
+                                )
                             }
                         },
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    season.productionYear?.let { year ->
-                        Text(
-                            text = year.toString(),
-                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    }
-                    ItemButtonsBar(
-                        item = season,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(SeasonAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onMarkAsPlayedClick = {
-                            when (season.played) {
-                                true -> onAction(SeasonAction.UnmarkAsPlayed)
-                                false -> onAction(SeasonAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (season.favorite) {
-                                true -> onAction(SeasonAction.UnmarkAsFavorite)
-                                false -> onAction(SeasonAction.MarkAsFavorite)
-                            }
-                        },
-                        modifier =
-                            Modifier.padding(start = paddingStart, end = paddingEnd).fillMaxWidth(),
-                        canPlay = state.episodes.isNotEmpty(),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     if (season.overview.isNotBlank()) {

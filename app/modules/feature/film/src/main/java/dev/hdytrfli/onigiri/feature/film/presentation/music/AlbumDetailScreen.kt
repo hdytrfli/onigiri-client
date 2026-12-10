@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -181,8 +182,10 @@ private fun AlbumDetailLayout(
                             ItemTitle(
                                 title = album.name,
                                 logoUri = album.images.logo,
+                                alignment = Alignment.Center,
+                                textAlign = TextAlign.Center,
                                 modifier =
-                                    Modifier.align(Alignment.BottomStart)
+                                    Modifier.align(Alignment.BottomCenter)
                                         .padding(start = paddingStart, end = paddingEnd),
                             )
                         }

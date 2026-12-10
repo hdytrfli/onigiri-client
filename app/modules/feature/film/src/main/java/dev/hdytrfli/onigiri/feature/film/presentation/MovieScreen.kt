@@ -1,6 +1,11 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -44,7 +49,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -282,10 +286,6 @@ private fun MovieScreenLayout(
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    state.videoMetadata?.let { videoMetadata ->
-                        VideoMetadataBar(videoMetadata)
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    }
                     Text(
                         text = stringResource(CoreR.string.overview_label),
                         style = MaterialTheme.typography.titleMedium,
@@ -299,9 +299,17 @@ private fun MovieScreenLayout(
                         writers = state.writers,
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    if (showDetails && state.videoMetadata != null) {
-                        ExtraInfoText(videoMetadata = state.videoMetadata)
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    AnimatedVisibility(
+                        visible = showDetails && state.videoMetadata != null,
+                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
+                    ) {
+                        Column {
+                            state.videoMetadata?.let { videoMetadata ->
+                                ExtraInfoText(videoMetadata = videoMetadata)
+                            }
+                            Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        }
                     }
                 }
                 if (state.actors.isNotEmpty()) {
