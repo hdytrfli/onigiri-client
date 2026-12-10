@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.transformations
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 
 /**
@@ -58,6 +59,7 @@ fun ItemTitle(
             remember(context, logoUri) {
                 ImageRequest.Builder(context)
                     .data(logoUri)
+                    .transformations(TrimTransparentTransformation())
                     // Logos are one-off images: served from disk, not the bitmap pool.
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .build()

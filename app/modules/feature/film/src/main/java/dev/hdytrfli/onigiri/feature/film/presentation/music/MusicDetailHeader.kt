@@ -16,10 +16,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import dev.hdytrfli.onigiri.feature.film.presentation.components.FocusedBackdrop
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -50,14 +49,13 @@ fun MusicDetailHeader(
 
     Box(modifier = modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
         if (image != null) {
-            AsyncImage(
+            FocusedBackdrop(
+                uri = image,
                 model = image,
-                contentDescription = null,
+                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
                 modifier =
                     Modifier.fillMaxSize()
                         .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
-                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                contentScale = ContentScale.Crop,
             )
         } else {
             Box(

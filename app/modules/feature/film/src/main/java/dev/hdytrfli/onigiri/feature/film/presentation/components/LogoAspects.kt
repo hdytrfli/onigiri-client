@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.net.Uri
 import androidx.compose.runtime.mutableStateMapOf
 import coil3.BitmapImage
@@ -10,6 +11,7 @@ import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Size
+import coil3.transform.Transformation
 
 /**
  * The opaque aspect ratio of title logos, computed once per image and cached.
@@ -43,6 +45,12 @@ object LogoAspects {
     }
 
     private fun alphaAspect(source: Bitmap): Float? {
+        val bounds = alphaBounds(source) ?: return null
+        return (bounds.width().toFloat() / bounds.height().toFloat()).takeIf { it > 0f }
+    }
+
+    /** The opaque pixels of an image, or null when everything is transparent. */
+    fun alphaBounds(source: Bitmap): Rect? {
         // Hardware bitmaps cannot be read pixel by pixel, so copy them into software memory first.
         val bitmap =
             if (source.config == Bitmap.Config.HARDWARE) {
@@ -70,11 +78,24 @@ object LogoAspects {
             }
         }
         if (maxX < minX || maxY < minY) return null
-        val visibleWidth = (maxX - minX + 1).toFloat()
-        val visibleHeight = (maxY - minY + 1).toFloat()
-        return (visibleWidth / visibleHeight).takeIf { it > 0f }
+        return Rect(minX, minY, maxX + 1, maxY + 1)
     }
 
     private const val ALPHA_THRESHOLD = 8
     private const val DEFAULT_ASPECT = 16f / 9f
+}
+
+/**
+ * Crops a logo to the same opaque bounds [LogoAspects] measures, so the displayed bitmap has the
+ * ratio the title slot was sized from. Without it, a letterboxed logo (e.g. Fanart's 800x310
+ * canvas) is fitted inside a much wider slot and appears smaller than intended.
+ */
+class TrimTransparentTransformation : Transformation() {
+    override val cacheKey: String = "trim-transparent"
+
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap {
+        val bounds = LogoAspects.alphaBounds(input) ?: return input
+        if (bounds.width() <= 0 || bounds.height() <= 0) return input
+        return Bitmap.createBitmap(input, bounds.left, bounds.top, bounds.width(), bounds.height())
+    }
 }

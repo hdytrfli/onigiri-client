@@ -121,15 +121,14 @@ fun ItemHeader(
                     }
                 }
             } else {
-                AsyncImage(
+                FocusedBackdrop(
+                    uri = backdropUri,
                     model = model,
-                    contentDescription = null,
+                    placeholder =
+                        placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
                     modifier =
                         Modifier.fillMaxSize()
                             .parallaxLayoutModifier(scrollState = scrollState, rate = 2),
-                    placeholder =
-                        placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                    contentScale = ContentScale.Crop,
                 )
             }
         },
@@ -188,15 +187,14 @@ fun ItemHeader(
         item = item,
         showLogo = showLogo,
         backdropImage = {
-            AsyncImage(
+            FocusedBackdrop(
+                uri = backdropUri,
                 model = model,
-                contentDescription = null,
+                placeholder =
+                    placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
                 modifier =
                     Modifier.fillMaxSize()
                         .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
-                placeholder =
-                    placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                contentScale = ContentScale.Crop,
             )
         },
         content = content,

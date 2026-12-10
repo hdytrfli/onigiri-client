@@ -23,6 +23,20 @@ fun ItemCountBadge(count: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** "+12" style badge for collapsed lists, e.g. the extra writers. */
+@Composable
+fun MoreCountBadge(more: Int, modifier: Modifier = Modifier) {
+    BaseBadge(modifier = modifier) {
+        Text(
+            text = "+$more",
+            style = MaterialTheme.typography.labelMedium,
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .padding(horizontal = MaterialTheme.spacings.extraSmall),
+        )
+    }
+}
+
 @Composable
 @Preview
 private fun ItemCountBadgePreview() {

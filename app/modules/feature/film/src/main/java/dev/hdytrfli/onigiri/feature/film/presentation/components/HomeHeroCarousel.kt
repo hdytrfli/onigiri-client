@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.transformations
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeAction
 import dev.hdytrfli.onigiri.models.FindroidEpisode
@@ -137,7 +138,11 @@ private fun FadeHero(
     // Measure every title up front so a slide never resizes while it is shown.
     val context = LocalContext.current
     val logos = remember(items) { items.mapNotNull { it.images.logo } }
-    LaunchedEffect(logos) { LogoAspects.precompute(context, logos) }
+    val backdrops = remember(items) { items.mapNotNull { it.images.backdrop } }
+    LaunchedEffect(logos, backdrops) {
+        LogoAspects.precompute(context, logos)
+        BackdropFocus.precompute(context, backdrops)
+    }
 
     fun moveTo(target: Float, durationMs: Int) {
         settleJob?.cancel()
@@ -287,19 +292,11 @@ private fun HeroSlide(
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .build()
                     }
-                AsyncImage(
+                FocusedBackdrop(
+                    uri = backdrop,
                     model = model,
-                    contentDescription = null,
                     placeholder = placeholder,
-                    modifier =
-                        Modifier.fillMaxSize().graphicsLayer {
-                            // Oversized so the parallax shift never exposes an edge or leaves a
-                            // hard cut at the sides.
-                            scaleX = HERO_BACKDROP_SCALE
-                            scaleY = HERO_BACKDROP_SCALE
-                            translationX = parallax * size.width * HERO_BACKDROP_PARALLAX
-                        },
-                    contentScale = ContentScale.Crop,
+                    dragShift = parallax * HERO_BACKDROP_PARALLAX,
                 )
             } else {
                 Box(
@@ -477,6 +474,7 @@ private fun HeroLogo(logo: Uri, name: String) {
         remember(context, logo) {
             ImageRequest.Builder(context)
                 .data(logo)
+                .transformations(TrimTransparentTransformation())
                 // Cached in memory: the slide swap would otherwise reload and flash.
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
@@ -594,7 +592,6 @@ private const val TABLET_MIN_WIDTH_DP = 600
 private val HERO_FLING_DP = 800.dp
 private const val HERO_BACKDROP_PARALLAX = 0.10f
 private const val HERO_TITLE_PARALLAX = 0.03f
-private const val HERO_BACKDROP_SCALE = 1.16f
 
 @Preview(showBackground = true)
 @Composable
