@@ -100,6 +100,7 @@ import dev.hdytrfli.onigiri.ui.components.AppSnackbarTone
 import dev.hdytrfli.onigiri.ui.components.TAB_TRANSITION_SPEC
 import dev.hdytrfli.onigiri.ui.components.showAppSnackbar
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalFloatingRailWidth
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalPredictiveBack
@@ -384,25 +385,34 @@ private fun MainNavigation(
                     startPlayer(itemId, itemKind, startFromBeginning = false, shuffle = true)
             },
     ) {
+        val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
-                NavDisplay(
-                    entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
-                    onBack = { navigator.goBack() },
-                    transitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
-                    },
-                    popTransitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
-                    },
-                    predictivePopTransitionSpec = { _ ->
-                        if (predictiveBack) {
-                            PAGE_TRANSITION_SPEC
-                        } else {
-                            NO_PREVIEW_TRANSITION_SPEC
-                        }
-                    },
-                )
+                CompositionLocalProvider(
+                    LocalFloatingRailWidth provides
+                        if (suiteVisible) LocalSuiteStartInset.current else 0.dp
+                ) {
+                    NavDisplay(
+                        entries =
+                            navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                        onBack = { navigator.goBack() },
+                        transitionSpec = {
+                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                            else PAGE_TRANSITION_SPEC
+                        },
+                        popTransitionSpec = {
+                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                            else PAGE_TRANSITION_SPEC
+                        },
+                        predictivePopTransitionSpec = { _ ->
+                            if (predictiveBack) {
+                                PAGE_TRANSITION_SPEC
+                            } else {
+                                NO_PREVIEW_TRANSITION_SPEC
+                            }
+                        },
+                    )
+                }
                 // Predictive back drives NavDisplay's own animation session, whose commit is the
                 // predictive transform (a no-op when the preview is off). Intercept the gesture
                 // with a
@@ -413,7 +423,6 @@ private fun MainNavigation(
                         navigator.goBack()
                     }
                 }
-                val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
                 val miniStartInset by
                     animateDpAsState(
                         targetValue = if (suiteVisible) LocalSuiteStartInset.current else 0.dp,

@@ -79,18 +79,6 @@ constructor(
     private val eventsChannel = Channel<PlayerEvents>()
     val eventsChannelFlow = eventsChannel.receiveAsFlow()
 
-    private val _playerOptions =
-        MutableStateFlow(
-            MpvPlayerOptions(
-                videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
-                audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
-                hardwareDecoding = appPreferences.getValue(appPreferences.playerMpvHwdec),
-            )
-        )
-
-    /** Effective decoder options for the current item: per-item overrides over the app defaults. */
-    val playerOptions = _playerOptions.asStateFlow()
-
     private val _streamInfo = MutableStateFlow<StreamInfo?>(null)
 
     /** How the server is delivering the current stream, for the stats overlay. */
@@ -222,29 +210,6 @@ constructor(
         )
     }
 
-    private fun defaultPlayerOptions(): MpvPlayerOptions =
-        MpvPlayerOptions(
-            videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
-            audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
-            hardwareDecoding = appPreferences.getValue(appPreferences.playerMpvHwdec),
-        )
-
-    private fun loadPlayerOptions() {
-        // All decoder options are app-wide settings; the player sheet only changes them for the
-        // current session and writes the choice back to Settings.
-        _playerOptions.value = defaultPlayerOptions()
-    }
-
-    /**
-     * Changes hardware decoding for this session and stores it as the app-wide default, so it is
-     * not remembered per video.
-     */
-    fun setHardwareDecoding(value: String) {
-        appPreferences.setValue(appPreferences.playerMpvHwdec, value)
-        _playerOptions.value = _playerOptions.value.copy(hardwareDecoding = value)
-        player.setHardwareDecodingRuntime(value)
-    }
-
     fun initializePlayer(
         itemId: UUID,
         itemKind: String,
@@ -252,7 +217,6 @@ constructor(
         shuffle: Boolean = false,
     ) {
         player.addListener(this)
-        loadPlayerOptions()
 
         // A different item is about to play: drop the previous item's episode list so the episodes
         // sheet can't show stale data (e.g. when replacing the media via PiP).
@@ -902,13 +866,6 @@ constructor(
         eventsChannel.trySend(PlayerEvents.IsPlayingChanged(isPlaying))
     }
 }
-
-/** The decoder options shown in the player sheet's Player tab. */
-data class MpvPlayerOptions(
-    val videoOutput: String,
-    val audioOutput: String,
-    val hardwareDecoding: String,
-)
 
 sealed interface PlayerEvents {
     data object NavigateBack : PlayerEvents

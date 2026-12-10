@@ -51,7 +51,8 @@ fun pageContentWindowInsets(): WindowInsets = WindowInsets.ime.only(WindowInsets
  * The app's safe spacing: the top and bottom insets only.
  *
  * The display cutout is never reserved on the sides - the app runs edge to edge horizontally, with
- * the gutter as the only margin, on every page and in every orientation. The status bar/cutout at
+ * the gutter as the only margin, on every page and in every orientation. The floating navigation
+ * rail is added separately on roots so their content stays clear of it. The status bar/cutout at
  * the top is still honoured (unless the status bar is hidden), because the top bars sit there.
  */
 @Composable
@@ -66,5 +67,10 @@ fun rememberSafePadding(): SafePadding {
         }
     val safePaddingBottom = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
 
-    return SafePadding(start = 0.dp, top = safePaddingTop, end = 0.dp, bottom = safePaddingBottom)
+    return SafePadding(
+        start = LocalFloatingRailWidth.current,
+        top = safePaddingTop,
+        end = 0.dp,
+        bottom = safePaddingBottom,
+    )
 }

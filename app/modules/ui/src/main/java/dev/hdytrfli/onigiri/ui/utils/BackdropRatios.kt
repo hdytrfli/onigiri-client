@@ -39,10 +39,10 @@ private const val TABLET_MIN_WIDTH_DP = 600
 val LocalBackdropRatios = compositionLocalOf { BackdropRatios() }
 
 /**
- * The strip under the actions in a header. The home hero puts the page dots there, detail pages put
- * the runtime, so everything above it lines up between the two screens.
+ * The gap under the actions in a header, shared by the home hero and detail pages so the action row
+ * sits at the same height on both screens.
  */
-val HeaderRailHeight = 32.dp
+val HeaderRailHeight = 16.dp
 
 /** Whether the extra media details block is shown on item pages. */
 val LocalShowMediaDetails = compositionLocalOf { false }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
@@ -21,7 +20,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.hdytrfli.onigiri.feature.film.presentation.components.HeaderRail
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -85,6 +83,5 @@ fun MusicDetailHeader(
         ) {
             content()
         }
-        HeaderRail(modifier = Modifier.align(Alignment.BottomCenter))
     }
 }

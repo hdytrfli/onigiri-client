@@ -64,7 +64,6 @@ import dev.hdytrfli.onigiri.presentation.player.MediaDetailHeader
 import dev.hdytrfli.onigiri.presentation.player.PlayerEpisodeAdapter
 import dev.hdytrfli.onigiri.presentation.player.PlayerMenuAdapter
 import dev.hdytrfli.onigiri.presentation.player.PlayerMenuItem
-import dev.hdytrfli.onigiri.presentation.player.PlayerOptionsTab
 import dev.hdytrfli.onigiri.presentation.player.PlayerStatsPanel
 import dev.hdytrfli.onigiri.presentation.player.SubtitleOffsetControl
 import dev.hdytrfli.onigiri.presentation.player.formatSubtitleOffset
@@ -592,7 +591,6 @@ class PlayerActivity : BasePlayerActivity() {
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_subtitles))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_speed))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_offset))
-        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_decoding))
         val selectedOptionsTab = androidx.compose.runtime.mutableStateOf(0)
         optionsOffset.setContent {
             FindroidTheme {
@@ -610,13 +608,6 @@ class PlayerActivity : BasePlayerActivity() {
                                 )
                             },
                         )
-                    4 -> {
-                        val options by viewModel.playerOptions.collectAsStateWithLifecycle()
-                        PlayerOptionsTab(
-                            options = options,
-                            onHardwareDecodingChange = viewModel::setHardwareDecoding,
-                        )
-                    }
                 }
             }
         }

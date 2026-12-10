@@ -244,7 +244,6 @@ private fun ItemHeaderBase(
         ) {
             content()
         }
-        HeaderRail(modifier = Modifier.align(Alignment.BottomCenter))
         if (showLogo) {
             AsyncImage(
                 model = logoUri,

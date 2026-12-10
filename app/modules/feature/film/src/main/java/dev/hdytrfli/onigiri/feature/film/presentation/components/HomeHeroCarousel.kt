@@ -3,7 +3,6 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -82,10 +79,8 @@ import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
-import dev.hdytrfli.onigiri.ui.utils.LocalContentStartBleed
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
-import dev.hdytrfli.onigiri.ui.utils.bleedStart
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.Job
@@ -184,10 +179,9 @@ private fun FadeHero(
         }
     val blend = abs(progress)
 
-    val bleed = LocalContentStartBleed.current
     Box(
         modifier =
-            modifier.fillMaxWidth().bleedStart(bleed).pointerInput(items) {
+            modifier.fillMaxWidth().pointerInput(items) {
                 detectHorizontalDragGestures(
                     onDragStart = {
                         settleJob?.cancel()
@@ -246,14 +240,6 @@ private fun FadeHero(
                     .onSizeChanged { actionsHeight = with(density) { it.height.toDp() } }
         ) {
             HeroActions(item = items[index], onAction = onAction)
-        }
-
-        if (itemCount > 1) {
-            HeroDots(
-                count = itemCount,
-                current = index,
-                modifier = Modifier.align(Alignment.BottomCenter).height(HeaderRailHeight),
-            )
         }
     }
 }
@@ -351,7 +337,7 @@ private fun HeroSlide(
                     .padding(
                         start = MaterialTheme.spacings.large,
                         end = MaterialTheme.spacings.large,
-                        // Space for the persistent action row and the rail below it.
+                        // Space for the persistent action row and a small bottom gap.
                         bottom = HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
                     ),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -595,32 +581,6 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun HeroDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    val dotColor = MaterialTheme.colorScheme.onBackground
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(count) { index ->
-            val selected = index == current
-            val width by
-                animateDpAsState(
-                    targetValue = if (selected) 22.dp else 8.dp,
-                    label = "hero-dot",
-                )
-            Box(
-                modifier =
-                    Modifier.height(8.dp)
-                        .width(width)
-                        .clip(CircleShape)
-                        .background(if (selected) dotColor else dotColor.copy(alpha = 0.35f))
-            )
         }
     }
 }
