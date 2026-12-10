@@ -104,7 +104,11 @@ constructor(
                 displayFields =
                     ListDisplayField.fromKeys(
                         appPreferences.getValue(appPreferences.listDisplayFields)
-                    )
+                    ),
+                heroTransition =
+                    HomeHeroTransition.fromKey(
+                        appPreferences.getValue(appPreferences.homeHeroTransition)
+                    ),
             )
     }
 
