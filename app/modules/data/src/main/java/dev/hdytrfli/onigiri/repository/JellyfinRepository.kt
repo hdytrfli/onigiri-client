@@ -267,7 +267,11 @@ interface JellyfinRepository {
     )
 
     /** Searches the server's remote image providers for images of [type] to use on [itemId]. */
-    suspend fun getRemoteImages(itemId: UUID, type: ImageType): List<RemoteImageInfo>
+    suspend fun getRemoteImages(
+        itemId: UUID,
+        type: ImageType,
+        includeAllLanguages: Boolean = false,
+    ): List<RemoteImageInfo>
 
     /** Asks the server to download the remote image at [imageUrl] and attach it as [type]. */
     suspend fun downloadRemoteImage(itemId: UUID, type: ImageType, imageUrl: String)

@@ -318,7 +318,8 @@ class RoutingJellyfinRepository(
     override suspend fun getRemoteImages(
         itemId: UUID,
         type: ImageType,
-    ): List<RemoteImageInfo> = current().getRemoteImages(itemId, type)
+        includeAllLanguages: Boolean,
+    ): List<RemoteImageInfo> = current().getRemoteImages(itemId, type, includeAllLanguages)
 
     override suspend fun downloadRemoteImage(
         itemId: UUID,

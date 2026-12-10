@@ -322,40 +322,6 @@ constructor(
                                                         ),
                                                 ),
                                                 PreferenceSliders(
-                                                    nameStringResource = R.string.grid_suggestions,
-                                                    descriptionStringRes =
-                                                        R.string.grid_suggestions_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string
-                                                                        .grid_suggestion_portrait,
-                                                                descriptionStringRes =
-                                                                    R.string
-                                                                        .grid_suggestions_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridSuggestionColumnsPortrait,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string
-                                                                        .grid_suggestion_landscape,
-                                                                descriptionStringRes =
-                                                                    R.string
-                                                                        .grid_suggestions_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridSuggestionColumnsLandscape,
-                                                            ),
-                                                        ),
-                                                ),
-                                                PreferenceSliders(
                                                     nameStringResource = R.string.grid_profiles,
                                                     descriptionStringRes =
                                                         R.string.grid_profiles_summary,
@@ -393,94 +359,6 @@ constructor(
                                                     backendPreference = appPreferences.gridSpacing,
                                                     options = R.array.grid_spacing_options,
                                                     optionValues = R.array.grid_spacing_values,
-                                                ),
-                                            ),
-                                    ),
-                                    PreferenceGroup(
-                                        nameStringResource = R.string.settings_group_artwork,
-                                        preferences =
-                                            listOf(
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.backdrop_portrait_ratio,
-                                                    descriptionStringRes =
-                                                        R.string.backdrop_portrait_ratio_summary,
-                                                    optionIcon = OptionIcon.Portrait,
-                                                    backendPreference =
-                                                        appPreferences.backdropPortraitRatio,
-                                                    options = R.array.backdrop_ratios,
-                                                    optionValues = R.array.backdrop_ratios_values,
-                                                ),
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.backdrop_landscape_ratio,
-                                                    descriptionStringRes =
-                                                        R.string.backdrop_landscape_ratio_summary,
-                                                    optionIcon = OptionIcon.Landscape,
-                                                    backendPreference =
-                                                        appPreferences.backdropLandscapeRatio,
-                                                    options = R.array.backdrop_ratios,
-                                                    optionValues = R.array.backdrop_ratios_values,
-                                                ),
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.player_sheet_backdrop_ratio,
-                                                    descriptionStringRes =
-                                                        R.string
-                                                            .player_sheet_backdrop_ratio_summary,
-                                                    optionIcon = OptionIcon.Landscape,
-                                                    backendPreference =
-                                                        appPreferences.playerSheetBackdropRatio,
-                                                    options = R.array.backdrop_ratios,
-                                                    optionValues = R.array.backdrop_ratios_values,
-                                                ),
-                                                // One entry, one dialog: the title image's
-                                                // portrait, landscape, and player widths.
-                                                PreferenceSliders(
-                                                    nameStringResource = R.string.title_image,
-                                                    descriptionStringRes =
-                                                        R.string.title_image_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.title_portrait_width,
-                                                                descriptionStringRes =
-                                                                    R.string.title_image_summary,
-                                                                options =
-                                                                    R.array.title_width_options,
-                                                                optionValues =
-                                                                    R.array.title_width_values,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .titlePortraitWidth,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.title_landscape_width,
-                                                                descriptionStringRes =
-                                                                    R.string.title_image_summary,
-                                                                options =
-                                                                    R.array.title_width_options_low,
-                                                                optionValues =
-                                                                    R.array.title_width_values_low,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .titleLandscapeWidth,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.title_player_width,
-                                                                descriptionStringRes =
-                                                                    R.string.title_image_summary,
-                                                                options =
-                                                                    R.array.title_width_options_low,
-                                                                optionValues =
-                                                                    R.array.title_width_values_low,
-                                                                backendPreference =
-                                                                    appPreferences.titlePlayerWidth,
-                                                            ),
-                                                        ),
                                                 ),
                                             ),
                                     ),

@@ -74,14 +74,8 @@ class AppPreferences(
 
     /** Which metadata the movie/show list cards show: release year, rating, age rating. */
     val listDisplayFields = Preference("pref_list_display_fields", setOf("year", "rating", "age"))
-    val backdropPortraitRatio = Preference("pref_backdrop_portrait_ratio", responsive("1", "1.5"))
-    val backdropLandscapeRatio = Preference("pref_backdrop_landscape_ratio", "2.3333333")
 
     /** The image header ratio in the player's media sheets, 4:3 by default. */
-    val playerSheetBackdropRatio = Preference("pref_player_sheet_backdrop_ratio", "1.3333334")
-    val titlePortraitWidth = Preference("pref_title_portrait_width", "0.7")
-    val titleLandscapeWidth = Preference("pref_title_landscape_width", "0.3")
-    val titlePlayerWidth = Preference("pref_title_player_width", "0.2")
 
     // Layout grid (1..8 columns). "Poster" is the 2:3 poster shape; "thumbnail" is the 16:9 shape.
     val gridPosterColumnsPortrait =
@@ -97,9 +91,6 @@ class AppPreferences(
         Preference("pref_grid_avatar_columns_portrait", responsive("4", "6"))
     val gridAvatarColumnsLandscape =
         Preference("pref_grid_avatar_columns_landscape", responsive("7", "8"))
-    // How many suggestions the home screen carousel shows at once, per orientation.
-    val gridSuggestionColumnsPortrait = Preference("pref_grid_suggestion_columns_portrait", "1")
-    val gridSuggestionColumnsLandscape = Preference("pref_grid_suggestion_columns_landscape", "3")
     val gridProfileColumnsPortrait = Preference("pref_grid_profile_columns_portrait", "4")
     val gridProfileColumnsLandscape = Preference("pref_grid_profile_columns_landscape", "6")
     val gridSpacing = Preference("pref_grid_spacing", responsive("1", "1.5"))

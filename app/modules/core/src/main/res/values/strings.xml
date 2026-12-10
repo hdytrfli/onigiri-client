@@ -24,6 +24,7 @@
     <string name="show_stacktrace">Show stacktrace</string>
     <string name="retry">Retry</string>
     <string name="refresh">Refresh</string>
+    <string name="all_languages">All languages</string>
     <string name="refresh_metadata">Refresh metadata</string>
     <string name="refresh_mode">Refresh mode</string>
     <string name="refresh_mode_scan">Scan for new and updated files</string>

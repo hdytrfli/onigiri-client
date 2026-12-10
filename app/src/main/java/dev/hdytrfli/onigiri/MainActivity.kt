@@ -26,10 +26,8 @@ import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
-import dev.hdytrfli.onigiri.ui.utils.BackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.GridColumns
 import dev.hdytrfli.onigiri.ui.utils.GridGapBase
-import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalBlurHash
 import dev.hdytrfli.onigiri.ui.utils.LocalGridColumns
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
@@ -37,8 +35,6 @@ import dev.hdytrfli.onigiri.ui.utils.LocalHideStatusBar
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPredictiveBack
 import dev.hdytrfli.onigiri.ui.utils.LocalSetOfflineMode
-import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
-import dev.hdytrfli.onigiri.ui.utils.TitleImageConfig
 import dev.hdytrfli.onigiri.viewmodels.MainViewModel
 import javax.inject.Inject
 
@@ -109,18 +105,8 @@ class MainActivity : AppCompatActivity() {
                             LocalBlurHash provides state.blurHash,
                             LocalPredictiveBack provides state.predictiveBack,
                             LocalTabletUiMode provides state.tabletUiMode,
-                            LocalBackdropRatios provides
-                                BackdropRatios(
-                                    portrait = state.backdropPortraitRatio,
-                                    landscape = state.backdropLandscapeRatio,
-                                ),
                             LocalContentSpacingScale provides state.contentSpacingScale,
                             LocalHideStatusBar provides state.hideStatusBar,
-                            LocalTitleImageConfig provides
-                                TitleImageConfig(
-                                    portraitWidth = state.titlePortraitWidth,
-                                    landscapeWidth = state.titleLandscapeWidth,
-                                ),
                             LocalGridColumns provides
                                 GridColumns(
                                     posterPortrait = state.gridPosterPortrait,
@@ -129,8 +115,6 @@ class MainActivity : AppCompatActivity() {
                                     thumbnailLandscape = state.gridThumbnailLandscape,
                                     avatarPortrait = state.gridAvatarPortrait,
                                     avatarLandscape = state.gridAvatarLandscape,
-                                    suggestionPortrait = state.gridSuggestionPortrait,
-                                    suggestionLandscape = state.gridSuggestionLandscape,
                                     profilePortrait = state.gridProfilePortrait,
                                     profileLandscape = state.gridProfileLandscape,
                                 ),

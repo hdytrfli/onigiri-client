@@ -1220,10 +1220,18 @@ class JellyfinRepositoryImpl(
         }
     }
 
-    override suspend fun getRemoteImages(itemId: UUID, type: ImageType): List<RemoteImageInfo> =
+    override suspend fun getRemoteImages(
+        itemId: UUID,
+        type: ImageType,
+        includeAllLanguages: Boolean,
+    ): List<RemoteImageInfo> =
         withContext(Dispatchers.IO) {
             jellyfinApi.remoteImageApi
-                .getRemoteImages(itemId = itemId, type = type)
+                .getRemoteImages(
+                    itemId = itemId,
+                    type = type,
+                    includeAllLanguages = includeAllLanguages,
+                )
                 .content
                 .images
                 .orEmpty()

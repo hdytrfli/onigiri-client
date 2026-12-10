@@ -50,6 +50,7 @@ fun ItemCard(
     showYear: Boolean = false,
     showCommunityRating: Boolean = false,
     showAgeRating: Boolean = false,
+    thumbnail: Boolean = false,
 ) {
     val productionYear =
         when (item) {
@@ -97,7 +98,7 @@ fun ItemCard(
     ) {
         Surface(shape = MaterialTheme.shapes.small) {
             Box {
-                ItemPoster(item = item, direction = direction)
+                ItemPoster(item = item, direction = direction, thumbnail = thumbnail)
                 Row(
                     modifier =
                         Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacings.small),

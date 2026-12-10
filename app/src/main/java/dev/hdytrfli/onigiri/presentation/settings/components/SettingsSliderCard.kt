@@ -62,12 +62,12 @@ private fun SettingsSliderCardPreview() {
         SettingsSliderCard(
             preference =
                 PreferenceSlider(
-                    nameStringResource = SettingsR.string.title_portrait_width,
-                    descriptionStringRes = SettingsR.string.title_image_summary,
+                    nameStringResource = SettingsR.string.grid_poster_portrait,
+                    descriptionStringRes = SettingsR.string.grid_posters_summary,
                     optionIcon = OptionIcon.Width,
                     backendPreference = Preference("", "0.7"),
-                    options = SettingsR.array.title_width_options,
-                    optionValues = SettingsR.array.title_width_values,
+                    options = SettingsR.array.grid_columns,
+                    optionValues = SettingsR.array.grid_columns,
                 ),
             onUpdate = {},
         )

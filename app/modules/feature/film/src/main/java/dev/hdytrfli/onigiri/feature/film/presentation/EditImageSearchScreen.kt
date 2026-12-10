@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,6 +84,9 @@ fun EditImageSearchScreen(
         music = music,
         state = state,
         onApply = { result -> viewModel.apply(itemId, type, result) },
+        onAllLanguagesChange = { allLanguages ->
+            viewModel.setAllLanguages(itemId, type, allLanguages)
+        },
         navigateBack = navigateBack,
     )
 }
@@ -94,6 +99,7 @@ private fun EditImageSearchLayout(
     music: Boolean,
     state: EditImageSearchState,
     onApply: (RemoteImageInfo) -> Unit,
+    onAllLanguagesChange: (Boolean) -> Unit = {},
     navigateBack: () -> Unit,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -115,57 +121,82 @@ private fun EditImageSearchLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        Box(modifier = Modifier.fillMaxSize()) {
-            when {
-                state.isSearching ->
-                    AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                state.error != null ->
-                    Text(
-                        text = stringResource(CoreR.string.identify_error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                state.results.isEmpty() ->
-                    Text(
-                        text = stringResource(CoreR.string.identify_empty),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                else ->
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(gridColumns(gridSize)),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding =
-                            PaddingValues(
-                                start = MaterialTheme.spacings.gutter,
-                                top =
-                                    LocalRootPageContentInset.current +
-                                        MaterialTheme.spacings.gutter,
-                                end = MaterialTheme.spacings.gutter,
-                                bottom = MaterialTheme.spacings.gutter,
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                        verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                    ) {
-                        items(
-                            items = state.results,
-                            // A banner is wide, so give it two columns in landscape (one in
-                            // portrait) rather than changing its aspect ratio.
-                            span = { _ ->
-                                GridItemSpan(if (type == ImageType.BANNER && isLandscape) 2 else 1)
-                            },
-                        ) { result ->
-                            RemoteImageTile(
-                                type = type,
-                                isEpisode = isEpisode,
-                                music = music,
-                                result = result,
-                                onClick = { onApply(result) },
-                            )
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Jellyfin web's "All languages" checkbox: on by default only in the metadata
+            // language, off to include every language.
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            start = MaterialTheme.spacings.gutter,
+                            top = LocalRootPageContentInset.current + MaterialTheme.spacings.gutter,
+                            end = MaterialTheme.spacings.gutter,
+                            bottom = MaterialTheme.spacings.gutter,
+                        ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(CoreR.string.all_languages),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = state.allLanguages,
+                    onCheckedChange = onAllLanguagesChange,
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    state.isSearching ->
+                        AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    state.error != null ->
+                        Text(
+                            text = stringResource(CoreR.string.identify_error),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    state.results.isEmpty() ->
+                        Text(
+                            text = stringResource(CoreR.string.identify_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    else ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(gridColumns(gridSize)),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding =
+                                PaddingValues(
+                                    start = MaterialTheme.spacings.gutter,
+                                    end = MaterialTheme.spacings.gutter,
+                                    bottom = MaterialTheme.spacings.gutter,
+                                ),
+                            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                            verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        ) {
+                            items(
+                                items = state.results,
+                                // A banner is wide, so give it two columns in landscape (one in
+                                // portrait) rather than changing its aspect ratio.
+                                span = { _ ->
+                                    GridItemSpan(
+                                        if (type == ImageType.BANNER && isLandscape) 2 else 1
+                                    )
+                                },
+                            ) { result ->
+                                RemoteImageTile(
+                                    type = type,
+                                    isEpisode = isEpisode,
+                                    music = music,
+                                    result = result,
+                                    onClick = { onApply(result) },
+                                )
+                            }
                         }
-                    }
+                }
             }
         }
     }

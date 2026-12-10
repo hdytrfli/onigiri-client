@@ -82,15 +82,11 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
 
             val interfacePrefs =
                 combine(
-                        appPreferences.observe(appPreferences.backdropPortraitRatio),
-                        appPreferences.observe(appPreferences.backdropLandscapeRatio),
                         appPreferences.observe(appPreferences.confirmExit),
                         appPreferences.observe(appPreferences.hideStatusBar),
                         appPreferences.observe(appPreferences.blurHash),
-                    ) { portraitRatio, landscapeRatio, confirmExit, hideStatusBar, blurHash ->
+                    ) { confirmExit, hideStatusBar, blurHash ->
                         InterfacePrefs(
-                            portraitRatio,
-                            landscapeRatio,
                             confirmExit,
                             hideStatusBar,
                             blurHash,
@@ -108,14 +104,6 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         tabletUiMode ->
                         prefs.copy(tabletUiMode = tabletUiMode)
                     }
-
-            val titlePrefs =
-                combine(
-                    appPreferences.observe(appPreferences.titlePortraitWidth),
-                    appPreferences.observe(appPreferences.titleLandscapeWidth),
-                ) { portraitWidth, landscapeWidth ->
-                    TitlePrefs(portraitWidth, landscapeWidth)
-                }
 
             // Layout grid column counts: the two tile sizes, portrait and landscape, plus the gap.
             val gridPrefs =
@@ -136,16 +124,6 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                     )
                 }
 
-            // The home screen suggestions carousel: how many suggestions show at once per
-            // orientation, coalesced with the grid prefs so the state build stays one combine.
-            val suggestionPrefs =
-                combine(
-                    appPreferences.observe(appPreferences.gridSuggestionColumnsPortrait),
-                    appPreferences.observe(appPreferences.gridSuggestionColumnsLandscape),
-                ) { portrait, landscape ->
-                    portrait to landscape
-                }
-
             val profileGridPrefs =
                 combine(
                     appPreferences.observe(appPreferences.gridProfileColumnsPortrait),
@@ -164,19 +142,13 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
 
             val gridAndSuggestionPrefs =
                 gridPrefs
-                    .combine(suggestionPrefs) { grid, (suggestionPortrait, suggestionLandscape) ->
-                        GridPrefs(
-                            grid.posterPortrait,
-                            grid.posterLandscape,
-                            grid.thumbnailPortrait,
-                            grid.thumbnailLandscape,
-                            suggestionPortrait,
-                            suggestionLandscape,
-                            grid.spacing,
-                        )
-                    }
                     .combine(profileGridPrefs) { grid, (profilePortrait, profileLandscape) ->
-                        grid.copy(
+                        GridPrefs(
+                            posterPortrait = grid.posterPortrait,
+                            posterLandscape = grid.posterLandscape,
+                            thumbnailPortrait = grid.thumbnailPortrait,
+                            thumbnailLandscape = grid.thumbnailLandscape,
+                            spacing = grid.spacing,
                             profilePortrait = profilePortrait,
                             profileLandscape = profileLandscape,
                         )
@@ -192,9 +164,8 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                     setupFlagsWithOnboarding,
                     appPreferences.observe(appPreferences.offlineMode),
                     interfacePrefs,
-                    titlePrefs,
                     gridAndSuggestionPrefs,
-                ) { flags, offlineMode, interfacePrefs, titlePrefs, gridPrefs ->
+                ) { flags, offlineMode, interfacePrefs, gridPrefs ->
                     MainState(
                         isLoading = false,
                         hasServers = flags.hasServers,
@@ -203,26 +174,18 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         onboardingComplete = flags.onboardingComplete,
                         profileLoggedOut = flags.profileLoggedOut,
                         isOfflineMode = offlineMode,
-                        backdropPortraitRatio =
-                            interfacePrefs.portraitRatio.toFloatOrNull() ?: 1.5f,
-                        backdropLandscapeRatio =
-                            interfacePrefs.landscapeRatio.toFloatOrNull() ?: 2.3333333f,
                         contentSpacingScale = Constants.CONTENT_SPACING_SCALE,
                         confirmExit = interfacePrefs.confirmExit,
                         hideStatusBar = interfacePrefs.hideStatusBar,
                         blurHash = interfacePrefs.blurHash,
                         predictiveBack = interfacePrefs.predictiveBack,
                         tabletUiMode = TabletUiMode.fromStorageKey(interfacePrefs.tabletUiMode),
-                        titlePortraitWidth = titlePrefs.portraitWidth.toFloatOrNull() ?: 0.7f,
-                        titleLandscapeWidth = titlePrefs.landscapeWidth.toFloatOrNull() ?: 0.3f,
                         gridPosterPortrait = gridPrefs.posterPortrait.toIntOrNull() ?: 2,
                         gridPosterLandscape = gridPrefs.posterLandscape.toIntOrNull() ?: 4,
                         gridThumbnailPortrait = gridPrefs.thumbnailPortrait.toIntOrNull() ?: 3,
                         gridThumbnailLandscape = gridPrefs.thumbnailLandscape.toIntOrNull() ?: 4,
                         gridAvatarPortrait = gridPrefs.avatarPortrait.toIntOrNull() ?: 3,
                         gridAvatarLandscape = gridPrefs.avatarLandscape.toIntOrNull() ?: 5,
-                        gridSuggestionPortrait = gridPrefs.suggestionPortrait.toIntOrNull() ?: 1,
-                        gridSuggestionLandscape = gridPrefs.suggestionLandscape.toIntOrNull() ?: 3,
                         gridProfilePortrait = gridPrefs.profilePortrait.toIntOrNull() ?: 4,
                         gridProfileLandscape = gridPrefs.profileLandscape.toIntOrNull() ?: 6,
                         gridGapScale = gridPrefs.spacing.toFloatOrNull() ?: 1f,
@@ -240,14 +203,7 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val profileLoggedOut: Boolean = false,
     )
 
-    private data class TitlePrefs(
-        val portraitWidth: String,
-        val landscapeWidth: String,
-    )
-
     private data class InterfacePrefs(
-        val portraitRatio: String,
-        val landscapeRatio: String,
         val confirmExit: Boolean,
         val hideStatusBar: Boolean,
         val blurHash: Boolean,
@@ -268,8 +224,6 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val posterLandscape: String,
         val thumbnailPortrait: String,
         val thumbnailLandscape: String,
-        val suggestionPortrait: String,
-        val suggestionLandscape: String,
         val spacing: String,
         val profilePortrait: String = "4",
         val profileLandscape: String = "6",
@@ -286,11 +240,7 @@ data class MainState(
     val onboardingComplete: Boolean = false,
     val profileLoggedOut: Boolean = false,
     val isOfflineMode: Boolean = false,
-    val backdropPortraitRatio: Float = 1.5f,
-    val backdropLandscapeRatio: Float = 2.3333333f,
     val contentSpacingScale: Float = Constants.CONTENT_SPACING_SCALE,
-    val titlePortraitWidth: Float = 0.7f,
-    val titleLandscapeWidth: Float = 0.3f,
     val confirmExit: Boolean = false,
     val hideStatusBar: Boolean = false,
     val blurHash: Boolean = true,
@@ -302,8 +252,6 @@ data class MainState(
     val gridThumbnailLandscape: Int = 4,
     val gridAvatarPortrait: Int = 3,
     val gridAvatarLandscape: Int = 5,
-    val gridSuggestionPortrait: Int = 1,
-    val gridSuggestionLandscape: Int = 3,
     val gridProfilePortrait: Int = 4,
     val gridProfileLandscape: Int = 6,
     val gridGapScale: Float = 1f,

@@ -9,5 +9,7 @@ import org.jellyfin.sdk.model.api.RemoteImageInfo
 data class EditImageSearchState(
     val isSearching: Boolean = true,
     val results: List<RemoteImageInfo> = emptyList(),
+    /** Include images from every language, like Jellyfin web's "All languages" checkbox. */
+    val allLanguages: Boolean = false,
     val error: Exception? = null,
 )

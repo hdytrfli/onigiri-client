@@ -35,16 +35,29 @@ constructor(
     val events = eventsChannel.receiveAsFlow()
 
     /** Searches remote providers for images of [type] to use on [itemId]. */
-    fun search(itemId: UUID, type: ImageType) {
+    fun search(itemId: UUID, type: ImageType, allLanguages: Boolean = _state.value.allLanguages) {
         viewModelScope.launch {
-            _state.update { it.copy(isSearching = true, results = emptyList(), error = null) }
+            _state.update {
+                it.copy(
+                    isSearching = true,
+                    results = emptyList(),
+                    error = null,
+                    allLanguages = allLanguages,
+                )
+            }
             try {
-                val results = repository.getRemoteImages(itemId, type)
+                val results =
+                    repository.getRemoteImages(itemId, type, includeAllLanguages = allLanguages)
                 _state.update { it.copy(isSearching = false, results = results) }
             } catch (e: Exception) {
                 _state.update { it.copy(isSearching = false, error = e) }
             }
         }
+    }
+
+    /** Re-runs the search with or without images from other languages. */
+    fun setAllLanguages(itemId: UUID, type: ImageType, allLanguages: Boolean) {
+        search(itemId, type, allLanguages)
     }
 
     /** Applies [result] to [itemId], then signals the screen to return to the Edit images page. */

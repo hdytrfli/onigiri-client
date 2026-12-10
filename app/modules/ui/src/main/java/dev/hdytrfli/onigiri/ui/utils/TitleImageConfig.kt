@@ -6,6 +6,7 @@ import androidx.compose.runtime.compositionLocalOf
 data class TitleImageConfig(
     val portraitWidth: Float = 0.7f,
     val landscapeWidth: Float = 0.3f,
+    val playerWidth: Float = 0.2f,
 )
 
 val LocalTitleImageConfig = compositionLocalOf { TitleImageConfig() }

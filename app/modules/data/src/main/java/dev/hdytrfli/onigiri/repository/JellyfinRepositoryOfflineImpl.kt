@@ -514,8 +514,11 @@ class JellyfinRepositoryOfflineImpl(
         newIndex: Int,
     ) = Unit
 
-    override suspend fun getRemoteImages(itemId: UUID, type: ImageType): List<RemoteImageInfo> =
-        emptyList()
+    override suspend fun getRemoteImages(
+        itemId: UUID,
+        type: ImageType,
+        includeAllLanguages: Boolean,
+    ): List<RemoteImageInfo> = emptyList()
 
     override suspend fun downloadRemoteImage(itemId: UUID, type: ImageType, imageUrl: String) = Unit
 
