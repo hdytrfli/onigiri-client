@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -37,9 +38,11 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +72,7 @@ import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 import kotlin.math.abs
@@ -117,6 +121,7 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
     var dragging by remember { mutableStateOf(false) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
+    val playbackLauncher = LocalPlaybackLauncher.current
     val density = LocalDensity.current
     val velocityTracker = remember { VelocityTracker() }
     val flingThreshold = with(density) { HERO_FLING_DP.toPx() }
@@ -158,7 +163,6 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
             else -> null
         }
     val blend = abs(progress)
-    val shiftPx = with(density) { HERO_SHIFT_DP.toPx() }
 
     Box(
         modifier =
@@ -198,22 +202,51 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
         HeroSlide(
             item = items[index],
             onAction = onAction,
-            modifier =
-                Modifier.graphicsLayer {
-                    alpha = 1f - blend
-                    translationX = progress * shiftPx
-                },
+            modifier = Modifier.graphicsLayer { alpha = 1f - blend },
+            parallax = progress,
         )
         neighbor?.let {
             HeroSlide(
                 item = it,
                 onAction = onAction,
-                modifier =
-                    Modifier.graphicsLayer {
-                        alpha = blend
-                        translationX = -sign(progress) * (1f - blend) * shiftPx
-                    },
+                modifier = Modifier.graphicsLayer { alpha = blend },
+                parallax = progress + if (progress < 0f) 1f else -1f,
             )
+        }
+
+        // The actions belong to every slide, so they stay put instead of fading with the art.
+        val actionItem = items[index]
+        Row(
+            modifier =
+                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
+                    .padding(
+                        start = if (wide) HERO_WIDE_SIDE_PADDING else 0.dp,
+                        bottom = 44.dp,
+                    ),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppButton(
+                onClick = {
+                    playbackLauncher.launch(
+                        itemId = actionItem.id,
+                        itemKind = actionItem.playbackKind(),
+                        startFromBeginning = false,
+                    )
+                }
+            ) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_play),
+                    contentDescription = null,
+                )
+                Text(stringResource(CoreR.string.play))
+            }
+            AppButton(
+                onClick = { onAction(HomeAction.OnItemClick(actionItem)) },
+                variant = AppButtonVariant.Secondary,
+            ) {
+                Text(stringResource(CoreR.string.view_details))
+            }
         }
 
         if (itemCount > 1) {
@@ -236,34 +269,44 @@ private fun HeroSlide(
     item: FindroidItem,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** -1..1 drag blend; the artwork moves more than the title for a subtle parallax. */
+    parallax: Float = 0f,
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
-    val playbackLauncher = LocalPlaybackLauncher.current
-
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val titleConfig = LocalTitleImageConfig.current
+    val ratios = LocalBackdropRatios.current
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val wide = maxWidth >= WIDE_BREAKPOINT
-        // The home artwork is 3:5 in portrait and 2:1 in landscape, on every device.
-        val heroHeight = if (isLandscape) maxWidth / 2f else maxWidth * 5f / 3f
+        // The home and detail backdrops share their ratio, so moving between them is seamless.
+        val heroHeight = maxWidth / (if (isLandscape) ratios.landscape else ratios.portrait)
 
         Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-            val backdrop = item.images.backdrop
-            if (backdrop != null) {
-                AsyncImage(
-                    model = backdrop,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                )
+            Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+                val backdrop = item.images.backdrop
+                if (backdrop != null) {
+                    AsyncImage(
+                        model = backdrop,
+                        contentDescription = null,
+                        modifier =
+                            Modifier.fillMaxSize().graphicsLayer {
+                                // Oversized so the parallax shift never exposes an edge or leaves a
+                                // hard cut at the sides.
+                                scaleX = HERO_BACKDROP_SCALE
+                                scaleY = HERO_BACKDROP_SCALE
+                                translationX = parallax * size.width * HERO_BACKDROP_PARALLAX
+                            },
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    )
+                }
             }
 
             // Darken the top a little for the status bar and toolbar, then fade the artwork into
@@ -321,6 +364,10 @@ private fun HeroSlide(
             Column(
                 modifier =
                     Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
+                        .graphicsLayer {
+                            // The title moves less than the backdrop, which reads as parallax.
+                            translationX = parallax * size.width * HERO_TITLE_PARALLAX
+                        }
                         .padding(
                             start =
                                 if (wide) {
@@ -334,7 +381,8 @@ private fun HeroSlide(
                                 } else {
                                     MaterialTheme.spacings.large
                                 },
-                            bottom = 52.dp,
+                            // Leaves room for the fixed actions and dots drawn above the slides.
+                            bottom = HERO_CONTENT_BOTTOM_PADDING,
                         )
                         .then(
                             if (wide) Modifier.widthIn(max = 560.dp) else Modifier.fillMaxWidth()
@@ -379,31 +427,6 @@ private fun HeroSlide(
 
                 Spacer(Modifier.height(MaterialTheme.spacings.medium))
                 HeroFacts(item = item, alignStart = wide)
-
-                Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
-                    AppButton(
-                        onClick = {
-                            playbackLauncher.launch(
-                                itemId = item.id,
-                                itemKind = item.playbackKind(),
-                                startFromBeginning = false,
-                            )
-                        }
-                    ) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_play),
-                            contentDescription = null,
-                        )
-                        Text(stringResource(CoreR.string.play))
-                    }
-                    AppButton(
-                        onClick = { onAction(HomeAction.OnItemClick(item)) },
-                        variant = AppButtonVariant.Secondary,
-                    ) {
-                        Text(stringResource(CoreR.string.view_details))
-                    }
-                }
             }
         }
     }
@@ -426,8 +449,15 @@ private fun HeroLogo(
     alignment: Alignment,
 ) {
     val context = LocalContext.current
-    // Unknown until the image loads; the placeholder box keeps the layout stable meanwhile.
-    var aspect by remember(logo) { mutableStateOf<Float?>(null) }
+    // Kept across logo changes (not keyed on the logo) so the box never snaps back to 16:9
+    // between two logos. It animates once the new image reports its real ratio.
+    var aspect by remember { mutableFloatStateOf(16f / 9f) }
+    val animatedAspect by
+        animateFloatAsState(
+            targetValue = aspect,
+            animationSpec = tween(durationMillis = 200),
+            label = "hero-logo-aspect",
+        )
     val model =
         remember(context, logo) {
             ImageRequest.Builder(context)
@@ -436,7 +466,7 @@ private fun HeroLogo(
                 .memoryCachePolicy(CachePolicy.DISABLED)
                 .build()
         }
-    val ratio = aspect ?: (16f / 9f)
+    val ratio = animatedAspect
     val heightFromWidth = maxWidth / ratio
     val boxWidth = if (heightFromWidth <= maxHeight) maxWidth else maxHeight * ratio
     val boxHeight = if (heightFromWidth <= maxHeight) heightFromWidth else maxHeight
@@ -446,6 +476,8 @@ private fun HeroLogo(
         contentDescription = name,
         contentScale = ContentScale.Fit,
         alignment = alignment,
+        // A transparent placeholder avoids showing the previous logo over the new item's art.
+        placeholder = ColorPainter(Color.Transparent),
         onSuccess = { state ->
             val image = state.result.image
             if (image.height > 0) {
@@ -577,7 +609,10 @@ private const val HERO_FADE_MS = 800
 private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
 private val HERO_FLING_DP = 800.dp
-private val HERO_SHIFT_DP = 28.dp
+private const val HERO_BACKDROP_PARALLAX = 0.10f
+private const val HERO_TITLE_PARALLAX = 0.03f
+private const val HERO_BACKDROP_SCALE = 1.16f
+private val HERO_CONTENT_BOTTOM_PADDING = 112.dp
 private val WIDE_BREAKPOINT = 600.dp
 private val HERO_WIDE_SIDE_PADDING = 48.dp
 
