@@ -296,7 +296,6 @@ private fun HeroSlide(
                     uri = backdrop,
                     model = model,
                     placeholder = placeholder,
-                    dragShift = parallax * HERO_BACKDROP_PARALLAX,
                 )
             } else {
                 Box(
@@ -327,7 +326,8 @@ private fun HeroSlide(
             modifier =
                 Modifier.align(Alignment.BottomCenter)
                     .graphicsLayer {
-                        // The title moves less than the backdrop, which reads as parallax.
+                        // The backdrop stays put; the title, facts and badges follow the swipe
+                        // while the slide fades out.
                         translationX = parallax * size.width * HERO_TITLE_PARALLAX
                     }
                     .fillMaxWidth()
@@ -590,8 +590,7 @@ private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
 private const val TABLET_MIN_WIDTH_DP = 600
 private val HERO_FLING_DP = 800.dp
-private const val HERO_BACKDROP_PARALLAX = 0.10f
-private const val HERO_TITLE_PARALLAX = 0.03f
+private const val HERO_TITLE_PARALLAX = 0.35f
 
 @Preview(showBackground = true)
 @Composable

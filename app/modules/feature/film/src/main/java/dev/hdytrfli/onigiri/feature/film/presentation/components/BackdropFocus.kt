@@ -5,21 +5,18 @@ import android.graphics.Bitmap
 import android.graphics.PointF
 import android.media.FaceDetector
 import android.net.Uri
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import coil3.BitmapImage
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -28,29 +25,35 @@ import coil3.request.SuccessResult
 import coil3.size.Size
 
 /**
- * Horizontal focus point (0..1) of each backdrop, taken from the largest face when one is found.
- * Measured once per image and cached, so the hero can precompute every slide before it is shown.
+ * Horizontal focus point (0..1) of each backdrop, taken from the largest face. Measured once and
+ * cached, so the hero can precompute every slide before it is drawn and the crop never shifts.
  */
 object BackdropFocus {
-    private val centers = mutableStateMapOf<String, Float>()
+    /** Where the face sits (0..1) and the source's width / height. */
+    data class Focus(val center: Float, val aspect: Float)
 
-    /** The face centre for [uri], or null while it is being measured. */
-    fun center(uri: Uri): Float? = centers[uri.toString()]
+    private val focuses = mutableStateMapOf<String, Focus>()
+
+    /** The focus for [uri], or null while it is still being measured. */
+    fun focus(uri: Uri): Focus? = focuses[uri.toString()]
 
     suspend fun precompute(context: Context, uris: Collection<Uri>) {
         val loader = SingletonImageLoader.get(context)
         for (uri in uris) {
             val key = uri.toString()
-            if (centers.containsKey(key)) continue
-            centers[key] =
+            if (focuses.containsKey(key)) continue
+            focuses[key] =
                 runCatching {
                     val request =
                         ImageRequest.Builder(context).data(uri).size(Size(480, 480)).build()
                     val result = loader.execute(request) as? SuccessResult
-                    val bitmap = (result?.image as? BitmapImage)?.bitmap
-                    bitmap?.let { faceCenter(it) }
+                    val bitmap = (result?.image as? BitmapImage)?.bitmap ?: return@runCatching null
+                    Focus(
+                        center = faceCenter(bitmap) ?: 0.5f,
+                        aspect = bitmap.width.toFloat() / bitmap.height.toFloat(),
+                    )
                 }
-                    .getOrNull() ?: 0.5f
+                    .getOrNull() ?: Focus(center = 0.5f, aspect = 16f / 9f)
         }
     }
 
@@ -69,9 +72,8 @@ object BackdropFocus {
             if (software.config == Bitmap.Config.RGB_565 && software.width == width) {
                 software
             } else {
-                Bitmap.createScaledBitmap(software, width, software.height, false).let { scaled ->
-                    scaled.copy(Bitmap.Config.RGB_565, false) ?: return null
-                }
+                val scaled = Bitmap.createScaledBitmap(software, width, software.height, false)
+                scaled.copy(Bitmap.Config.RGB_565, false) ?: return null
             }
         val detector = FaceDetector(bitmap.width, bitmap.height, MAX_FACES)
         val faces = arrayOfNulls<FaceDetector.Face>(MAX_FACES)
@@ -90,15 +92,13 @@ object BackdropFocus {
     private const val MAX_FACES = 8
 }
 
-/** Extra width on each backdrop so the focus and the drag can pan without exposing an edge. */
-const val BACKDROP_OVERSCAN = 0.4f
-
-/** The most the crop may move either way, as a fraction of the viewport width. */
-private const val MAX_FOCUS_SHIFT = BACKDROP_OVERSCAN / 2f
-
 /**
- * Draws a backdrop with the crop shifted so the face is centred, keeping the same vertical framing
- * as before. At rest with no face detected it is exactly the old centre crop.
+ * Draws a backdrop cropped so the face sits in the middle. The shift is done through the crop
+ * alignment, not by moving the image, so the artwork always covers the whole area and can never
+ * show a hard edge - if the source has no spare horizontal room the crop simply stays centred.
+ *
+ * The image is only drawn once its focus is known (precomputed for hero slides), so the crop never
+ * changes in front of the user.
  */
 @Composable
 fun FocusedBackdrop(
@@ -106,30 +106,42 @@ fun FocusedBackdrop(
     model: Any?,
     placeholder: Painter?,
     modifier: Modifier = Modifier,
-    dragShift: Float = 0f,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     LaunchedEffect(uri) { uri?.let { BackdropFocus.precompute(context, listOf(it)) } }
+    val focus = uri?.let { BackdropFocus.focus(it) }
 
-    val faceCenter = uri?.let { BackdropFocus.center(it) }
-    val target = ((0.5f - (faceCenter ?: 0.5f)).coerceIn(-MAX_FOCUS_SHIFT, MAX_FOCUS_SHIFT))
-    val focusShift by animateFloatAsState(target, label = "backdrop-focus-shift")
+    BoxWithConstraints(modifier = modifier.fillMaxSize().clipToBounds()) {
+        val boxAspect = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f
+        val imageAspect = focus?.aspect ?: (16f / 9f)
+        // Crop only has horizontal slack when the source is wider than the box.
+        val ratio = imageAspect / boxAspect
+        val bias =
+            if (focus == null || ratio <= 1.01f) {
+                0f
+            } else {
+                (2f * (0.5f - focus.center * ratio) / (1f - ratio)).coerceIn(-1f, 1f)
+            }
 
-    Box(modifier = modifier.fillMaxSize().clipToBounds()) {
-        AsyncImage(
-            model = model,
-            contentDescription = null,
-            placeholder = placeholder,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.align(Alignment.Center)
-                    .fillMaxHeight()
-                    .fillMaxWidth(1f + BACKDROP_OVERSCAN)
-                    .graphicsLayer {
-                        val shift =
-                            (focusShift + dragShift).coerceIn(-MAX_FOCUS_SHIFT, MAX_FOCUS_SHIFT)
-                        translationX = shift * size.width / (1f + BACKDROP_OVERSCAN)
-                    },
-        )
+        if (focus != null) {
+            AsyncImage(
+                model = model,
+                contentDescription = null,
+                placeholder = null,
+                contentScale = ContentScale.Crop,
+                // The crop window, not the image, is what moves; Crop always fills the box, so no
+                // edge can ever be exposed.
+                alignment = BiasAlignment(horizontalBias = bias, verticalBias = 0f),
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (placeholder != null) {
+            // Waiting for the measurement: show the blur placeholder instead of jumping later.
+            androidx.compose.foundation.Image(
+                painter = placeholder,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }

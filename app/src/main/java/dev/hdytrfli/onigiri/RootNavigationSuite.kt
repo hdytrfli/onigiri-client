@@ -136,6 +136,8 @@ fun RootNavigationSuite(
         val safeTop = rememberSafePadding().top
         NavigationRail(
             modifier = Modifier.fillMaxHeight(),
+            // Transparent so the artwork or list runs underneath the floating rail.
+            containerColor = Color.Transparent,
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {
             items.forEachIndexed { index, item ->
