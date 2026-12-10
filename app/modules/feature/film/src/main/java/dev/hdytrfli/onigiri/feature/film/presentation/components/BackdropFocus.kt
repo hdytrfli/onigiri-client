@@ -96,11 +96,8 @@ object BackdropFocus {
     private const val MAX_FACES = 8
 
     /** Low-confidence hits are usually posters or text; those keep the centre crop. */
-    private const val MIN_FACE_CONFIDENCE = 0.5f
+    private const val MIN_FACE_CONFIDENCE = 0.3f
 }
-
-/** The furthest the crop may move from the centre, as a bias. */
-private const val MAX_BIAS = 0.6f
 
 /**
  * Draws a backdrop cropped so the face sits in the middle. The shift is done through the crop
@@ -130,7 +127,9 @@ fun FocusedBackdrop(
             if (focus == null || ratio <= 1.01f) {
                 0f
             } else {
-                (ratio * (2f * focus.center - 1f) / (ratio - 1f)).coerceIn(-MAX_BIAS, MAX_BIAS)
+                // Centre the face; at +/-1 the image edge is flush with the screen edge, so the
+                // edge itself is never exposed.
+                (ratio * (2f * focus.center - 1f) / (ratio - 1f)).coerceIn(-1f, 1f)
             }
 
         if (focus != null) {
