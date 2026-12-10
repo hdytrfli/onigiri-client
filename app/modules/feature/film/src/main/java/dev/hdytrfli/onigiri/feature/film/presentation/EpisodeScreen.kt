@@ -296,7 +296,6 @@ private fun EpisodeScreenLayout(
                                         false -> onAction(EpisodeAction.MarkAsFavorite)
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     },

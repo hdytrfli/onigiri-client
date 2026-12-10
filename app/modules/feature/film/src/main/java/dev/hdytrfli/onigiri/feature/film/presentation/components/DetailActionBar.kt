@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -47,14 +46,13 @@ fun DetailActionBar(
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayButton(
             item = item,
             onClick = { onPlayClick(false) },
-            modifier = Modifier.weight(1f),
             enabled = item.canPlay && canPlay,
             label = playLabel,
             iconRes = playIconRes,

@@ -179,73 +179,64 @@ private fun AlbumDetailLayout(
                             images = album.images,
                             lazyListState = listState,
                         ) {
-                            ItemTitle(
-                                title = album.name,
-                                logoUri = album.images.logo,
-                                alignment = Alignment.BottomCenter,
-                                textAlign = TextAlign.Center,
+                            Column(
                                 modifier =
                                     Modifier.align(Alignment.BottomCenter)
                                         .padding(start = paddingStart, end = paddingEnd),
-                            )
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                ItemTitle(
+                                    title = album.name,
+                                    logoUri = album.images.logo,
+                                    alignment = Alignment.BottomCenter,
+                                    textAlign = TextAlign.Center,
+                                )
+                                val facts =
+                                    listOfNotNull(
+                                            album.artistName,
+                                            album.genres.take(3).joinToString(" • ").takeIf {
+                                                it.isNotBlank()
+                                            },
+                                            album.productionYear?.toString(),
+                                        )
+                                        .joinToString(" • ")
+                                if (facts.isNotBlank()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    Text(
+                                        text = facts,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color =
+                                            MaterialTheme.colorScheme.onBackground.copy(
+                                                alpha = 0.85f
+                                            ),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                                Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                MusicActionsBar(
+                                    favorite = album.favorite,
+                                    onPlay = onPlay,
+                                    onShuffle = onShuffle,
+                                    onFavorite = onFavorite,
+                                    onPlayNext = onPlayNext,
+                                    onAddToQueue = onAddToQueue,
+                                )
+                            }
                         }
                     }
 
-                    item {
-                        Column(
-                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
-                        ) {
-                            Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.small),
-                                verticalAlignment = Alignment.CenterVertically,
+                    if (album.overview.isNotBlank()) {
+                        item {
+                            Column(
+                                modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
                             ) {
-                                album.artistName?.let { artistName ->
-                                    Text(
-                                        text = artistName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier =
-                                            if (album.artistId != null) {
-                                                Modifier.clickable {
-                                                    onArtistClick(album.artistId.toString())
-                                                }
-                                            } else {
-                                                Modifier
-                                            },
-                                    )
-                                }
-                                album.productionYear?.let {
-                                    Text(
-                                        text = it.toString(),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                                Text(
-                                    text =
-                                        stringResource(
-                                            FilmR.string.music_song_count,
-                                            album.songCount ?: state.songs.size,
-                                        ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                            MusicActionsBar(
-                                favorite = album.favorite,
-                                onPlay = onPlay,
-                                onShuffle = onShuffle,
-                                onFavorite = onFavorite,
-                                onPlayNext = onPlayNext,
-                                onAddToQueue = onAddToQueue,
-                            )
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                            if (album.overview.isNotBlank()) {
-                                OverviewText(text = album.overview, maxCollapsedLines = 3)
                                 Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                Text(
+                                    text = stringResource(CoreR.string.overview_label),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                OverviewText(text = album.overview, maxCollapsedLines = 3)
                             }
                         }
                     }

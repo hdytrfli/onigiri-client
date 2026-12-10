@@ -204,7 +204,6 @@ private fun SeasonScreenLayout(
                                             false -> onAction(SeasonAction.MarkAsFavorite)
                                         }
                                     },
-                                    modifier = Modifier.fillMaxWidth(),
                                     canPlay = state.episodes.isNotEmpty(),
                                 )
                             }

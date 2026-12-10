@@ -268,7 +268,6 @@ private fun MovieScreenLayout(
                                         false -> onAction(MovieAction.MarkAsFavorite)
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     },

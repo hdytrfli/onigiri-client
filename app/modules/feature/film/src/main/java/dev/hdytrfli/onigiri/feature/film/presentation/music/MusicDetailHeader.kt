@@ -5,13 +5,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
@@ -19,16 +20,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalBackdropContentHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
 /**
- * The music detail hero, sharing the same aspect-ratio preference, scrim and safe-area treatment as
+ * The music detail hero, sharing the same screen-height backdrop, scrim and safe-area treatment as
  * the movie/show headers. Music items are not [dev.hdytrfli.onigiri.models.FindroidItem]s, so this
  * is the small analogue of ItemHeader for their two detail pages.
  */
@@ -41,18 +44,20 @@ fun MusicDetailHeader(
 ) {
     val safePadding = rememberSafePadding()
     val backdropRatios = LocalBackdropRatios.current
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val headerHeight =
+        configuration.screenHeightDp.dp *
+            (if (isLandscape) {
+                backdropRatios.landscapeHeightFraction
+            } else {
+                backdropRatios.portraitHeightFraction
+            })
+    val contentTopInset = safePadding.top + MaterialTheme.spacings.gutter
     val backgroundColor = MaterialTheme.colorScheme.background
     val image = images.backdrop ?: images.primary
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                // Aspect ratio (width / height), configured in Interface settings.
-                .aspectRatio(if (isLandscape) backdropRatios.landscape else backdropRatios.portrait)
-                .clipToBounds()
-    ) {
+    Box(modifier = modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
         if (image != null) {
             AsyncImage(
                 model = image,
@@ -81,12 +86,12 @@ fun MusicDetailHeader(
             )
         }
 
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(top = safePadding.top + MaterialTheme.spacings.gutter)
-        ) {
-            content()
+        Box(modifier = Modifier.fillMaxSize().padding(top = contentTopInset)) {
+            CompositionLocalProvider(
+                LocalBackdropContentHeight provides (headerHeight - contentTopInset)
+            ) {
+                content()
+            }
         }
     }
 }

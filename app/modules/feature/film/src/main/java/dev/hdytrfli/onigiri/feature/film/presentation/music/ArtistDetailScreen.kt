@@ -160,28 +160,39 @@ private fun ArtistDetailLayout(
                                     alignment = Alignment.BottomCenter,
                                     textAlign = TextAlign.Center,
                                 )
-                                artist.albumCount?.let {
+                                val facts =
+                                    listOfNotNull(
+                                            artist.genres.take(3).joinToString(" • ").takeIf {
+                                                it.isNotBlank()
+                                            },
+                                            artist.albumCount?.let {
+                                                stringResource(FilmR.string.music_album_count, it)
+                                            },
+                                        )
+                                        .joinToString(" • ")
+                                if (facts.isNotBlank()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                                     Text(
-                                        text = stringResource(FilmR.string.music_album_count, it),
+                                        text = facts,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color =
+                                            MaterialTheme.colorScheme.onBackground.copy(
+                                                alpha = 0.85f
+                                            ),
+                                        textAlign = TextAlign.Center,
                                     )
                                 }
+                                Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                MusicActionsBar(
+                                    favorite = artist.favorite,
+                                    onPlay = onPlay,
+                                    onShuffle = onShuffle,
+                                    onFavorite = onFavorite,
+                                    onPlayNext = onPlayNext,
+                                    onAddToQueue = onAddToQueue,
+                                )
                             }
                         }
-                    }
-
-                    item {
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                        MusicActionsBar(
-                            favorite = artist.favorite,
-                            onPlay = onPlay,
-                            onShuffle = onShuffle,
-                            onFavorite = onFavorite,
-                            onPlayNext = onPlayNext,
-                            onAddToQueue = onAddToQueue,
-                            modifier = Modifier.padding(horizontal = paddingStart),
-                        )
                     }
 
                     if (artist.overview.isNotBlank()) {

@@ -25,6 +25,28 @@ sealed interface FindroidItem {
     val chapters: List<FindroidChapter>
 }
 
+/**
+ * Returns a copy with new user-data flags. Cached lists (e.g. Home) use it to reflect a watched or
+ * favourite toggle without refetching the whole payload.
+ */
+fun FindroidItem.withUserData(
+    played: Boolean = this.played,
+    favorite: Boolean = this.favorite,
+): FindroidItem =
+    when (this) {
+        is FindroidMovie -> copy(played = played, favorite = favorite)
+        is FindroidShow -> copy(played = played, favorite = favorite)
+        is FindroidEpisode -> copy(played = played, favorite = favorite)
+        is FindroidSeason -> copy(played = played, favorite = favorite)
+        is FindroidBook -> copy(played = played, favorite = favorite)
+        is FindroidBoxSet -> copy(played = played, favorite = favorite)
+        is FindroidCollection -> copy(played = played, favorite = favorite)
+        is FindroidFolder -> copy(played = played, favorite = favorite)
+        is FindroidMusicFavorite -> copy(played = played, favorite = favorite)
+        is FindroidVideo -> copy(played = played, favorite = favorite)
+        else -> this
+    }
+
 suspend fun BaseItemDto.toFindroidItem(
     jellyfinRepository: JellyfinRepository,
     serverDatabase: ServerDatabaseDao? = null,

@@ -226,7 +226,6 @@ private fun CollectionDetailLayout(
                                         onMarkAsPlayedClick = onTogglePlayed,
                                         onMarkAsFavoriteClick = onToggleFavorite,
                                         onShuffleClick = onShuffle,
-                                        modifier = Modifier.fillMaxWidth(),
                                         playLabel = stringResource(CoreR.string.play_all),
                                         canPlay = state.items.isNotEmpty(),
                                     )

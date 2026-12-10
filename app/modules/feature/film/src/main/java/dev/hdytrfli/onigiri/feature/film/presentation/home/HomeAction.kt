@@ -11,6 +11,10 @@ sealed interface HomeAction {
 
     data class ToggleDisplayField(val field: ListDisplayField) : HomeAction
 
+    data class TogglePlayed(val item: FindroidItem) : HomeAction
+
+    data class ToggleFavorite(val item: FindroidItem) : HomeAction
+
     data object OnRetryClick : HomeAction
 
     data object OnSearchClick : HomeAction

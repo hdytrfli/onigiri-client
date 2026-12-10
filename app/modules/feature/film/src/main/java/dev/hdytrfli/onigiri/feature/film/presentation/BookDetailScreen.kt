@@ -228,7 +228,6 @@ fun BookDetailScreen(
                                 onMarkAsFavoriteClick = {
                                     viewModel.setFavorite(item.id, !item.favorite)
                                 },
-                                modifier = Modifier.fillMaxWidth(),
                                 playLabel = readLabel,
                                 playIconRes =
                                     if (audiobook) {

@@ -196,7 +196,6 @@ private fun ShowScreenLayout(
                                         false -> onAction(ShowAction.MarkAsFavorite)
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
                                 canPlay = state.seasons.isNotEmpty(),
                             )
                         }

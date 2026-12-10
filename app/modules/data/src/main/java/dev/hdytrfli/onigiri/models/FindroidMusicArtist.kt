@@ -12,6 +12,7 @@ data class FindroidMusicArtist(
     val name: String,
     val overview: String,
     val albumCount: Int?,
+    val genres: List<String> = emptyList(),
     val favorite: Boolean,
     val images: FindroidImages,
 )
@@ -24,6 +25,7 @@ fun BaseItemDto.toFindroidMusicArtist(
         name = name.orEmpty(),
         overview = overview.orEmpty(),
         albumCount = albumCount ?: childCount,
+        genres = genres.orEmpty(),
         favorite = userData?.isFavorite == true,
         images = toFindroidImages(repository),
     )

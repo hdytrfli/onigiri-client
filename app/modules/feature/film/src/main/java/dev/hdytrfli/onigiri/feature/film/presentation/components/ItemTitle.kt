@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,13 +24,15 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import dev.hdytrfli.onigiri.ui.utils.LocalBackdropContentHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 
 /**
  * Shows the item's title logo image when available, falling back to plain text otherwise.
  *
- * The logo takes the configured fraction of the screen width (70% in portrait, 35% in landscape by
- * default), inside a fixed 16:9 box. [logoHeight] can tighten the height further for inline uses.
+ * The logo takes the configured fraction of the screen's short side, so it keeps the same width in
+ * portrait and landscape, inside a fixed 16:9 box. [logoHeight] can tighten the height for inline
+ * uses.
  */
 @Composable
 fun ItemTitle(
@@ -46,16 +47,24 @@ fun ItemTitle(
 ) {
     if (logoUri != null) {
         val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val titleConfig = LocalTitleImageConfig.current
-        val widthFraction =
-            if (isLandscape) titleConfig.landscapeWidth else titleConfig.portraitWidth
-        val maxWidth = (configuration.screenWidthDp * widthFraction).dp
+        // The short side of the screen, so the title has the same width in portrait and landscape.
+        val maxWidth =
+            (minOf(configuration.screenWidthDp, configuration.screenHeightDp) *
+                    titleConfig.portraitWidth)
+                .dp
         // Clamp the width only: the height follows the logo's own ratio, so the title sits on the
         // same baseline whatever its shape.
         val ratioHeight = maxWidth / (16f / 9f)
+        // Keep the title small enough that the facts, badges and actions still fit in the header.
+        val contentHeight = LocalBackdropContentHeight.current
+        val fittedHeight =
+            if (contentHeight.value.isFinite()) contentHeight * TITLE_HEIGHT_SHARE else Dp.Infinity
         val maxHeight =
-            if (logoHeight == Dp.Unspecified) ratioHeight else minOf(logoHeight, ratioHeight)
+            minOf(
+                if (logoHeight == Dp.Unspecified) ratioHeight else minOf(logoHeight, ratioHeight),
+                fittedHeight,
+            )
         val context = LocalContext.current
         val model =
             remember(context, logoUri) {
@@ -90,3 +99,6 @@ fun ItemTitle(
         )
     }
 }
+
+/** Share of the header's content height a title may take. */
+private const val TITLE_HEIGHT_SHARE = 0.42f

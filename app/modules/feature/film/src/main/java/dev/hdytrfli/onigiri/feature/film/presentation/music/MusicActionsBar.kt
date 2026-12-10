@@ -1,33 +1,41 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
-/** Play/shuffle/favorite plus the less common queue actions for an artist or album. */
+/**
+ * The artist/album action row, matching the home hero and video detail pages: a Play pill and an
+ * icon-only More button. More reveals the extra actions (shuffle, favourite, queue) inline between
+ * the two, instead of adding a second row below.
+ */
 @Composable
 fun MusicActionsBar(
     favorite: Boolean,
@@ -38,47 +46,41 @@ fun MusicActionsBar(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val compact =
-        !currentWindowAdaptiveInfo()
-            .windowSizeClass
-            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
-    if (compact) {
-        Column(
-            modifier = modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppButton(onClick = onPlay) {
+            Icon(painter = painterResource(CoreR.drawable.ic_play), contentDescription = null)
+            Text(text = stringResource(CoreR.string.play))
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
+            exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                AppButton(onClick = onPlay, modifier = Modifier.weight(1f)) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_play),
-                        contentDescription = null,
-                    )
-                    Text(text = stringResource(CoreR.string.play))
-                }
                 ShuffleButton(onShuffle = onShuffle)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
                 FavoriteButton(favorite = favorite, onFavorite = onFavorite)
                 QueueMenuButton(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
             }
         }
-    } else {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-        ) {
-            AppButton(onClick = onPlay) {
-                Icon(painter = painterResource(CoreR.drawable.ic_play), contentDescription = null)
-                Text(text = stringResource(CoreR.string.play))
-            }
-            ShuffleButton(onShuffle = onShuffle)
-            FavoriteButton(favorite = favorite, onFavorite = onFavorite)
-            QueueMenuButton(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
-        }
+        AppIconButton(
+            onClick = { expanded = !expanded },
+            variant = AppButtonVariant.Secondary,
+            content = {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_ellipsis),
+                    contentDescription = stringResource(CoreR.string.more),
+                )
+            },
+        )
     }
 }
 

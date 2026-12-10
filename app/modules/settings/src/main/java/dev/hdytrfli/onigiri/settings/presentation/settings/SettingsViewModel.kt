@@ -848,139 +848,69 @@ constructor(
                                         nameStringResource = R.string.settings_group_mpv,
                                         preferences =
                                             listOf(
-                                                PreferenceCategory(
-                                                    nameStringResource = R.string.mpv_options,
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_player_mpv_hwdec,
                                                     descriptionStringRes =
-                                                        R.string.mpv_options_summary,
+                                                        R.string.pref_player_mpv_hwdec_summary,
+                                                    optionIcon = OptionIcon.Decode,
+                                                    backendPreference =
+                                                        appPreferences.playerMpvHwdec,
+                                                    options = R.array.mpv_hwdec_options,
+                                                    optionValues = R.array.mpv_hwdec,
+                                                ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_player_mpv_vo,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_vo_summary,
+                                                    optionIcon = OptionIcon.Monitor,
+                                                    backendPreference = appPreferences.playerMpvVo,
+                                                    options = R.array.mpv_vo_options,
+                                                    optionValues = R.array.mpv_vos,
+                                                ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_player_mpv_ao,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_ao_summary,
+                                                    optionIcon = OptionIcon.AudioOutput,
+                                                    backendPreference = appPreferences.playerMpvAo,
+                                                    options = R.array.mpv_ao_options,
+                                                    optionValues = R.array.mpv_aos,
+                                                ),
+                                                PreferenceFileEdit(
+                                                    nameStringResource = R.string.edit_file_title,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_edit_conf_summary,
+                                                    filePath = "mpv/mpv.conf",
                                                     onClick = {
                                                         viewModelScope.launch {
                                                             eventsChannel.send(
-                                                                SettingsEvent.NavigateToSettings(
-                                                                    lastIndexes +
-                                                                        it.nameStringResource
-                                                                )
+                                                                SettingsEvent
+                                                                    .NavigateToSettingsFileEdit(
+                                                                        it.filePath
+                                                                    )
                                                             )
                                                         }
                                                     },
-                                                    nestedPreferenceGroups =
-                                                        listOf(
-                                                            PreferenceGroup(
-                                                                nameStringResource =
-                                                                    R.string.settings_group_output,
-                                                                preferences =
-                                                                    listOf(
-                                                                        PreferenceSelect(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .pref_player_mpv_hwdec,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_hwdec_summary,
-                                                                            optionIcon =
-                                                                                OptionIcon.Decode,
-                                                                            backendPreference =
-                                                                                appPreferences
-                                                                                    .playerMpvHwdec,
-                                                                            options =
-                                                                                R.array
-                                                                                    .mpv_hwdec_options,
-                                                                            optionValues =
-                                                                                R.array.mpv_hwdec,
-                                                                        ),
-                                                                        PreferenceSelect(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .pref_player_mpv_vo,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_vo_summary,
-                                                                            optionIcon =
-                                                                                OptionIcon.Monitor,
-                                                                            backendPreference =
-                                                                                appPreferences
-                                                                                    .playerMpvVo,
-                                                                            options =
-                                                                                R.array
-                                                                                    .mpv_vo_options,
-                                                                            optionValues =
-                                                                                R.array.mpv_vos,
-                                                                        ),
-                                                                        PreferenceSelect(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .pref_player_mpv_ao,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_ao_summary,
-                                                                            optionIcon =
-                                                                                OptionIcon
-                                                                                    .AudioOutput,
-                                                                            backendPreference =
-                                                                                appPreferences
-                                                                                    .playerMpvAo,
-                                                                            options =
-                                                                                R.array
-                                                                                    .mpv_ao_options,
-                                                                            optionValues =
-                                                                                R.array.mpv_aos,
-                                                                        ),
-                                                                    ),
-                                                            ),
-                                                            PreferenceGroup(
-                                                                nameStringResource =
-                                                                    R.string.advanced,
-                                                                preferences =
-                                                                    listOf(
-                                                                        PreferenceFileEdit(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .edit_file_title,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_edit_conf_summary,
-                                                                            filePath =
-                                                                                "mpv/mpv.conf",
-                                                                            onClick = {
-                                                                                viewModelScope
-                                                                                    .launch {
-                                                                                        eventsChannel
-                                                                                            .send(
-                                                                                                SettingsEvent
-                                                                                                    .NavigateToSettingsFileEdit(
-                                                                                                        it
-                                                                                                            .filePath
-                                                                                                    )
-                                                                                            )
-                                                                                    }
-                                                                            },
-                                                                        ),
-                                                                        PreferenceFileEdit(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .edit_file_title,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_edit_input_summary,
-                                                                            filePath =
-                                                                                "mpv/input.conf",
-                                                                            onClick = {
-                                                                                viewModelScope
-                                                                                    .launch {
-                                                                                        eventsChannel
-                                                                                            .send(
-                                                                                                SettingsEvent
-                                                                                                    .NavigateToSettingsFileEdit(
-                                                                                                        it
-                                                                                                            .filePath
-                                                                                                    )
-                                                                                            )
-                                                                                    }
-                                                                            },
-                                                                        ),
-                                                                    ),
-                                                            ),
-                                                        ),
-                                                )
+                                                ),
+                                                PreferenceFileEdit(
+                                                    nameStringResource = R.string.edit_file_title,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_edit_input_summary,
+                                                    filePath = "mpv/input.conf",
+                                                    onClick = {
+                                                        viewModelScope.launch {
+                                                            eventsChannel.send(
+                                                                SettingsEvent
+                                                                    .NavigateToSettingsFileEdit(
+                                                                        it.filePath
+                                                                    )
+                                                            )
+                                                        }
+                                                    },
+                                                ),
                                             ),
                                     ),
                                     PreferenceGroup(

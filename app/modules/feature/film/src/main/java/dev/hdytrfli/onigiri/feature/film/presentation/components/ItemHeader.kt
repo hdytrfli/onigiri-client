@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +37,7 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalBackdropContentHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
@@ -213,7 +214,17 @@ private fun ItemHeaderBase(
     val backgroundColor = MaterialTheme.colorScheme.background
     val safePadding = rememberSafePadding()
     val backdropRatios = LocalBackdropRatios.current
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // The header (artwork + title + facts + badges + actions) is a share of the screen height.
+    val headerHeight =
+        configuration.screenHeightDp.dp *
+            (if (isLandscape) {
+                backdropRatios.landscapeHeightFraction
+            } else {
+                backdropRatios.portraitHeightFraction
+            })
+    val contentTopInset = safePadding.top + MaterialTheme.spacings.gutter
 
     val logoUri =
         when (item) {
@@ -221,13 +232,7 @@ private fun ItemHeaderBase(
             else -> item.images.logo
         }
 
-    Box(
-        modifier =
-            Modifier.fillMaxWidth()
-                // Aspect ratio (width / height), configured in Interface settings.
-                .aspectRatio(if (isLandscape) backdropRatios.landscape else backdropRatios.portrait)
-                .clipToBounds()
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
         backdropImage()
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(ScrimLight)
@@ -239,13 +244,14 @@ private fun ItemHeaderBase(
                     )
             )
         }
-        // Inset the content from the top so taller headers never run under the top bar.
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(top = safePadding.top + MaterialTheme.spacings.gutter)
-        ) {
-            content()
+        // Inset the content from the top so taller headers never run under the top bar, and tell
+        // the title how much room is left so the block stays inside the header.
+        Box(modifier = Modifier.fillMaxSize().padding(top = contentTopInset)) {
+            CompositionLocalProvider(
+                LocalBackdropContentHeight provides (headerHeight - contentTopInset)
+            ) {
+                content()
+            }
         }
         if (showLogo) {
             AsyncImage(
