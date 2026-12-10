@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.hdytrfli.onigiri.feature.film.presentation.components.formatRuntime
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HeaderRail
 import dev.hdytrfli.onigiri.models.FindroidImages
 import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -41,7 +40,6 @@ fun MusicDetailHeader(
     images: FindroidImages,
     lazyListState: LazyListState,
     modifier: Modifier = Modifier,
-    runtimeTicks: Long? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val safePadding = rememberSafePadding()
@@ -87,22 +85,6 @@ fun MusicDetailHeader(
         ) {
             content()
         }
-        Box(
-            modifier =
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(HeaderRailHeight),
-            contentAlignment = Alignment.Center,
-        ) {
-            runtimeTicks?.let { ticks ->
-                val text = formatRuntime(ticks)
-                if (text != null) {
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+        HeaderRail(modifier = Modifier.align(Alignment.BottomCenter))
     }
 }

@@ -178,7 +178,6 @@ private fun AlbumDetailLayout(
                         MusicDetailHeader(
                             images = album.images,
                             lazyListState = listState,
-                            runtimeTicks = album.runtimeTicks,
                         ) {
                             Column(
                                 modifier =

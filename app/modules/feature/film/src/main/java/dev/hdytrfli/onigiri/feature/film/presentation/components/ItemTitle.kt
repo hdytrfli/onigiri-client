@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,10 +25,11 @@ import coil3.request.ImageRequest
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 
 /**
- * Shows the item's title logo, or plain text when the item has no logo. Both use the same 16:9 slot
- * (the configured fraction of the screen's short side), so the facts, badges and actions below
- * always land in the same place and the artwork never resizes or shifts between items. Any
- * transparent padding inside the logo image is left as it is.
+ * Shows the item's title logo, or plain text when the item has no logo.
+ *
+ * The logo's transparent padding is measured once in [LogoAspects] and the box is sized to the
+ * visible art, so the title hugs its content instead of leaving a 16:9 band of empty space. Text
+ * titles keep the full 16:9 box so two lines fit.
  */
 @Composable
 fun ItemTitle(
@@ -39,34 +41,43 @@ fun ItemTitle(
 ) {
     val configuration = LocalConfiguration.current
     val titleConfig = LocalTitleImageConfig.current
+    val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
+    val widthFraction = if (isTablet) titleConfig.tabletWidth else titleConfig.portraitWidth
     // The short side of the screen, so the title has the same width in portrait and landscape.
     val maxWidth =
-        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) *
-                titleConfig.portraitWidth)
-            .dp
-    val slotHeight = maxWidth * 9f / 16f
+        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * widthFraction).dp
+    val maxSlotHeight = maxWidth * 9f / 16f
 
-    Box(
-        modifier = modifier.width(maxWidth).height(slotHeight),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (logoUri != null) {
-            val context = LocalContext.current
-            val model =
-                remember(context, logoUri) {
-                    ImageRequest.Builder(context)
-                        .data(logoUri)
-                        // Logos are one-off images: served from disk, not the bitmap pool.
-                        .memoryCachePolicy(CachePolicy.DISABLED)
-                        .build()
-                }
+    if (logoUri != null) {
+        val context = LocalContext.current
+        val ratio = LogoAspects.ratio(logoUri)
+        LaunchedEffect(logoUri) { LogoAspects.precompute(context, listOf(logoUri)) }
+        val slotHeight =
+            ratio?.let { (maxWidth / it).coerceIn(maxWidth / 5f, maxSlotHeight) } ?: maxSlotHeight
+        val model =
+            remember(context, logoUri) {
+                ImageRequest.Builder(context)
+                    .data(logoUri)
+                    // Logos are one-off images: served from disk, not the bitmap pool.
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .build()
+            }
+        Box(
+            modifier = modifier.width(maxWidth).height(slotHeight),
+            contentAlignment = Alignment.Center,
+        ) {
             AsyncImage(
                 model = model,
                 contentDescription = title,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
             )
-        } else {
+        }
+    } else {
+        Box(
+            modifier = modifier.width(maxWidth).height(maxSlotHeight),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 text = title,
                 overflow = TextOverflow.Ellipsis,
@@ -81,3 +92,5 @@ fun ItemTitle(
         }
     }
 }
+
+private const val TABLET_MIN_WIDTH_DP = 600

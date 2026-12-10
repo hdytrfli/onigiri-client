@@ -72,7 +72,6 @@ import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
-import dev.hdytrfli.onigiri.models.Resolution
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
@@ -83,15 +82,16 @@ import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.LocalContentStartBleed
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
+import dev.hdytrfli.onigiri.ui.utils.bleedStart
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.MediaStreamType
 
 /**
  * The home page's hero: a full-bleed backdrop carousel with the item's logo, its facts, Play and
@@ -139,6 +139,11 @@ private fun FadeHero(
     val velocityTracker = remember { VelocityTracker() }
     val flingThreshold = with(density) { HERO_FLING_DP.toPx() }
 
+    // Measure every title up front so a slide never resizes while it is shown.
+    val context = LocalContext.current
+    val logos = remember(items) { items.mapNotNull { it.images.logo } }
+    LaunchedEffect(logos) { LogoAspects.precompute(context, logos) }
+
     fun moveTo(target: Float, durationMs: Int) {
         settleJob?.cancel()
         settleJob = scope.launch {
@@ -179,9 +184,10 @@ private fun FadeHero(
         }
     val blend = abs(progress)
 
+    val bleed = LocalContentStartBleed.current
     Box(
         modifier =
-            Modifier.fillMaxWidth().pointerInput(items) {
+            modifier.fillMaxWidth().bleedStart(bleed).pointerInput(items) {
                 detectHorizontalDragGestures(
                     onDragStart = {
                         settleJob?.cancel()
@@ -269,11 +275,11 @@ private fun HeroSlide(
     // The home and detail backdrops share their height, a share of the screen, so moving between
     // them is seamless.
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
+    val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
+    val titleFraction = if (isTablet) titleConfig.tabletWidth else titleConfig.portraitWidth
     val titleWidth =
-        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) *
-                titleConfig.portraitWidth)
-            .dp
-    val titleSlotHeight = titleWidth * 9f / 16f
+        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * titleFraction).dp
+    val maxTitleHeight = titleWidth * 9f / 16f
 
     Box(modifier = modifier.fillMaxWidth().height(heroHeight)) {
         Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
@@ -351,16 +357,20 @@ private fun HeroSlide(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The title opens the detail page; there is no separate details button.
+            val logo = item.images.logo
+            val ratio = logo?.let { LogoAspects.ratio(it) }
+            val slotHeight =
+                ratio?.let { (titleWidth / it).coerceIn(titleWidth / 5f, maxTitleHeight) }
+                    ?: maxTitleHeight
             Box(
                 modifier =
-                    Modifier.width(titleWidth).height(titleSlotHeight).clickable {
+                    Modifier.width(titleWidth).height(slotHeight).clickable {
                         onAction(HomeAction.OnItemClick(item))
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val logo = item.images.logo
                 if (logo != null) {
-                    HeroLogo(logo = logo, name = item.name, maxWidth = titleWidth)
+                    HeroLogo(logo = logo, name = item.name)
                 } else {
                     Text(
                         text = item.name,
@@ -475,7 +485,7 @@ private fun FindroidItem.playbackKind(): BaseItemKind =
     }
 
 @Composable
-private fun HeroLogo(logo: Uri, name: String, maxWidth: Dp) {
+private fun HeroLogo(logo: Uri, name: String) {
     val context = LocalContext.current
     val model =
         remember(context, logo) {
@@ -519,7 +529,7 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             is FindroidEpisode -> stringResource(CoreR.string.hero_kind_episode)
             else -> null
         }
-    val runtime = formatRuntime(item.runtimeTicks)
+    val duration = formatDuration(item.runtimeTicks)
     // Jellyfin's original title is the title in the item's original language; only show it when it
     //   // differs from the localized title, otherwise it is just the same name twice.
     val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
@@ -531,14 +541,14 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
                             if (item.parentIndexNumber > 0) append("S${item.parentIndexNumber}")
                             append("E${item.indexNumber}")
                         },
-                        runtime,
+                        duration,
                         year?.toString(),
                     )
                     .joinToString(" • ")
             else ->
                 listOfNotNull(
                         originalTitle ?: kind,
-                        genres.take(3).joinToString(" • ").takeIf { it.isNotBlank() },
+                        duration,
                         year?.toString(),
                     )
                     .joinToString(" • ")
@@ -564,27 +574,13 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             else -> null
         }
 
-    val resolution =
-        item.sources
-            .firstOrNull()
-            ?.mediaStreams
-            ?.firstOrNull { it.type == MediaStreamType.VIDEO }
-            ?.height
-            ?.let { height ->
-                when {
-                    height >= 2000 -> Resolution.UHD
-                    height >= 1000 -> Resolution.HD
-                    else -> Resolution.SD
-                }
-            }
-
-    if (resolution != null || officialRating != null || communityRating != null) {
+    if (genres.isNotEmpty() || officialRating != null || communityRating != null) {
         Spacer(Modifier.height(MaterialTheme.spacings.small))
         Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            resolution?.let { ResolutionBadge(resolution = it.raw) }
+            genres.take(3).forEach { GenreBadge(genre = it) }
             officialRating?.let { AgeRatingBadge(rating = it) }
             communityRating?.let {
                 Icon(
@@ -634,6 +630,7 @@ private const val HERO_AUTO_SCROLL_MS = 7_000L
 private const val HERO_FADE_MS = 800
 private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
+private const val TABLET_MIN_WIDTH_DP = 600
 private val HERO_FLING_DP = 800.dp
 private const val HERO_BACKDROP_PARALLAX = 0.10f
 private const val HERO_TITLE_PARALLAX = 0.03f

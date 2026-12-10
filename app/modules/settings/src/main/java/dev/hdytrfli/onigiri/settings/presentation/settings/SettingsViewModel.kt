@@ -131,6 +131,14 @@ constructor(
                                                     backendPreference =
                                                         appPreferences.playerAlwaysPlaySubtitles,
                                                 ),
+                                                PreferenceSwitch(
+                                                    nameStringResource =
+                                                        R.string.pref_all_languages,
+                                                    descriptionStringRes =
+                                                        R.string.pref_all_languages_summary,
+                                                    backendPreference =
+                                                        appPreferences.imageSearchAllLanguages,
+                                                ),
                                             ),
                                     )
                                 ),
@@ -216,11 +224,11 @@ constructor(
                                                 ),
                                                 PreferenceSwitch(
                                                     nameStringResource =
-                                                        R.string.pref_all_languages,
+                                                        R.string.pref_show_media_details,
                                                     descriptionStringRes =
-                                                        R.string.pref_all_languages_summary,
+                                                        R.string.pref_show_media_details_summary,
                                                     backendPreference =
-                                                        appPreferences.imageSearchAllLanguages,
+                                                        appPreferences.showMediaDetails,
                                                 ),
                                             ),
                                     ),
@@ -919,20 +927,6 @@ constructor(
                                                         }
                                                     },
                                                 ),
-                                            ),
-                                    ),
-                                    PreferenceGroup(
-                                        nameStringResource = R.string.settings_group_media_details,
-                                        preferences =
-                                            listOf(
-                                                PreferenceSwitch(
-                                                    nameStringResource =
-                                                        R.string.pref_show_media_details,
-                                                    descriptionStringRes =
-                                                        R.string.pref_show_media_details_summary,
-                                                    backendPreference =
-                                                        appPreferences.showMediaDetails,
-                                                )
                                             ),
                                     ),
                                     PreferenceGroup(

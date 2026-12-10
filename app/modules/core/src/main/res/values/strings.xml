@@ -257,4 +257,10 @@
     <string name="image_type_menu">Menu</string>
     <string name="image_type_profile">Profile</string>
     <string name="image_type_screenshot">Screenshot</string>
+    <string name="duration_hour_minutes">1 hour %1$d minutes</string>
+    <string name="duration_hour">1 hour</string>
+    <string name="duration_minute">1 minute</string>
+    <string name="duration_hours_minutes">%1$d hours %2$d minutes</string>
+    <string name="duration_hours">%1$d hours</string>
+    <string name="duration_minutes">%1$d minutes</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.models.TabletUiMode
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalContentStartBleed
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
 /** Horizontal space a screen must leave at the start edge for the rail-shaped suite. */
@@ -206,7 +208,10 @@ fun SuiteInsetBox(content: @Composable () -> Unit) {
                     bottom = LocalSuiteBottomInset.current,
                 )
     ) {
-        content()
+        // Headers can bleed under the floating rail so their art stays centred on the screen.
+        CompositionLocalProvider(LocalContentStartBleed provides LocalSuiteStartInset.current) {
+            content()
+        }
     }
 }
 

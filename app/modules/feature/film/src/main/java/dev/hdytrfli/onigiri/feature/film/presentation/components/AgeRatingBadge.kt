@@ -44,3 +44,9 @@ fun AgeRatingBadge(rating: String, modifier: Modifier = Modifier) {
 fun ResolutionBadge(resolution: String, modifier: Modifier = Modifier) {
     AgeRatingBadge(rating = resolution, modifier = modifier)
 }
+
+/** A genre pill, using the same scrim treatment as the age rating. */
+@Composable
+fun GenreBadge(genre: String, modifier: Modifier = Modifier) {
+    AgeRatingBadge(rating = genre, modifier = modifier)
+}

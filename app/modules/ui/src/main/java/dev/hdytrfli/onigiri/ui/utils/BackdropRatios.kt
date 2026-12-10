@@ -13,11 +13,11 @@ import androidx.compose.ui.unit.dp
  */
 data class BackdropRatios(
     /** Share of the screen height used by the whole header in portrait. */
-    val portraitHeightFraction: Float = 0.60f,
+    val portraitHeightFraction: Float = 0.65f,
     /** Share of the screen height used by the whole header in landscape on a phone. */
     val landscapePhoneHeightFraction: Float = 1f,
     /** Share of the screen height used by the whole header in landscape on a tablet. */
-    val landscapeTabletHeightFraction: Float = 0.75f,
+    val landscapeTabletHeightFraction: Float = 0.80f,
     val playerSheet: Float = 1.3333334f,
 ) {
     /** The height share for the current orientation and screen size. */
