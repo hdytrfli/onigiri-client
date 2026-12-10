@@ -38,6 +38,7 @@ import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.LocalEpisodeShowBackdrop
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
@@ -49,15 +50,17 @@ fun ItemHeader(
     content: @Composable (BoxScope.() -> Unit) = {},
 ) {
     val context = LocalContext.current
+    val showEpisodeBackdrop = LocalEpisodeShowBackdrop.current
     var backdropUri =
         when (item) {
-            is FindroidEpisode -> item.images.primary
+            is FindroidEpisode ->
+                if (showEpisodeBackdrop) item.images.showBackdrop else item.images.primary
             is FindroidBook -> item.images.primary
             else -> item.images.backdrop
         }
     val backdropBlurHash =
         when (item) {
-            is FindroidEpisode -> item.images.primaryBlurHash
+            is FindroidEpisode -> if (showEpisodeBackdrop) null else item.images.primaryBlurHash
             is FindroidBook -> item.images.primaryBlurHash
             else -> item.images.backdropBlurHash
         }
@@ -144,15 +147,17 @@ fun ItemHeader(
     content: @Composable (BoxScope.() -> Unit) = {},
 ) {
     val context = LocalContext.current
+    val showEpisodeBackdrop = LocalEpisodeShowBackdrop.current
     var backdropUri =
         when (item) {
-            is FindroidEpisode -> item.images.primary
+            is FindroidEpisode ->
+                if (showEpisodeBackdrop) item.images.showBackdrop else item.images.primary
             is FindroidSeason -> item.images.showBackdrop
             else -> item.images.backdrop
         }
     val backdropBlurHash =
         when (item) {
-            is FindroidEpisode -> item.images.primaryBlurHash
+            is FindroidEpisode -> if (showEpisodeBackdrop) null else item.images.primaryBlurHash
             // Local seasons show the series backdrop, which has no stored blur hash.
             is FindroidSeason -> null
             else -> item.images.backdropBlurHash

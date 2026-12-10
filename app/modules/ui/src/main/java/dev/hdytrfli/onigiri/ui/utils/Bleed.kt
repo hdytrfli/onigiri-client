@@ -9,3 +9,6 @@ import androidx.compose.ui.unit.dp
  * reserves it ([rememberSafePadding]), while full-bleed artwork simply draws underneath it.
  */
 val LocalFloatingRailWidth = compositionLocalOf<Dp> { 0.dp }
+
+/** Whether episode headers use the series backdrop instead of the episode still. */
+val LocalEpisodeShowBackdrop = compositionLocalOf { false }

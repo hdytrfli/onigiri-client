@@ -80,7 +80,11 @@ object BackdropFocus {
         return try {
             val count = detector.findFaces(bitmap, faces)
             val face =
-                faces.take(count).filterNotNull().maxByOrNull { it.confidence() } ?: return null
+                faces
+                    .take(count)
+                    .filterNotNull()
+                    .filter { it.confidence() >= MIN_FACE_CONFIDENCE }
+                    .maxByOrNull { it.confidence() } ?: return null
             val middle = PointF()
             face.getMidPoint(middle)
             (middle.x / bitmap.width).coerceIn(0f, 1f)
@@ -90,7 +94,13 @@ object BackdropFocus {
     }
 
     private const val MAX_FACES = 8
+
+    /** Low-confidence hits are usually posters or text; those keep the centre crop. */
+    private const val MIN_FACE_CONFIDENCE = 0.5f
 }
+
+/** The furthest the crop may move from the centre, as a bias. */
+private const val MAX_BIAS = 0.6f
 
 /**
  * Draws a backdrop cropped so the face sits in the middle. The shift is done through the crop
@@ -120,7 +130,7 @@ fun FocusedBackdrop(
             if (focus == null || ratio <= 1.01f) {
                 0f
             } else {
-                (2f * (0.5f - focus.center * ratio) / (1f - ratio)).coerceIn(-1f, 1f)
+                (ratio * (2f * focus.center - 1f) / (ratio - 1f)).coerceIn(-MAX_BIAS, MAX_BIAS)
             }
 
         if (focus != null) {

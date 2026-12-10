@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,9 +23,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
-import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
@@ -68,7 +64,26 @@ fun MusicActionsBar(
             ) {
                 ShuffleButton(onShuffle = onShuffle)
                 FavoriteButton(favorite = favorite, onFavorite = onFavorite)
-                QueueMenuButton(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
+                // The queue actions are inline icons: the row already has a More button, so a
+                // second menu button here would be confusing.
+                AppIconButton(
+                    onClick = onPlayNext,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_skip_forward),
+                            contentDescription = stringResource(FilmR.string.music_play_next),
+                        )
+                    },
+                )
+                AppIconButton(
+                    onClick = onAddToQueue,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_plus),
+                            contentDescription = stringResource(FilmR.string.music_add_to_queue),
+                        )
+                    },
+                )
             }
         }
         AppIconButton(
@@ -112,42 +127,4 @@ private fun FavoriteButton(favorite: Boolean, onFavorite: () -> Unit) {
             )
         },
     )
-}
-
-@Composable
-private fun QueueMenuButton(onPlayNext: () -> Unit, onAddToQueue: () -> Unit) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    Box {
-        AppIconButton(
-            onClick = { menuExpanded = true },
-            content = {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_ellipsis),
-                    contentDescription = stringResource(CoreR.string.more_options),
-                )
-            },
-        )
-        AppDropdownMenu(
-            expanded = menuExpanded,
-            onDismissRequest = { menuExpanded = false },
-        ) {
-            MenuActionItem(
-                label = stringResource(FilmR.string.music_play_next),
-                icon = CoreR.drawable.ic_skip_forward,
-                onClick = {
-                    menuExpanded = false
-                    onPlayNext()
-                },
-            )
-            MenuActionItem(
-                label = stringResource(FilmR.string.music_add_to_queue),
-                icon = CoreR.drawable.ic_plus,
-                onClick = {
-                    menuExpanded = false
-                    onAddToQueue()
-                },
-            )
-        }
-    }
 }

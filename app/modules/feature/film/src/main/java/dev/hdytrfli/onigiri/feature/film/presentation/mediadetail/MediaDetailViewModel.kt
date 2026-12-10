@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
+import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ class MediaDetailViewModel
 @Inject
 constructor(
     private val repository: JellyfinRepository,
+    private val appPreferences: AppPreferences,
     private val videoMetadataParser: VideoMetadataParser,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MediaDetailState())
@@ -66,8 +68,15 @@ constructor(
                                     videoMetadataParser.parse(it)
                                 },
                             backdropUri =
-                                (episode.images.backdrop ?: episode.images.showBackdrop)
-                                    ?.toString(),
+                                if (
+                                    appPreferences.getValue(appPreferences.episodeBackdrop) ==
+                                        "show"
+                                ) {
+                                    (episode.images.showBackdrop ?: episode.images.primary)
+                                        ?.toString()
+                                } else {
+                                    episode.images.primary?.toString()
+                                },
                         )
                     } else {
                         val movie = repository.getMovie(itemId)

@@ -67,6 +67,9 @@ class AppPreferences(
     /** Search images in every language instead of the metadata language only. */
     val imageSearchAllLanguages = Preference("pref_image_search_all_languages", false)
 
+    /** Backdrop behind an episode: "episode" for its still, "show" for the series backdrop. */
+    val episodeBackdrop = Preference("pref_episode_backdrop", "episode")
+
     /** Show a blurhash of each image while it loads, instead of the flat surface colour. */
     val blurHash = Preference("pref_blur_hash", true)
 

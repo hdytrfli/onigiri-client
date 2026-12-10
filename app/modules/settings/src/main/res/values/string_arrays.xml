@@ -882,4 +882,13 @@
         <item>exact</item>
         <item>keyframes</item>
     </string-array>
+    <string-array name="episode_backdrop_options">
+        <item>Episode image</item>
+        <item>Show backdrop</item>
+    </string-array>
+
+    <string-array name="episode_backdrop_values">
+        <item>episode</item>
+        <item>show</item>
+    </string-array>
 </resources>

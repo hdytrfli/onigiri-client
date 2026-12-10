@@ -303,4 +303,6 @@
     <string name="pref_show_media_details_summary">Show the resolution, codecs and track list on item pages</string>
     <string name="pref_all_languages">All languages</string>
     <string name="pref_all_languages_summary">Search images in every language, not just the metadata language</string>
+    <string name="pref_episode_backdrop">Episode backdrop</string>
+    <string name="pref_episode_backdrop_summary">Image used behind an episode: its still or the show backdrop</string>
 </resources>

@@ -114,6 +114,11 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         allLanguages ->
                         prefs.copy(imageSearchAllLanguages = allLanguages)
                     }
+                    .combine(appPreferences.observe(appPreferences.episodeBackdrop)) {
+                        prefs,
+                        episodeBackdrop ->
+                        prefs.copy(episodeShowBackdrop = episodeBackdrop == "show")
+                    }
 
             // Layout grid column counts: the two tile sizes, portrait and landscape, plus the gap.
             val gridPrefs =
@@ -187,6 +192,7 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         contentSpacingScale = Constants.CONTENT_SPACING_SCALE,
                         showMediaDetails = interfacePrefs.showMediaDetails,
                         imageSearchAllLanguages = interfacePrefs.imageSearchAllLanguages,
+                        episodeShowBackdrop = interfacePrefs.episodeShowBackdrop,
                         confirmExit = interfacePrefs.confirmExit,
                         hideStatusBar = interfacePrefs.hideStatusBar,
                         blurHash = interfacePrefs.blurHash,
@@ -223,6 +229,7 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val tabletUiMode: String?,
         val showMediaDetails: Boolean = false,
         val imageSearchAllLanguages: Boolean = false,
+        val episodeShowBackdrop: Boolean = false,
     )
 
     private data class GridColumnsPrefs(
@@ -257,6 +264,7 @@ data class MainState(
     val contentSpacingScale: Float = Constants.CONTENT_SPACING_SCALE,
     val showMediaDetails: Boolean = false,
     val imageSearchAllLanguages: Boolean = false,
+    val episodeShowBackdrop: Boolean = false,
     val confirmExit: Boolean = false,
     val hideStatusBar: Boolean = false,
     val blurHash: Boolean = true,

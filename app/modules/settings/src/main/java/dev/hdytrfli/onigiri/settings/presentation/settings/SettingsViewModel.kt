@@ -230,6 +230,16 @@ constructor(
                                                     backendPreference =
                                                         appPreferences.showMediaDetails,
                                                 ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_episode_backdrop,
+                                                    descriptionStringRes =
+                                                        R.string.pref_episode_backdrop_summary,
+                                                    backendPreference =
+                                                        appPreferences.episodeBackdrop,
+                                                    options = R.array.episode_backdrop_options,
+                                                    optionValues = R.array.episode_backdrop_values,
+                                                ),
                                             ),
                                     ),
                                     PreferenceGroup(
