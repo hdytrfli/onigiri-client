@@ -107,6 +107,12 @@
     <string name="display_rating">Community rating</string>
     <string name="display_age_rating">Age rating</string>
     <string name="episodes_label">Episodes</string>
+    <string name="hero_kind_movie">Movie</string>
+    <string name="hero_kind_show">Series</string>
+    <string name="hero_kind_episode">Episode</string>
+    <string name="hero_runtime_minutes">%1$d m</string>
+    <string name="hero_runtime_hours">%1$d h %2$d m</string>
+    <string name="hero_runtime_hours_only">%1$d h</string>
     <string name="trailers_label">Trailers</string>
     <string name="music_videos_label">Music videos</string>
     <string name="person_born">Born: %1$s</string>
