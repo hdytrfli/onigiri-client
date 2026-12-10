@@ -7,6 +7,7 @@ import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlayAccess
 
 @Serializable
@@ -32,6 +33,7 @@ data class FindroidMovie(
     val productionYear: Int?,
     @Serializable(with = LocalDateTimeSerializer::class) val endDate: LocalDateTime?,
     val trailer: String?,
+    val originalLanguage: String? = null,
     override val unplayedItemCount: Int? = null,
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter>,
@@ -73,6 +75,12 @@ suspend fun BaseItemDto.toFindroidMovie(
         productionYear = productionYear,
         endDate = endDate,
         trailer = remoteTrailers?.getOrNull(0)?.url,
+        originalLanguage =
+            sources
+                .firstOrNull()
+                ?.mediaStreams
+                ?.firstOrNull { it.type == MediaStreamType.AUDIO }
+                ?.language,
         images = toFindroidImages(jellyfinRepository),
         chapters = toFindroidChapters(),
         trickplayInfo =

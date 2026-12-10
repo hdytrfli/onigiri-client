@@ -76,6 +76,7 @@ import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.Job
@@ -527,12 +528,23 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             else -> null
         }
     val runtime = formatRuntime(item.runtimeTicks)
+    val language =
+        when (item) {
+            is FindroidMovie -> item.originalLanguage
+            is FindroidShow -> item.originalLanguage
+            else -> null
+        }?.let { code ->
+            Locale.forLanguageTag(code).displayLanguage.takeIf {
+                it.isNotBlank() && !it.equals(code, ignoreCase = true)
+            }
+        }
     val facts =
         listOfNotNull(
                 kind,
                 genres.take(2).joinToString(" • ").takeIf { it.isNotBlank() },
                 runtime,
                 year?.toString(),
+                language,
             )
             .joinToString(" • ")
 
