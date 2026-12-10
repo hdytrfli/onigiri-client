@@ -207,13 +207,6 @@ constructor(
                                                     backendPreference = appPreferences.playerStats,
                                                 ),
                                                 PreferenceSwitch(
-                                                    nameStringResource = R.string.extra_info,
-                                                    descriptionStringRes =
-                                                        R.string.extra_info_summary,
-                                                    backendPreference =
-                                                        appPreferences.displayExtraInfo,
-                                                ),
-                                                PreferenceSwitch(
                                                     nameStringResource =
                                                         R.string.show_recommendations,
                                                     descriptionStringRes =

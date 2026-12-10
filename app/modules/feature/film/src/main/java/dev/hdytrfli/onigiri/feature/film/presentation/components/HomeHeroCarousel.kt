@@ -2,15 +2,9 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -37,7 +31,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -74,7 +71,11 @@ import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
+import kotlin.math.abs
+import kotlin.math.sign
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 /**
@@ -104,84 +105,115 @@ fun HomeHeroCarousel(
     }
 }
 
-/** Crossfade between the artworks; a horizontal drag still moves to the next/previous one. */
+/**
+ * Crossfades between the artworks as the finger moves: the drag itself drives the blend, a flick
+ * commits immediately, and a slower drag commits past a quarter of the width.
+ */
 @Composable
 private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, wide: Boolean) {
     val itemCount = items.size
     var index by remember(items) { mutableIntStateOf(0) }
+    var progress by remember(items) { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
-    var dragDistance by remember { mutableFloatStateOf(0f) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val velocityTracker = remember { VelocityTracker() }
+    val flingThreshold = with(density) { HERO_FLING_DP.toPx() }
 
-    LaunchedEffect(index, dragging, itemCount) {
-        if (itemCount <= 1 || dragging) return@LaunchedEffect
-        delay(HERO_AUTO_SCROLL_MS)
-        index = (index + 1) % itemCount
+    fun moveTo(target: Float, durationMs: Int) {
+        settleJob?.cancel()
+        settleJob = scope.launch {
+            animate(progress, target, animationSpec = tween(durationMillis = durationMs)) { value, _
+                ->
+                progress = value
+            }
+            if (target != 0f) {
+                val next =
+                    if (target < 0f) {
+                        (index + 1) % itemCount
+                    } else {
+                        (index - 1 + itemCount) % itemCount
+                    }
+                // Swap the committed slide and reset the blend in one snapshot, so no frame
+                // ever shows the wrong artwork.
+                Snapshot.withMutableSnapshot {
+                    index = next
+                    progress = 0f
+                }
+            }
+        }
     }
 
-    // While the finger is down the hero follows it a little; on release it settles back as the
-    // crossfade switches slides.
-    val density = LocalDensity.current
-    val maxFollowPx = with(density) { HERO_DRAG_MAX.toPx() }
-    val dragFollow by
-        animateFloatAsState(
-            targetValue =
-                if (dragging) {
-                    (dragDistance * HERO_DRAG_FOLLOW).coerceIn(-maxFollowPx, maxFollowPx)
-                } else {
-                    0f
-                },
-            animationSpec = tween(durationMillis = if (dragging) 0 else HERO_DRAG_SETTLE_MS),
-            label = "hero-drag-follow",
-        )
+    LaunchedEffect(index, dragging) {
+        if (itemCount <= 1 || dragging) return@LaunchedEffect
+        delay(HERO_AUTO_SCROLL_MS)
+        moveTo(-1f, HERO_FADE_MS)
+    }
+
+    val neighbor =
+        when {
+            progress < -0.001f -> items[(index + 1) % itemCount]
+            progress > 0.001f -> items[(index - 1 + itemCount) % itemCount]
+            else -> null
+        }
+    val blend = abs(progress)
+    val shiftPx = with(density) { HERO_SHIFT_DP.toPx() }
 
     Box(
-        // The drag lives on the container, not on an overlay: an overlay would sit on top of the
-        // page's buttons and swallow their taps.
         modifier =
-            Modifier.fillMaxWidth()
-                .graphicsLayer { translationX = dragFollow }
-                .pointerInput(items) {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            dragging = true
-                            dragDistance = 0f
-                        },
-                        onHorizontalDrag = { change, amount ->
-                            change.consume()
-                            dragDistance += amount
-                        },
-                        onDragEnd = {
-                            val threshold = size.width * HERO_DRAG_THRESHOLD
-                            if (itemCount > 1) {
-                                if (dragDistance <= -threshold) {
-                                    index = (index + 1) % itemCount
-                                } else if (dragDistance >= threshold) {
-                                    index = (index - 1 + itemCount) % itemCount
-                                }
+            Modifier.fillMaxWidth().pointerInput(items) {
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        settleJob?.cancel()
+                        dragging = true
+                        velocityTracker.resetTracking()
+                    },
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        progress = (progress + amount / size.width).coerceIn(-1f, 1f)
+                    },
+                    onDragEnd = {
+                        // A flick registers at once; a slow drag needs a quarter of the width.
+                        val velocity = velocityTracker.calculateVelocity().x
+                        val flung = abs(velocity) >= flingThreshold
+                        val target =
+                            when {
+                                itemCount <= 1 -> 0f
+                                flung -> if (velocity < 0f) -1f else 1f
+                                abs(progress) >= HERO_COMMIT_FRACTION -> sign(progress)
+                                else -> 0f
                             }
-                            dragging = false
-                        },
-                        onDragCancel = { dragging = false },
-                    )
-                }
+                        dragging = false
+                        moveTo(target, HERO_SETTLE_MS)
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        moveTo(0f, HERO_SETTLE_MS)
+                    },
+                )
+            }
     ) {
-        AnimatedContent(
-            targetState = index,
-            transitionSpec = {
-                val forward = targetState > initialState
-                val shift = { width: Int ->
-                    if (forward) width / HERO_SHIFT_DIVISOR else -width / HERO_SHIFT_DIVISOR
-                }
-                (fadeIn(tween(durationMillis = HERO_FADE_MS)) +
-                    slideInHorizontally(tween(durationMillis = HERO_FADE_MS)) {
-                        shift(it)
-                    }) togetherWith
-                    (fadeOut(tween(durationMillis = HERO_FADE_MS)) +
-                        slideOutHorizontally(tween(durationMillis = HERO_FADE_MS)) { -shift(it) })
-            },
-            label = "hero-fade",
-        ) { current ->
-            items.getOrNull(current)?.let { item -> HeroSlide(item = item, onAction = onAction) }
+        HeroSlide(
+            item = items[index],
+            onAction = onAction,
+            modifier =
+                Modifier.graphicsLayer {
+                    alpha = 1f - blend
+                    translationX = progress * shiftPx
+                },
+        )
+        neighbor?.let {
+            HeroSlide(
+                item = it,
+                onAction = onAction,
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = blend
+                        translationX = -sign(progress) * (1f - blend) * shiftPx
+                    },
+            )
         }
 
         if (itemCount > 1) {
@@ -200,7 +232,11 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
 }
 
 @Composable
-private fun HeroSlide(item: FindroidItem, onAction: (HomeAction) -> Unit) {
+private fun HeroSlide(
+    item: FindroidItem,
+    onAction: (HomeAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val playbackLauncher = LocalPlaybackLauncher.current
 
@@ -208,10 +244,10 @@ private fun HeroSlide(item: FindroidItem, onAction: (HomeAction) -> Unit) {
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val titleConfig = LocalTitleImageConfig.current
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val wide = maxWidth >= WIDE_BREAKPOINT
-        // Jellyfin's hero artwork is square in portrait and 2:1 in landscape, on every device.
-        val heroHeight = if (isLandscape) maxWidth / 2f else maxWidth
+        // The home artwork is 3:5 in portrait and 2:1 in landscape, on every device.
+        val heroHeight = if (isLandscape) maxWidth / 2f else maxWidth * 5f / 3f
 
         Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
             val backdrop = item.images.backdrop
@@ -538,11 +574,10 @@ private fun formatRuntime(runtimeTicks: Long): String? {
 private const val HERO_MAX_ITEMS = 8
 private const val HERO_AUTO_SCROLL_MS = 7_000L
 private const val HERO_FADE_MS = 800
-private const val HERO_DRAG_FOLLOW = 0.18f
-private const val HERO_DRAG_SETTLE_MS = 220
-private const val HERO_SHIFT_DIVISOR = 12
-private val HERO_DRAG_MAX = 40.dp
-private const val HERO_DRAG_THRESHOLD = 0.15f
+private const val HERO_SETTLE_MS = 240
+private const val HERO_COMMIT_FRACTION = 0.25f
+private val HERO_FLING_DP = 800.dp
+private val HERO_SHIFT_DP = 28.dp
 private val WIDE_BREAKPOINT = 600.dp
 private val HERO_WIDE_SIDE_PADDING = 48.dp
 

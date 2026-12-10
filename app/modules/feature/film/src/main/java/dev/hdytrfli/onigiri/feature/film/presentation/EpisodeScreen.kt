@@ -18,6 +18,9 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -166,6 +169,7 @@ private fun EpisodeScreenLayout(
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val scrollState = rememberScrollState()
+    var showDetails by rememberSaveable { mutableStateOf(false) }
 
     val spacingScale = LocalContentSpacingScale.current
 
@@ -329,6 +333,8 @@ private fun EpisodeScreenLayout(
                                 false -> onAction(EpisodeAction.MarkAsFavorite)
                             }
                         },
+                        onToggleDetails = { showDetails = !showDetails },
+                        detailsVisible = showDetails,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
@@ -342,7 +348,7 @@ private fun EpisodeScreenLayout(
                         )
                         Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     }
-                    if (state.displayExtraInfo && state.videoMetadata != null) {
+                    if (showDetails && state.videoMetadata != null) {
                         ExtraInfoText(videoMetadata = state.videoMetadata)
                         Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     }

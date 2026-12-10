@@ -57,7 +57,6 @@ class AppPreferences(
     val homeContinueWatching = Preference<Boolean>("home_continue_watching", true)
     val homeNextUp = Preference<Boolean>("home_next_up", true)
     val homeLatest = Preference<Boolean>("home_latest", true)
-    val displayExtraInfo = Preference("pref_display_extra_info", false)
 
     /** Show recommendations, collections, and related rows on detail pages. */
     val showRecommendations = Preference("pref_show_recommendations", true)

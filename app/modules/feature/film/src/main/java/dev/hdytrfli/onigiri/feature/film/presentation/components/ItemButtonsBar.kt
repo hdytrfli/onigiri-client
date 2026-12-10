@@ -30,6 +30,8 @@ fun ItemButtonsBar(
     onMarkAsFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
     onShuffleClick: (() -> Unit)? = null,
+    onToggleDetails: (() -> Unit)? = null,
+    detailsVisible: Boolean = false,
     canPlay: Boolean = true,
     playLabel: String? = null,
     @DrawableRes playIconRes: Int = CoreR.drawable.ic_play,
@@ -143,6 +145,23 @@ fun ItemButtonsBar(
                     }
                 },
             )
+            onToggleDetails?.let { toggle ->
+                AppIconButton(
+                    onClick = toggle,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_info),
+                            contentDescription = stringResource(CoreR.string.media_details),
+                            tint =
+                                if (detailsVisible) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    LocalContentColor.current
+                                },
+                        )
+                    },
+                )
+            }
         }
     }
 }
