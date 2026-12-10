@@ -178,6 +178,7 @@ private fun AlbumDetailLayout(
                         MusicDetailHeader(
                             images = album.images,
                             lazyListState = listState,
+                            runtimeTicks = album.runtimeTicks,
                         ) {
                             Column(
                                 modifier =
@@ -188,7 +189,6 @@ private fun AlbumDetailLayout(
                                 ItemTitle(
                                     title = album.name,
                                     logoUri = album.images.logo,
-                                    alignment = Alignment.BottomCenter,
                                     textAlign = TextAlign.Center,
                                 )
                                 val facts =

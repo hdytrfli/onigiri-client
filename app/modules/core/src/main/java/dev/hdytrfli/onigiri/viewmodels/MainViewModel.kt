@@ -104,6 +104,16 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         tabletUiMode ->
                         prefs.copy(tabletUiMode = tabletUiMode)
                     }
+                    .combine(appPreferences.observe(appPreferences.showMediaDetails)) {
+                        prefs,
+                        showMediaDetails ->
+                        prefs.copy(showMediaDetails = showMediaDetails)
+                    }
+                    .combine(appPreferences.observe(appPreferences.imageSearchAllLanguages)) {
+                        prefs,
+                        allLanguages ->
+                        prefs.copy(imageSearchAllLanguages = allLanguages)
+                    }
 
             // Layout grid column counts: the two tile sizes, portrait and landscape, plus the gap.
             val gridPrefs =
@@ -175,6 +185,8 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         profileLoggedOut = flags.profileLoggedOut,
                         isOfflineMode = offlineMode,
                         contentSpacingScale = Constants.CONTENT_SPACING_SCALE,
+                        showMediaDetails = interfacePrefs.showMediaDetails,
+                        imageSearchAllLanguages = interfacePrefs.imageSearchAllLanguages,
                         confirmExit = interfacePrefs.confirmExit,
                         hideStatusBar = interfacePrefs.hideStatusBar,
                         blurHash = interfacePrefs.blurHash,
@@ -209,6 +221,8 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val blurHash: Boolean,
         val predictiveBack: Boolean,
         val tabletUiMode: String?,
+        val showMediaDetails: Boolean = false,
+        val imageSearchAllLanguages: Boolean = false,
     )
 
     private data class GridColumnsPrefs(
@@ -241,6 +255,8 @@ data class MainState(
     val profileLoggedOut: Boolean = false,
     val isOfflineMode: Boolean = false,
     val contentSpacingScale: Float = Constants.CONTENT_SPACING_SCALE,
+    val showMediaDetails: Boolean = false,
+    val imageSearchAllLanguages: Boolean = false,
     val confirmExit: Boolean = false,
     val hideStatusBar: Boolean = false,
     val blurHash: Boolean = true,

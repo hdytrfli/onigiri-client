@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -12,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,6 +51,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -81,7 +81,7 @@ import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
-import dev.hdytrfli.onigiri.ui.utils.LocalBackdropContentHeight
+import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
@@ -130,6 +130,7 @@ private fun FadeHero(
     // Remembered so opening an item and coming back returns to the same slide.
     var index by rememberSaveable { mutableIntStateOf(0) }
     var progress by remember(items) { mutableFloatStateOf(0f) }
+    var actionsHeight by remember { mutableStateOf(48.dp) }
     var dragging by remember { mutableStateOf(false) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -217,6 +218,7 @@ private fun FadeHero(
             item = items[index],
             onAction = onAction,
             modifier = Modifier.graphicsLayer { alpha = 1f - blend },
+            actionsHeight = actionsHeight,
             parallax = progress,
         )
         neighbor?.let {
@@ -224,17 +226,27 @@ private fun FadeHero(
                 item = it,
                 onAction = onAction,
                 modifier = Modifier.graphicsLayer { alpha = blend },
+                actionsHeight = actionsHeight,
                 parallax = progress + if (progress < 0f) 1f else -1f,
             )
+        }
+
+        // One action row for the whole carousel, so it stays put while the slides move; only the
+        // watched/favourite indicators change with the commit.
+        Box(
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = HeaderRailHeight)
+                    .onSizeChanged { actionsHeight = with(density) { it.height.toDp() } }
+        ) {
+            HeroActions(item = items[index], onAction = onAction)
         }
 
         if (itemCount > 1) {
             HeroDots(
                 count = itemCount,
                 current = index,
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(bottom = MaterialTheme.spacings.small),
+                modifier = Modifier.align(Alignment.BottomCenter).height(HeaderRailHeight),
             )
         }
     }
@@ -245,140 +257,127 @@ private fun HeroSlide(
     item: FindroidItem,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
+    actionsHeight: Dp = 48.dp,
     /** -1..1 drag blend; the artwork moves more than the title for a subtle parallax. */
     parallax: Float = 0f,
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val titleConfig = LocalTitleImageConfig.current
     val ratios = LocalBackdropRatios.current
 
-    Box(modifier = modifier.fillMaxWidth()) {
-        // The home and detail backdrops share their height, a share of the screen, so moving
-        // between them is seamless.
-        val heroHeight =
-            configuration.screenHeightDp.dp *
-                (if (isLandscape) {
-                    ratios.landscapeHeightFraction
-                } else {
-                    ratios.portraitHeightFraction
-                })
+    // The home and detail backdrops share their height, a share of the screen, so moving between
+    // them is seamless.
+    val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
+    val titleWidth =
+        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) *
+                titleConfig.portraitWidth)
+            .dp
+    val titleSlotHeight = titleWidth * 9f / 16f
 
-        CompositionLocalProvider(
-            LocalBackdropContentHeight provides (heroHeight - HERO_CONTENT_BOTTOM_PADDING)
-        ) {
-            Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-                Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
-                    val backdrop = item.images.backdrop
-                    val context = LocalContext.current
-                    val placeholder =
-                        rememberBlurHashPainter(
-                            hash = item.images.backdropBlurHash,
-                            width = BLUR_HASH_LANDSCAPE_WIDTH,
-                            height = BLUR_HASH_LANDSCAPE_HEIGHT,
-                        )
-                    if (backdrop != null) {
-                        val model =
-                            remember(context, backdrop) {
-                                ImageRequest.Builder(context)
-                                    .data(backdrop)
-                                    // Keep it in the memory cache: the carousel reuses the same art
-                                    // across slides, and a disk reload showed as a flash.
-                                    .memoryCachePolicy(CachePolicy.ENABLED)
-                                    .build()
-                            }
-                        AsyncImage(
-                            model = model,
-                            contentDescription = null,
-                            placeholder = placeholder,
-                            modifier =
-                                Modifier.fillMaxSize().graphicsLayer {
-                                    // Oversized so the parallax shift never exposes an edge or
-                                    // leaves a
-                                    // hard cut at the sides.
-                                    scaleX = HERO_BACKDROP_SCALE
-                                    scaleY = HERO_BACKDROP_SCALE
-                                    translationX = parallax * size.width * HERO_BACKDROP_PARALLAX
-                                },
-                            contentScale = ContentScale.Crop,
-                        )
-                    } else {
-                        Box(
-                            modifier =
-                                Modifier.fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        )
+    Box(modifier = modifier.fillMaxWidth().height(heroHeight)) {
+        Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+            val backdrop = item.images.backdrop
+            val context = LocalContext.current
+            val placeholder =
+                rememberBlurHashPainter(
+                    hash = item.images.backdropBlurHash,
+                    width = BLUR_HASH_LANDSCAPE_WIDTH,
+                    height = BLUR_HASH_LANDSCAPE_HEIGHT,
+                )
+            if (backdrop != null) {
+                val model =
+                    remember(context, backdrop) {
+                        ImageRequest.Builder(context)
+                            .data(backdrop)
+                            // Keep it in the memory cache: the carousel reuses the same art across
+                            // slides, and a disk reload showed as a flash.
+                            .memoryCachePolicy(CachePolicy.ENABLED)
+                            .build()
                     }
-                }
+                AsyncImage(
+                    model = model,
+                    contentDescription = null,
+                    placeholder = placeholder,
+                    modifier =
+                        Modifier.fillMaxSize().graphicsLayer {
+                            // Oversized so the parallax shift never exposes an edge or leaves a
+                            // hard cut at the sides.
+                            scaleX = HERO_BACKDROP_SCALE
+                            scaleY = HERO_BACKDROP_SCALE
+                            translationX = parallax * size.width * HERO_BACKDROP_PARALLAX
+                        },
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                )
+            }
+        }
 
-                // One fade from the bottom only; the style is the same in both orientations.
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(
-                        brush =
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.22f to Color.Transparent,
-                                0.52f to backgroundColor.copy(alpha = 0.5f),
-                                0.78f to backgroundColor.copy(alpha = 0.9f),
-                                1f to backgroundColor,
-                                startY = 0f,
-                                endY = size.height,
-                            )
+        // One fade from the bottom only; the style is the same in both orientations.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.22f to Color.Transparent,
+                        0.52f to backgroundColor.copy(alpha = 0.5f),
+                        0.78f to backgroundColor.copy(alpha = 0.9f),
+                        1f to backgroundColor,
+                        startY = 0f,
+                        endY = size.height,
+                    )
+            )
+        }
+
+        Column(
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .graphicsLayer {
+                        // The title moves less than the backdrop, which reads as parallax.
+                        translationX = parallax * size.width * HERO_TITLE_PARALLAX
+                    }
+                    .fillMaxWidth()
+                    .padding(
+                        start = MaterialTheme.spacings.large,
+                        end = MaterialTheme.spacings.large,
+                        // Space for the persistent action row and the rail below it.
+                        bottom = HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
+                    ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // The title opens the detail page; there is no separate details button.
+            Box(
+                modifier =
+                    Modifier.width(titleWidth).height(titleSlotHeight).clickable {
+                        onAction(HomeAction.OnItemClick(item))
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                val logo = item.images.logo
+                if (logo != null) {
+                    HeroLogo(logo = logo, name = item.name, maxWidth = titleWidth)
+                } else {
+                    Text(
+                        text = item.name,
+                        style =
+                            MaterialTheme.typography.displaySmall.copy(
+                                fontFamily = FontFamily.Serif,
+                                textAlign = TextAlign.Center,
+                            ),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-
-                Column(
-                    modifier =
-                        Modifier.align(Alignment.BottomCenter)
-                            .graphicsLayer {
-                                // The title moves less than the backdrop, which reads as parallax.
-                                translationX = parallax * size.width * HERO_TITLE_PARALLAX
-                            }
-                            .fillMaxWidth()
-                            .padding(
-                                start = MaterialTheme.spacings.large,
-                                end = MaterialTheme.spacings.large,
-                                // Leaves room for the page dots under the actions.
-                                bottom = HERO_CONTENT_BOTTOM_PADDING,
-                            ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val logo = item.images.logo
-                    if (logo != null) {
-                        // One width for both orientations: the short side of the screen times the
-                        // configured fraction, so the title is the same size in portrait and
-                        // landscape.
-                        val titleWidth =
-                            (minOf(configuration.screenWidthDp, configuration.screenHeightDp) *
-                                    titleConfig.portraitWidth)
-                                .dp
-                        HeroLogo(
-                            logo = logo,
-                            name = item.name,
-                            maxWidth = titleWidth,
-                            maxHeight = 140.dp,
-                            alignment = Alignment.BottomCenter,
-                        )
-                    } else {
-                        Text(
-                            text = item.name,
-                            style =
-                                MaterialTheme.typography.displaySmall.copy(
-                                    fontFamily = FontFamily.Serif,
-                                    textAlign = TextAlign.Center,
-                                ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    HeroFacts(item = item, alignStart = false)
-                    Spacer(Modifier.height(MaterialTheme.spacings.default))
-                    HeroActions(item = item, onAction = onAction)
-                }
             }
+
+            Spacer(Modifier.height(MaterialTheme.spacings.small))
+            HeroFacts(item = item, alignStart = false)
         }
     }
 }
@@ -452,15 +451,6 @@ private fun HeroActions(item: FindroidItem, onAction: (HomeAction) -> Unit) {
                         )
                     },
                 )
-                AppIconButton(
-                    onClick = { onAction(HomeAction.OnItemClick(item)) },
-                    content = {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_info),
-                            contentDescription = stringResource(CoreR.string.view_details),
-                        )
-                    },
-                )
             }
         }
         AppIconButton(
@@ -485,13 +475,7 @@ private fun FindroidItem.playbackKind(): BaseItemKind =
     }
 
 @Composable
-private fun HeroLogo(
-    logo: Uri,
-    name: String,
-    maxWidth: Dp,
-    maxHeight: Dp,
-    alignment: Alignment,
-) {
+private fun HeroLogo(logo: Uri, name: String, maxWidth: Dp) {
     val context = LocalContext.current
     val model =
         remember(context, logo) {
@@ -501,26 +485,15 @@ private fun HeroLogo(
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
         }
-    // Keep the title small enough that the facts, badges and actions still fit in the header.
-    val contentHeight = LocalBackdropContentHeight.current
-    val fittedHeight =
-        if (contentHeight.value.isFinite()) contentHeight * HERO_TITLE_HEIGHT_SHARE else Dp.Infinity
-    val slotHeight = minOf(maxHeight, fittedHeight)
-    // A fixed-size slot with the artwork pinned to its bottom: the title always sits on the same
-    // baseline, so changing slides never shifts the layout, and tall logos stay height-clamped.
-    Box(
-        modifier = Modifier.width(maxWidth).height(slotHeight),
-        contentAlignment = alignment,
-    ) {
-        AsyncImage(
-            model = model,
-            contentDescription = name,
-            contentScale = ContentScale.Fit,
-            alignment = alignment,
-            placeholder = ColorPainter(Color.Transparent),
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
+    // A plain 16:9 slot (the caller sizes it); the artwork is fitted inside and its own
+    // transparent padding is left alone, so nothing shifts between slides.
+    AsyncImage(
+        model = model,
+        contentDescription = name,
+        contentScale = ContentScale.Fit,
+        placeholder = ColorPainter(Color.Transparent),
+        modifier = Modifier.fillMaxSize(),
+    )
 }
 
 @Composable
@@ -656,20 +629,6 @@ private fun HeroDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** "2h 6m" for an hour or more, "48m" otherwise. */
-@Composable
-private fun formatRuntime(runtimeTicks: Long): String? {
-    val minutes = (runtimeTicks / 600_000_000).toInt()
-    if (minutes <= 0) return null
-    val hours = minutes / 60
-    val rest = minutes % 60
-    return when {
-        hours > 0 && rest > 0 -> stringResource(CoreR.string.hero_runtime_hours, hours, rest)
-        hours > 0 -> stringResource(CoreR.string.hero_runtime_hours_only, hours)
-        else -> stringResource(CoreR.string.hero_runtime_minutes, minutes)
-    }
-}
-
 private const val HERO_MAX_ITEMS = 8
 private const val HERO_AUTO_SCROLL_MS = 7_000L
 private const val HERO_FADE_MS = 800
@@ -679,8 +638,6 @@ private val HERO_FLING_DP = 800.dp
 private const val HERO_BACKDROP_PARALLAX = 0.10f
 private const val HERO_TITLE_PARALLAX = 0.03f
 private const val HERO_BACKDROP_SCALE = 1.16f
-private val HERO_CONTENT_BOTTOM_PADDING = 40.dp
-private const val HERO_TITLE_HEIGHT_SHARE = 0.42f
 
 @Preview(showBackground = true)
 @Composable

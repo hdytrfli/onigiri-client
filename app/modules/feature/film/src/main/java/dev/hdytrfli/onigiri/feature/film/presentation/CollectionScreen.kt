@@ -199,7 +199,6 @@ private fun CollectionDetailLayout(
                                     ItemTitle(
                                         title = collection.name,
                                         logoUri = collection.images.logo,
-                                        alignment = Alignment.BottomCenter,
                                         textAlign = TextAlign.Center,
                                     )
                                     Spacer(Modifier.height(MaterialTheme.spacings.small))

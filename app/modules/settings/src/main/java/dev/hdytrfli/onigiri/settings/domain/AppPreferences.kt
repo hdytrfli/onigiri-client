@@ -61,6 +61,12 @@ class AppPreferences(
     /** Show recommendations, collections, and related rows on detail pages. */
     val showRecommendations = Preference("pref_show_recommendations", true)
 
+    /** Show the extra media details block on item pages (collapsed by default). */
+    val showMediaDetails = Preference("pref_show_media_details", false)
+
+    /** Search images in every language instead of the metadata language only. */
+    val imageSearchAllLanguages = Preference("pref_image_search_all_languages", false)
+
     /** Show a blurhash of each image while it loads, instead of the flat surface colour. */
     val blurHash = Preference("pref_blur_hash", true)
 

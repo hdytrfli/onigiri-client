@@ -164,7 +164,6 @@ private fun SeasonScreenLayout(
                                     title = season.seriesName,
                                     logoUri = season.images.showLogo,
                                     maxLines = 1,
-                                    alignment = Alignment.BottomCenter,
                                 )
                                 Text(
                                     text = season.name,

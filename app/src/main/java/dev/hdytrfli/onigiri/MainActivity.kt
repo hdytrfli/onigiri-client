@@ -32,9 +32,11 @@ import dev.hdytrfli.onigiri.ui.utils.LocalBlurHash
 import dev.hdytrfli.onigiri.ui.utils.LocalGridColumns
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.LocalHideStatusBar
+import dev.hdytrfli.onigiri.ui.utils.LocalImageSearchAllLanguages
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPredictiveBack
 import dev.hdytrfli.onigiri.ui.utils.LocalSetOfflineMode
+import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
 import dev.hdytrfli.onigiri.viewmodels.MainViewModel
 import javax.inject.Inject
 
@@ -119,6 +121,8 @@ class MainActivity : AppCompatActivity() {
                                     profileLandscape = state.gridProfileLandscape,
                                 ),
                             LocalGridGap provides GridGapBase * state.gridGapScale,
+                            LocalShowMediaDetails provides state.showMediaDetails,
+                            LocalImageSearchAllLanguages provides state.imageSearchAllLanguages,
                         ) {
                             NavigationRoot(
                                 hasServers = state.hasServers,

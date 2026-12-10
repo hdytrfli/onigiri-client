@@ -20,8 +20,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +64,7 @@ import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
@@ -168,7 +167,7 @@ private fun EpisodeScreenLayout(
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val scrollState = rememberScrollState()
-    var showDetails by rememberSaveable { mutableStateOf(false) }
+    val showDetails = LocalShowMediaDetails.current
 
     val spacingScale = LocalContentSpacingScale.current
 
@@ -227,8 +226,6 @@ private fun EpisodeScreenLayout(
                                 onSubtitleSearch = { onSubtitleSearch(episode.id) },
                                 onEditImages = { onEditImages(episode.id) },
                                 onDeleted = { onAction(EpisodeAction.OnBackClick) },
-                                mediaDetailsVisible = showDetails,
-                                onToggleMediaDetails = { showDetails = !showDetails },
                             )
                         }
                     }

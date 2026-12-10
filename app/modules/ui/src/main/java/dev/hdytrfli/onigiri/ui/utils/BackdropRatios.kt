@@ -1,7 +1,10 @@
 package dev.hdytrfli.onigiri.ui.utils
 
+import android.content.res.Configuration
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 
 /**
  * Backdrop sizing. The whole header (artwork + title + facts + badges + actions) takes a share of
@@ -11,15 +14,38 @@ import androidx.compose.ui.unit.Dp
 data class BackdropRatios(
     /** Share of the screen height used by the whole header in portrait. */
     val portraitHeightFraction: Float = 0.60f,
-    /** Share of the screen height used by the whole header in landscape. */
-    val landscapeHeightFraction: Float = 0.75f,
+    /** Share of the screen height used by the whole header in landscape on a phone. */
+    val landscapePhoneHeightFraction: Float = 1f,
+    /** Share of the screen height used by the whole header in landscape on a tablet. */
+    val landscapeTabletHeightFraction: Float = 0.75f,
     val playerSheet: Float = 1.3333334f,
-)
+) {
+    /** The height share for the current orientation and screen size. */
+    @Composable
+    fun heightFraction(): Float {
+        val configuration = LocalConfiguration.current
+        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        return when {
+            !isLandscape -> portraitHeightFraction
+            configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP ->
+                landscapeTabletHeightFraction
+            else -> landscapePhoneHeightFraction
+        }
+    }
+}
+
+private const val TABLET_MIN_WIDTH_DP = 600
 
 val LocalBackdropRatios = compositionLocalOf { BackdropRatios() }
 
 /**
- * Height available for the title/facts/buttons block inside the current header, after its insets.
- * Titles size themselves against it so the whole block always stays inside the percentage.
+ * The strip under the actions in a header. The home hero puts the page dots there, detail pages put
+ * the runtime, so everything above it lines up between the two screens.
  */
-val LocalBackdropContentHeight = compositionLocalOf<Dp> { Dp.Infinity }
+val HeaderRailHeight = 32.dp
+
+/** Whether the extra media details block is shown on item pages. */
+val LocalShowMediaDetails = compositionLocalOf { false }
+
+/** Whether image search includes every language instead of the metadata language only. */
+val LocalImageSearchAllLanguages = compositionLocalOf { false }

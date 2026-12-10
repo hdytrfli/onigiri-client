@@ -157,7 +157,6 @@ private fun ArtistDetailLayout(
                                 ItemTitle(
                                     title = artist.name,
                                     logoUri = artist.images.logo,
-                                    alignment = Alignment.BottomCenter,
                                     textAlign = TextAlign.Center,
                                 )
                                 val facts =

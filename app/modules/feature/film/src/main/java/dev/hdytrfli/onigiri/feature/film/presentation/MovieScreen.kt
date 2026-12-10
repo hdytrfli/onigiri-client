@@ -19,8 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +65,7 @@ import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
@@ -177,7 +176,7 @@ private fun MovieScreenLayout(
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val scrollState = rememberScrollState()
-    var showDetails by rememberSaveable { mutableStateOf(false) }
+    val showDetails = LocalShowMediaDetails.current
 
     val spacingScale = LocalContentSpacingScale.current
 
@@ -219,8 +218,6 @@ private fun MovieScreenLayout(
                                 onIdentifyApplied = onIdentifyApplied,
                                 onEditImages = { onEditImages(movie.id) },
                                 onDeleted = { onAction(MovieAction.OnBackClick) },
-                                mediaDetailsVisible = showDetails,
-                                onToggleMediaDetails = { showDetails = !showDetails },
                             )
                         }
                     }
@@ -243,7 +240,6 @@ private fun MovieScreenLayout(
                             ItemTitle(
                                 title = movie.name,
                                 logoUri = movie.images.logo,
-                                alignment = Alignment.BottomCenter,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))

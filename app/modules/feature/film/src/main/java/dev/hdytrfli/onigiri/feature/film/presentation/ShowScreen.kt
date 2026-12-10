@@ -171,7 +171,6 @@ private fun ShowScreenLayout(
                             ItemTitle(
                                 title = show.name,
                                 logoUri = show.images.logo,
-                                alignment = Alignment.BottomCenter,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))

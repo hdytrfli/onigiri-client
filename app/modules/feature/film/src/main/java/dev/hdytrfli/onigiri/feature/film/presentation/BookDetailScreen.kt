@@ -198,7 +198,6 @@ fun BookDetailScreen(
                                 title = item.name,
                                 logoUri = item.images.logo,
                                 maxLines = 2,
-                                alignment = Alignment.BottomCenter,
                                 textAlign = TextAlign.Center,
                             )
                             (item.productionYear ?: item.premiereDate?.year)?.let { year ->

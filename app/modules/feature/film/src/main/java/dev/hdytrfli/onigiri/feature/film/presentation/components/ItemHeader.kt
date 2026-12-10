@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +36,7 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
-import dev.hdytrfli.onigiri.ui.utils.LocalBackdropContentHeight
+import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
@@ -215,15 +214,8 @@ private fun ItemHeaderBase(
     val safePadding = rememberSafePadding()
     val backdropRatios = LocalBackdropRatios.current
     val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     // The header (artwork + title + facts + badges + actions) is a share of the screen height.
-    val headerHeight =
-        configuration.screenHeightDp.dp *
-            (if (isLandscape) {
-                backdropRatios.landscapeHeightFraction
-            } else {
-                backdropRatios.portraitHeightFraction
-            })
+    val headerHeight = configuration.screenHeightDp.dp * backdropRatios.heightFraction()
     val contentTopInset = safePadding.top + MaterialTheme.spacings.gutter
 
     val logoUri =
@@ -244,15 +236,15 @@ private fun ItemHeaderBase(
                     )
             )
         }
-        // Inset the content from the top so taller headers never run under the top bar, and tell
-        // the title how much room is left so the block stays inside the header.
-        Box(modifier = Modifier.fillMaxSize().padding(top = contentTopInset)) {
-            CompositionLocalProvider(
-                LocalBackdropContentHeight provides (headerHeight - contentTopInset)
-            ) {
-                content()
-            }
+        // Inset the content from the top so taller headers never run under the top bar, and leave
+        // the same bottom rail the home hero uses for its page dots.
+        Box(
+            modifier =
+                Modifier.fillMaxSize().padding(top = contentTopInset, bottom = HeaderRailHeight)
+        ) {
+            content()
         }
+        HeaderRail(item = item, modifier = Modifier.align(Alignment.BottomCenter))
         if (showLogo) {
             AsyncImage(
                 model = logoUri,
