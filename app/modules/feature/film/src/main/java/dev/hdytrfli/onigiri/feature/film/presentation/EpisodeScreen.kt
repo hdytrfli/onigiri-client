@@ -227,6 +227,8 @@ private fun EpisodeScreenLayout(
                                 onSubtitleSearch = { onSubtitleSearch(episode.id) },
                                 onEditImages = { onEditImages(episode.id) },
                                 onDeleted = { onAction(EpisodeAction.OnBackClick) },
+                                mediaDetailsVisible = showDetails,
+                                onToggleMediaDetails = { showDetails = !showDetails },
                             )
                         }
                     }
@@ -294,8 +296,6 @@ private fun EpisodeScreenLayout(
                                         false -> onAction(EpisodeAction.MarkAsFavorite)
                                     }
                                 },
-                                onToggleDetails = { showDetails = !showDetails },
-                                detailsVisible = showDetails,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }

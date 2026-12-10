@@ -157,7 +157,7 @@ private fun ArtistDetailLayout(
                                 ItemTitle(
                                     title = artist.name,
                                     logoUri = artist.images.logo,
-                                    alignment = Alignment.Center,
+                                    alignment = Alignment.BottomCenter,
                                     textAlign = TextAlign.Center,
                                 )
                                 artist.albumCount?.let {

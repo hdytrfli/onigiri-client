@@ -2,12 +2,16 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -37,7 +41,7 @@ fun ItemTitle(
     maxLines: Int = 3,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
     logoHeight: Dp = Dp.Unspecified,
-    alignment: Alignment = Alignment.CenterStart,
+    alignment: Alignment = Alignment.BottomStart,
     textAlign: TextAlign? = null,
 ) {
     if (logoUri != null) {
@@ -47,7 +51,8 @@ fun ItemTitle(
         val widthFraction =
             if (isLandscape) titleConfig.landscapeWidth else titleConfig.portraitWidth
         val maxWidth = (configuration.screenWidthDp * widthFraction).dp
-        // Logos are capped at a fixed 16:9 box.
+        // Clamp the width only: the height follows the logo's own ratio, so the title sits on the
+        // same baseline whatever its shape.
         val ratioHeight = maxWidth / (16f / 9f)
         val maxHeight =
             if (logoHeight == Dp.Unspecified) ratioHeight else minOf(logoHeight, ratioHeight)
@@ -60,15 +65,20 @@ fun ItemTitle(
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .build()
             }
-        AsyncImage(
-            model = model,
-            contentDescription = title,
-            contentScale = ContentScale.Fit,
-            alignment = alignment,
-            // The configured fraction is the actual width, not just a cap: a logo smaller than the
-            // cap still grows/shrinks with the setting.
+        // A fixed-size slot with the artwork pinned to its bottom keeps the title's baseline
+        // steady.
+        Box(
             modifier = modifier.width(maxWidth).height(maxHeight),
-        )
+            contentAlignment = alignment,
+        ) {
+            AsyncImage(
+                model = model,
+                contentDescription = title,
+                contentScale = ContentScale.Fit,
+                alignment = alignment,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     } else {
         Text(
             text = title,

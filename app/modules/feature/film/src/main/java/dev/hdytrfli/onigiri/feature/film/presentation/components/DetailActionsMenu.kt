@@ -32,6 +32,7 @@ enum class DetailAction {
     SUBTITLE_SEARCH,
     IDENTIFY,
     REFRESH_METADATA,
+    MEDIA_DETAILS,
     EDIT_IMAGES,
 }
 
@@ -52,6 +53,9 @@ fun DetailActionsMenu(
     onDeleted: () -> Unit = {},
     /** When set, a local "Display info" entry is added to the same menu. */
     onDisplayInfoClick: (() -> Unit)? = null,
+    /** When set, a "Media details" entry opens a dialog to show/hide the extra info. */
+    mediaDetailsVisible: Boolean = false,
+    onToggleMediaDetails: (() -> Unit)? = null,
     identifyViewModel: IdentifyViewModel = hiltViewModel(),
     subtitleViewModel: SubtitleSearchViewModel = hiltViewModel(),
 ) {
@@ -61,6 +65,7 @@ fun DetailActionsMenu(
 
     var menuOpen by remember { mutableStateOf(false) }
     var refreshOpen by remember { mutableStateOf(false) }
+    var mediaDetailsOpen by remember { mutableStateOf(false) }
     var wasApplying by remember { mutableStateOf(false) }
 
     LaunchedEffect(itemId, actions) {
@@ -93,9 +98,11 @@ fun DetailActionsMenu(
 
     // Display info is local, so it stays available offline; every other action needs the server.
     val showDisplayInfo = onDisplayInfoClick != null
-    if (!showDisplayInfo && !online) return
+    val showMediaDetails = onToggleMediaDetails != null
+    if (!showDisplayInfo && !showMediaDetails && !online) return
     if (
         !showDisplayInfo &&
+            !showMediaDetails &&
             !showSubtitleSearch &&
             !showIdentify &&
             !showRefreshMetadata &&
@@ -130,6 +137,16 @@ fun DetailActionsMenu(
                     onClick = {
                         menuOpen = false
                         onDisplayInfoClick?.invoke()
+                    },
+                )
+            }
+            if (showMediaDetails) {
+                MenuActionItem(
+                    icon = CoreR.drawable.ic_info,
+                    label = stringResource(CoreR.string.media_details),
+                    onClick = {
+                        menuOpen = false
+                        mediaDetailsOpen = true
                     },
                 )
             }
@@ -188,5 +205,15 @@ fun DetailActionsMenu(
 
     if (refreshOpen) {
         RefreshMetadataDialog(itemId = itemId, onDismiss = { refreshOpen = false })
+    }
+
+    if (mediaDetailsOpen) {
+        ToggleDialog(
+            title = stringResource(CoreR.string.media_details),
+            label = stringResource(CoreR.string.show_media_details),
+            checked = mediaDetailsVisible,
+            onCheckedChange = { onToggleMediaDetails?.invoke() },
+            onDismiss = { mediaDetailsOpen = false },
+        )
     }
 }

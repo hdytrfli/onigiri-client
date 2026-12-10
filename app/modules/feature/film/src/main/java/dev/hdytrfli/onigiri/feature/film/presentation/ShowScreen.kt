@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -172,19 +171,9 @@ private fun ShowScreenLayout(
                             ItemTitle(
                                 title = show.name,
                                 logoUri = show.images.logo,
-                                alignment = Alignment.Center,
+                                alignment = Alignment.BottomCenter,
                                 textAlign = TextAlign.Center,
                             )
-                            show.originalTitle?.let { originalTitle ->
-                                if (originalTitle != show.name) {
-                                    Text(
-                                        text = originalTitle,
-                                        overflow = TextOverflow.Ellipsis,
-                                        maxLines = 1,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                            }
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
                             HeroFacts(item = show, alignStart = false)
                             Spacer(Modifier.height(MaterialTheme.spacings.default))

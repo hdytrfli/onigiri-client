@@ -182,7 +182,7 @@ private fun AlbumDetailLayout(
                             ItemTitle(
                                 title = album.name,
                                 logoUri = album.images.logo,
-                                alignment = Alignment.Center,
+                                alignment = Alignment.BottomCenter,
                                 textAlign = TextAlign.Center,
                                 modifier =
                                     Modifier.align(Alignment.BottomCenter)

@@ -2,9 +2,14 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -67,8 +72,10 @@ import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.models.Resolution
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
+import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.Yellow
@@ -76,13 +83,13 @@ import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.MediaStreamType
 
 /**
  * The home page's hero: a full-bleed backdrop carousel with the item's logo, its facts, Play and
@@ -120,6 +127,7 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
     val itemCount = items.size
     // Remembered so opening an item and coming back returns to the same slide.
     var index by rememberSaveable { mutableIntStateOf(0) }
+    var actionsExpanded by rememberSaveable { mutableStateOf(false) }
     var progress by remember(items) { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
@@ -246,12 +254,28 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
                 )
                 Text(stringResource(CoreR.string.play))
             }
-            AppButton(
-                onClick = { onAction(HomeAction.OnItemClick(actionItem)) },
-                variant = AppButtonVariant.Secondary,
+            AnimatedVisibility(
+                visible = actionsExpanded,
+                enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
+                exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End),
             ) {
-                Text(stringResource(CoreR.string.view_details))
+                AppButton(
+                    onClick = { onAction(HomeAction.OnItemClick(actionItem)) },
+                    variant = AppButtonVariant.Secondary,
+                ) {
+                    Text(stringResource(CoreR.string.view_details))
+                }
             }
+            AppIconButton(
+                onClick = { actionsExpanded = !actionsExpanded },
+                variant = AppButtonVariant.Secondary,
+                content = {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_ellipsis),
+                        contentDescription = stringResource(CoreR.string.more),
+                    )
+                },
+            )
         }
 
         if (itemCount > 1) {
@@ -427,7 +451,7 @@ private fun HeroSlide(
                                     }))
                                 .coerceAtMost(if (wide) 420.dp else 300.dp),
                         maxHeight = if (wide) 170.dp else 140.dp,
-                        alignment = if (wide) Alignment.CenterStart else Alignment.Center,
+                        alignment = if (wide) Alignment.BottomStart else Alignment.BottomCenter,
                     )
                 } else {
                     Text(
@@ -471,9 +495,6 @@ private fun HeroLogo(
     alignment: Alignment,
 ) {
     val context = LocalContext.current
-    // Kept across logo changes (not keyed on the logo) so the box never snaps back to 16:9
-    // between two logos. It animates once the new image reports its real ratio.
-    var aspect by remember { mutableFloatStateOf(16f / 9f) }
     val model =
         remember(context, logo) {
             ImageRequest.Builder(context)
@@ -482,29 +503,23 @@ private fun HeroLogo(
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
         }
-    val ratio = aspect
-    val heightFromWidth = maxWidth / ratio
-    val boxWidth = if (heightFromWidth <= maxHeight) maxWidth else maxHeight * ratio
-    val boxHeight = if (heightFromWidth <= maxHeight) heightFromWidth else maxHeight
-
-    AsyncImage(
-        model = model,
-        contentDescription = name,
-        contentScale = ContentScale.Fit,
-        alignment = alignment,
-        // A transparent placeholder avoids showing the previous logo over the new item's art.
-        placeholder = ColorPainter(Color.Transparent),
-        onSuccess = { state ->
-            val image = state.result.image
-            if (image.height > 0) {
-                aspect = image.width.toFloat() / image.height.toFloat()
-            }
-        },
-        modifier = Modifier.width(boxWidth).height(boxHeight),
-    )
+    // A fixed-size slot with the artwork pinned to its bottom: the title always sits on the same
+    // baseline, so changing slides never shifts the layout, and tall logos stay height-clamped.
+    Box(
+        modifier = Modifier.width(maxWidth).height(maxHeight),
+        contentAlignment = alignment,
+    ) {
+        AsyncImage(
+            model = model,
+            contentDescription = name,
+            contentScale = ContentScale.Fit,
+            alignment = alignment,
+            placeholder = ColorPainter(Color.Transparent),
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
-/** The item's facts line (kind, genres, runtime, year) and rating row, shared with detail pages. */
 @Composable
 fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
     val textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
@@ -518,6 +533,7 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
         when (item) {
             is FindroidMovie -> item.productionYear ?: item.premiereDate?.year
             is FindroidShow -> item.productionYear
+            is FindroidEpisode -> item.premiereDate?.year
             else -> null
         }
     val kind =
@@ -528,25 +544,29 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             else -> null
         }
     val runtime = formatRuntime(item.runtimeTicks)
-    val language =
-        when (item) {
-            is FindroidMovie -> item.originalLanguage
-            is FindroidShow -> item.originalLanguage
-            else -> null
-        }?.let { code ->
-            Locale.forLanguageTag(code).displayLanguage.takeIf {
-                it.isNotBlank() && !it.equals(code, ignoreCase = true)
-            }
-        }
+    // Jellyfin's original title is the title in the item's original language; only show it when it
+    //   // differs from the localized title, otherwise it is just the same name twice.
+    val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
     val facts =
-        listOfNotNull(
-                kind,
-                genres.take(2).joinToString(" • ").takeIf { it.isNotBlank() },
-                runtime,
-                year?.toString(),
-                language,
-            )
-            .joinToString(" • ")
+        when (item) {
+            is FindroidEpisode ->
+                listOfNotNull(
+                        buildString {
+                            if (item.parentIndexNumber > 0) append("S${item.parentIndexNumber}")
+                            append("E${item.indexNumber}")
+                        },
+                        runtime,
+                        year?.toString(),
+                    )
+                    .joinToString(" • ")
+            else ->
+                listOfNotNull(
+                        originalTitle ?: kind,
+                        genres.take(3).joinToString(" • ").takeIf { it.isNotBlank() },
+                        year?.toString(),
+                    )
+                    .joinToString(" • ")
+        }
 
     Text(
         text = facts,
@@ -568,12 +588,27 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             else -> null
         }
 
-    if (officialRating != null || communityRating != null) {
+    val resolution =
+        item.sources
+            .firstOrNull()
+            ?.mediaStreams
+            ?.firstOrNull { it.type == MediaStreamType.VIDEO }
+            ?.height
+            ?.let { height ->
+                when {
+                    height >= 2000 -> Resolution.UHD
+                    height >= 1000 -> Resolution.HD
+                    else -> Resolution.SD
+                }
+            }
+
+    if (resolution != null || officialRating != null || communityRating != null) {
         Spacer(Modifier.height(MaterialTheme.spacings.small))
         Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            resolution?.let { ResolutionBadge(resolution = it.raw) }
             officialRating?.let { AgeRatingBadge(rating = it) }
             communityRating?.let {
                 Icon(
