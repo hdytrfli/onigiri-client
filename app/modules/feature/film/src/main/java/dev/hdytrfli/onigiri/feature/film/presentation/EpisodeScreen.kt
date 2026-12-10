@@ -35,13 +35,13 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
@@ -243,8 +243,9 @@ private fun EpisodeScreenLayout(
                     content = {
                         Column(
                             modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd)
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(start = paddingStart, end = paddingEnd),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             val seasonName =
                                 episode.seasonName
@@ -316,7 +317,7 @@ private fun EpisodeScreenLayout(
                         VideoMetadataBar(videoMetadata)
                         Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
                     }
-                    ItemButtonsBar(
+                    DetailActionBar(
                         item = episode,
                         onPlayClick = { startFromBeginning ->
                             onAction(EpisodeAction.Play(startFromBeginning = startFromBeginning))

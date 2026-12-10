@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -116,7 +117,8 @@ fun HomeHeroCarousel(
 @Composable
 private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, wide: Boolean) {
     val itemCount = items.size
-    var index by remember(items) { mutableIntStateOf(0) }
+    // Remembered so opening an item and coming back returns to the same slide.
+    var index by rememberSaveable { mutableIntStateOf(0) }
     var progress by remember(items) { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
@@ -149,6 +151,8 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
             }
         }
     }
+
+    LaunchedEffect(itemCount) { if (itemCount > 0) index = index.coerceIn(0, itemCount - 1) }
 
     LaunchedEffect(index, dragging) {
         if (itemCount <= 1 || dragging) return@LaunchedEffect

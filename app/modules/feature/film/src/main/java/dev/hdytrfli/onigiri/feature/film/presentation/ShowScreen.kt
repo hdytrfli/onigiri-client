@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -32,13 +33,13 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
@@ -170,12 +171,15 @@ private fun ShowScreenLayout(
                     content = {
                         Column(
                             modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd)
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(start = paddingStart, end = paddingEnd),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             ItemTitle(
                                 title = show.name,
                                 logoUri = show.images.logo,
+                                alignment = Alignment.Center,
+                                textAlign = TextAlign.Center,
                             )
                             show.originalTitle?.let { originalTitle ->
                                 if (originalTitle != show.name) {
@@ -228,7 +232,7 @@ private fun ShowScreenLayout(
                         }
                     }
                     Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    ItemButtonsBar(
+                    DetailActionBar(
                         item = show,
                         onPlayClick = { startFromBeginning ->
                             onAction(ShowAction.Play(startFromBeginning = startFromBeginning))

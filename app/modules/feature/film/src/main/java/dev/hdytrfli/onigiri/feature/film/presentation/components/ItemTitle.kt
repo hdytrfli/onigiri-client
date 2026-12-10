@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,8 @@ fun ItemTitle(
     maxLines: Int = 3,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
     logoHeight: Dp = Dp.Unspecified,
+    alignment: Alignment = Alignment.CenterStart,
+    textAlign: TextAlign? = null,
 ) {
     if (logoUri != null) {
         val configuration = LocalConfiguration.current
@@ -61,7 +64,7 @@ fun ItemTitle(
             model = model,
             contentDescription = title,
             contentScale = ContentScale.Fit,
-            alignment = Alignment.CenterStart,
+            alignment = alignment,
             // The configured fraction is the actual width, not just a cap: a logo smaller than the
             // cap still grows/shrinks with the setting.
             modifier = modifier.width(maxWidth).height(maxHeight),
@@ -72,6 +75,7 @@ fun ItemTitle(
             overflow = TextOverflow.Ellipsis,
             maxLines = maxLines,
             style = style,
+            textAlign = textAlign,
             modifier = modifier,
         )
     }
