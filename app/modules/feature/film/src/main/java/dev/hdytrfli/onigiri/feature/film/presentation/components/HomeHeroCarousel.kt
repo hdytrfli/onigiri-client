@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -290,10 +290,27 @@ private fun HeroSlide(
         Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
             Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
                 val backdrop = item.images.backdrop
+                val context = LocalContext.current
+                val placeholder =
+                    rememberBlurHashPainter(
+                        hash = item.images.backdropBlurHash,
+                        width = BLUR_HASH_LANDSCAPE_WIDTH,
+                        height = BLUR_HASH_LANDSCAPE_HEIGHT,
+                    )
                 if (backdrop != null) {
+                    val model =
+                        remember(context, backdrop) {
+                            ImageRequest.Builder(context)
+                                .data(backdrop)
+                                // Backdrops are multi-megabyte bitmaps: let the disk cache serve
+                                // them instead of keeping them in the shared memory pool.
+                                .memoryCachePolicy(CachePolicy.DISABLED)
+                                .build()
+                        }
                     AsyncImage(
-                        model = backdrop,
+                        model = model,
                         contentDescription = null,
+                        placeholder = placeholder,
                         modifier =
                             Modifier.fillMaxSize().graphicsLayer {
                                 // Oversized so the parallax shift never exposes an edge or leaves a
@@ -456,12 +473,6 @@ private fun HeroLogo(
     // Kept across logo changes (not keyed on the logo) so the box never snaps back to 16:9
     // between two logos. It animates once the new image reports its real ratio.
     var aspect by remember { mutableFloatStateOf(16f / 9f) }
-    val animatedAspect by
-        animateFloatAsState(
-            targetValue = aspect,
-            animationSpec = tween(durationMillis = 200),
-            label = "hero-logo-aspect",
-        )
     val model =
         remember(context, logo) {
             ImageRequest.Builder(context)
@@ -470,7 +481,7 @@ private fun HeroLogo(
                 .memoryCachePolicy(CachePolicy.DISABLED)
                 .build()
         }
-    val ratio = animatedAspect
+    val ratio = aspect
     val heightFromWidth = maxWidth / ratio
     val boxWidth = if (heightFromWidth <= maxHeight) maxWidth else maxHeight * ratio
     val boxHeight = if (heightFromWidth <= maxHeight) heightFromWidth else maxHeight
@@ -492,8 +503,9 @@ private fun HeroLogo(
     )
 }
 
+/** The item's facts line (kind, genres, runtime, year) and rating row, shared with detail pages. */
 @Composable
-private fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
+fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
     val textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
     val genres =
         when (item) {
@@ -555,6 +567,7 @@ private fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_star),
                     contentDescription = null,
+                    modifier = Modifier.size(14.dp),
                     tint = Yellow,
                 )
                 Text(

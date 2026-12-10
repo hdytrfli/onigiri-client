@@ -109,6 +109,7 @@
     <string name="display_rating">Community rating</string>
     <string name="display_age_rating">Age rating</string>
     <string name="episodes_label">Episodes</string>
+    <string name="overview_label">Overview</string>
     <string name="hero_kind_movie">Movie</string>
     <string name="hero_kind_show">Series</string>
     <string name="hero_kind_episode">Episode</string>

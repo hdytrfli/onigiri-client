@@ -1,18 +1,14 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +38,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HeroFacts
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
@@ -65,7 +61,6 @@ import dev.hdytrfli.onigiri.ui.preview.dummyMovie
 import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
-import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
@@ -256,75 +251,46 @@ private fun MovieScreenLayout(
                                     )
                                 }
                             }
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            HeroFacts(item = movie, alignStart = false)
+                            Spacer(Modifier.height(MaterialTheme.spacings.default))
+                            DetailActionBar(
+                                item = movie,
+                                onPlayClick = { startFromBeginning ->
+                                    onAction(
+                                        MovieAction.Play(startFromBeginning = startFromBeginning)
+                                    )
+                                },
+                                onMarkAsPlayedClick = {
+                                    when (movie.played) {
+                                        true -> onAction(MovieAction.UnmarkAsPlayed)
+                                        false -> onAction(MovieAction.MarkAsPlayed)
+                                    }
+                                },
+                                onMarkAsFavoriteClick = {
+                                    when (movie.favorite) {
+                                        true -> onAction(MovieAction.UnmarkAsFavorite)
+                                        false -> onAction(MovieAction.MarkAsFavorite)
+                                    }
+                                },
+                                onToggleDetails = { showDetails = !showDetails },
+                                detailsVisible = showDetails,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     },
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        movie.premiereDate?.let { premiereDate ->
-                            Text(
-                                text = premiereDate.year.toString(),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        Text(
-                            text =
-                                stringResource(
-                                    CoreR.string.runtime_minutes,
-                                    movie.runtimeTicks.div(600000000),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        movie.officialRating?.let { officialRating ->
-                            Text(text = officialRating, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        movie.communityRating?.let { communityRating ->
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = Yellow,
-                                )
-                                Spacer(Modifier.width(MaterialTheme.spacings.extraSmall))
-                                Text(
-                                    text = "%.1f".format(communityRating),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
                     state.videoMetadata?.let { videoMetadata ->
                         VideoMetadataBar(videoMetadata)
-                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     }
-                    DetailActionBar(
-                        item = movie,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(MovieAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onMarkAsPlayedClick = {
-                            when (movie.played) {
-                                true -> onAction(MovieAction.UnmarkAsPlayed)
-                                false -> onAction(MovieAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (movie.favorite) {
-                                true -> onAction(MovieAction.UnmarkAsFavorite)
-                                false -> onAction(MovieAction.MarkAsFavorite)
-                            }
-                        },
-                        onToggleDetails = { showDetails = !showDetails },
-                        detailsVisible = showDetails,
-                        modifier = Modifier.fillMaxWidth(),
+                    Text(
+                        text = stringResource(CoreR.string.overview_label),
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                     OverviewText(text = movie.overview, maxCollapsedLines = 3)
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     InfoText(

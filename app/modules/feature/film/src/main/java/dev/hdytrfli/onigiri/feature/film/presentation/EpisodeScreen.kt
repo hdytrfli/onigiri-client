@@ -1,9 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -23,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -41,6 +37,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRo
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HeroFacts
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -62,13 +59,11 @@ import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
 import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
-import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
-import dev.hdytrfli.onigiri.utils.format
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -273,72 +268,46 @@ private fun EpisodeScreenLayout(
                                 maxLines = 3,
                                 style = MaterialTheme.typography.headlineMedium,
                             )
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            HeroFacts(item = episode, alignStart = false)
+                            Spacer(Modifier.height(MaterialTheme.spacings.default))
+                            DetailActionBar(
+                                item = episode,
+                                onPlayClick = { startFromBeginning ->
+                                    onAction(
+                                        EpisodeAction.Play(startFromBeginning = startFromBeginning)
+                                    )
+                                },
+                                onMarkAsPlayedClick = {
+                                    when (episode.played) {
+                                        true -> onAction(EpisodeAction.UnmarkAsPlayed)
+                                        false -> onAction(EpisodeAction.MarkAsPlayed)
+                                    }
+                                },
+                                onMarkAsFavoriteClick = {
+                                    when (episode.favorite) {
+                                        true -> onAction(EpisodeAction.UnmarkAsFavorite)
+                                        false -> onAction(EpisodeAction.MarkAsFavorite)
+                                    }
+                                },
+                                onToggleDetails = { showDetails = !showDetails },
+                                detailsVisible = showDetails,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     },
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        episode.premiereDate?.let { premiereDate ->
-                            Text(
-                                text = premiereDate.format(),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        Text(
-                            text =
-                                stringResource(
-                                    CoreR.string.runtime_minutes,
-                                    episode.runtimeTicks.div(600000000),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        episode.communityRating?.let { communityRating ->
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = Yellow,
-                                )
-                                Spacer(Modifier.width(MaterialTheme.spacings.extraSmall))
-                                Text(
-                                    text = "%.1f".format(communityRating),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
                     state.videoMetadata?.let { videoMetadata ->
                         VideoMetadataBar(videoMetadata)
-                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     }
-                    DetailActionBar(
-                        item = episode,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(EpisodeAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onMarkAsPlayedClick = {
-                            when (episode.played) {
-                                true -> onAction(EpisodeAction.UnmarkAsPlayed)
-                                false -> onAction(EpisodeAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (episode.favorite) {
-                                true -> onAction(EpisodeAction.UnmarkAsFavorite)
-                                false -> onAction(EpisodeAction.MarkAsFavorite)
-                            }
-                        },
-                        onToggleDetails = { showDetails = !showDetails },
-                        detailsVisible = showDetails,
-                        modifier = Modifier.fillMaxWidth(),
+                    Text(
+                        text = stringResource(CoreR.string.overview_label),
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                     OverviewText(text = episode.overview, maxCollapsedLines = 3)
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     if (state.director != null || state.writers.isNotEmpty()) {
