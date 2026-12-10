@@ -209,8 +209,6 @@
     <string name="pref_player_stats_summary">Show a stats button in the player</string>
     <string name="grid_spacing_summary">Amount of space between items in the grids</string>
     <string name="home_suggestions_summary">Show suggested items on the home screen</string>
-    <string name="home_hero_transition">Showcase transition</string>
-    <string name="home_hero_transition_summary">How the featured artwork changes on the home screen</string>
     <string name="home_continue_watching_summary">Show a row of items you are partway through</string>
     <string name="home_next_up_summary">Show a row of the next episodes to watch</string>
     <string name="home_latest_summary">Show a row of recently added items</string>

@@ -54,7 +54,6 @@ class AppPreferences(
     // Interface
     val hideStatusBar = Preference("pref_hide_status_bar", false)
     val homeSuggestions = Preference<Boolean>("home_suggestions", true)
-    val homeHeroTransition = Preference<String>("home_hero_transition", "fade")
     val homeContinueWatching = Preference<Boolean>("home_continue_watching", true)
     val homeNextUp = Preference<Boolean>("home_next_up", true)
     val homeLatest = Preference<Boolean>("home_latest", true)

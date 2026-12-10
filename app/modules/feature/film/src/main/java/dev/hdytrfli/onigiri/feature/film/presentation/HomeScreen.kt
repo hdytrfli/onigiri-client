@@ -340,7 +340,6 @@ private fun HomeScreenLayout(
                             items = heroItems,
                             onAction = onAction,
                             modifier = Modifier.animateItem(),
-                            transition = state.heroTransition,
                         )
                     }
                 } else {

@@ -882,12 +882,4 @@
         <item>exact</item>
         <item>keyframes</item>
     </string-array>
-    <string-array name="home_hero_transition_options">
-        <item>Fade</item>
-        <item>Slide</item>
-    </string-array>
-    <string-array name="home_hero_transition_values">
-        <item>fade</item>
-        <item>slide</item>
-    </string-array>
 </resources>

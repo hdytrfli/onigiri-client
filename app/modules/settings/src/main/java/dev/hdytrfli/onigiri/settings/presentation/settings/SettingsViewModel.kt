@@ -373,17 +373,6 @@ constructor(
                                                     backendPreference =
                                                         appPreferences.homeSuggestions,
                                                 ),
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.home_hero_transition,
-                                                    descriptionStringRes =
-                                                        R.string.home_hero_transition_summary,
-                                                    backendPreference =
-                                                        appPreferences.homeHeroTransition,
-                                                    options = R.array.home_hero_transition_options,
-                                                    optionValues =
-                                                        R.array.home_hero_transition_values,
-                                                ),
                                                 PreferenceSwitch(
                                                     nameStringResource =
                                                         R.string.home_continue_watching,

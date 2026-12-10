@@ -1,28 +1,31 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import androidx.compose.animation.Crossfade
+import android.content.res.Configuration
+import android.net.Uri
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,19 +43,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeAction
-import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeHeroTransition
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
@@ -64,6 +73,7 @@ import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -81,7 +91,6 @@ fun HomeHeroCarousel(
     items: List<FindroidItem>,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
-    transition: HomeHeroTransition = HomeHeroTransition.FADE,
 ) {
     val heroItems =
         remember(items) {
@@ -91,53 +100,7 @@ fun HomeHeroCarousel(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val wide = maxWidth >= WIDE_BREAKPOINT
-        when (transition) {
-            HomeHeroTransition.SLIDE -> SlideHero(heroItems, onAction, wide)
-            HomeHeroTransition.FADE -> FadeHero(heroItems, onAction, wide)
-        }
-    }
-}
-
-/** Swipeable pager; the user sees the artwork slide in from the side. */
-@Composable
-private fun SlideHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, wide: Boolean) {
-    val itemCount = items.size
-    // An effectively unbounded pager indexed modulo the item count, so swiping and the auto-scroll
-    // keep moving forward and wrap last -> first (and back) with no jump.
-    val pagerState =
-        rememberPagerState(
-            initialPage = (Int.MAX_VALUE / 2).let { it - it % itemCount },
-            pageCount = { Int.MAX_VALUE },
-        )
-    val pagerIsDragged by pagerState.interactionSource.collectIsDraggedAsState()
-
-    if (itemCount > 1 && !pagerIsDragged) {
-        LaunchedEffect(pagerState) {
-            while (true) {
-                delay(HERO_AUTO_SCROLL_MS)
-                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-            }
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        HorizontalPager(state = pagerState, pageSize = PageSize.Fill) { page ->
-            items.getOrNull(page % itemCount)?.let { item ->
-                HeroSlide(item = item, onAction = onAction)
-            }
-        }
-        if (itemCount > 1) {
-            HeroDots(
-                count = itemCount,
-                current = pagerState.currentPage % itemCount,
-                modifier =
-                    Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
-                        .padding(
-                            start = if (wide) HERO_WIDE_SIDE_PADDING else 0.dp,
-                            bottom = MaterialTheme.spacings.default,
-                        ),
-            )
-        }
+        FadeHero(heroItems, onAction, wide)
     }
 }
 
@@ -155,19 +118,29 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
         index = (index + 1) % itemCount
     }
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Crossfade(
-            targetState = index,
-            animationSpec = tween(durationMillis = HERO_FADE_MS),
-            label = "hero-crossfade",
-        ) { current ->
-            items.getOrNull(current)?.let { item -> HeroSlide(item = item, onAction = onAction) }
-        }
+    // While the finger is down the hero follows it a little; on release it settles back as the
+    // crossfade switches slides.
+    val density = LocalDensity.current
+    val maxFollowPx = with(density) { HERO_DRAG_MAX.toPx() }
+    val dragFollow by
+        animateFloatAsState(
+            targetValue =
+                if (dragging) {
+                    (dragDistance * HERO_DRAG_FOLLOW).coerceIn(-maxFollowPx, maxFollowPx)
+                } else {
+                    0f
+                },
+            animationSpec = tween(durationMillis = if (dragging) 0 else HERO_DRAG_SETTLE_MS),
+            label = "hero-drag-follow",
+        )
 
-        // Horizontal drags page the showcase; vertical drags stay with the list underneath.
-        Box(
-            modifier =
-                Modifier.matchParentSize().pointerInput(items) {
+    Box(
+        // The drag lives on the container, not on an overlay: an overlay would sit on top of the
+        // page's buttons and swallow their taps.
+        modifier =
+            Modifier.fillMaxWidth()
+                .graphicsLayer { translationX = dragFollow }
+                .pointerInput(items) {
                     detectHorizontalDragGestures(
                         onDragStart = {
                             dragging = true
@@ -191,7 +164,25 @@ private fun FadeHero(items: List<FindroidItem>, onAction: (HomeAction) -> Unit, 
                         onDragCancel = { dragging = false },
                     )
                 }
-        )
+    ) {
+        AnimatedContent(
+            targetState = index,
+            transitionSpec = {
+                val forward = targetState > initialState
+                val shift = { width: Int ->
+                    if (forward) width / HERO_SHIFT_DIVISOR else -width / HERO_SHIFT_DIVISOR
+                }
+                (fadeIn(tween(durationMillis = HERO_FADE_MS)) +
+                    slideInHorizontally(tween(durationMillis = HERO_FADE_MS)) {
+                        shift(it)
+                    }) togetherWith
+                    (fadeOut(tween(durationMillis = HERO_FADE_MS)) +
+                        slideOutHorizontally(tween(durationMillis = HERO_FADE_MS)) { -shift(it) })
+            },
+            label = "hero-fade",
+        ) { current ->
+            items.getOrNull(current)?.let { item -> HeroSlide(item = item, onAction = onAction) }
+        }
 
         if (itemCount > 1) {
             HeroDots(
@@ -213,14 +204,14 @@ private fun HeroSlide(item: FindroidItem, onAction: (HomeAction) -> Unit) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val playbackLauncher = LocalPlaybackLauncher.current
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val titleConfig = LocalTitleImageConfig.current
+
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val wide = maxWidth >= WIDE_BREAKPOINT
-        val heroHeight =
-            if (wide) {
-                (maxWidth * 0.52f).coerceIn(360.dp, 640.dp)
-            } else {
-                (maxWidth * 1.32f).coerceIn(400.dp, 700.dp)
-            }
+        // Jellyfin's hero artwork is square in portrait and 2:1 in landscape, on every device.
+        val heroHeight = if (isLandscape) maxWidth / 2f else maxWidth
 
         Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
             val backdrop = item.images.backdrop
@@ -316,16 +307,21 @@ private fun HeroSlide(item: FindroidItem, onAction: (HomeAction) -> Unit) {
             ) {
                 val logo = item.images.logo
                 if (logo != null) {
-                    // A 16:9 box, not a height cap: logos that use more vertical space still get
-                    // the full height instead of being squeezed into a short strip.
-                    AsyncImage(
-                        model = logo,
-                        contentDescription = item.name,
-                        contentScale = ContentScale.Fit,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .widthIn(max = if (wide) 320.dp else 240.dp)
-                                .aspectRatio(16f / 9f),
+                    // The same width fraction as detail-page titles, but the box follows the logo's
+                    // own aspect ratio so a wide, short logo leaves no empty band above the facts.
+                    HeroLogo(
+                        logo = logo,
+                        name = item.name,
+                        maxWidth =
+                            (configuration.screenWidthDp.dp *
+                                    (if (isLandscape) {
+                                        titleConfig.landscapeWidth
+                                    } else {
+                                        titleConfig.portraitWidth
+                                    }))
+                                .coerceAtMost(if (wide) 420.dp else 300.dp),
+                        maxHeight = if (wide) 170.dp else 140.dp,
+                        alignment = if (wide) Alignment.CenterStart else Alignment.Center,
                     )
                 } else {
                     Text(
@@ -384,6 +380,45 @@ private fun FindroidItem.playbackKind(): BaseItemKind =
         is FindroidEpisode -> BaseItemKind.EPISODE
         else -> BaseItemKind.VIDEO
     }
+
+@Composable
+private fun HeroLogo(
+    logo: Uri,
+    name: String,
+    maxWidth: Dp,
+    maxHeight: Dp,
+    alignment: Alignment,
+) {
+    val context = LocalContext.current
+    // Unknown until the image loads; the placeholder box keeps the layout stable meanwhile.
+    var aspect by remember(logo) { mutableStateOf<Float?>(null) }
+    val model =
+        remember(context, logo) {
+            ImageRequest.Builder(context)
+                .data(logo)
+                // Logos are one-off images: served from disk, not the bitmap pool.
+                .memoryCachePolicy(CachePolicy.DISABLED)
+                .build()
+        }
+    val ratio = aspect ?: (16f / 9f)
+    val heightFromWidth = maxWidth / ratio
+    val boxWidth = if (heightFromWidth <= maxHeight) maxWidth else maxHeight * ratio
+    val boxHeight = if (heightFromWidth <= maxHeight) heightFromWidth else maxHeight
+
+    AsyncImage(
+        model = model,
+        contentDescription = name,
+        contentScale = ContentScale.Fit,
+        alignment = alignment,
+        onSuccess = { state ->
+            val image = state.result.image
+            if (image.height > 0) {
+                aspect = image.width.toFloat() / image.height.toFloat()
+            }
+        },
+        modifier = Modifier.width(boxWidth).height(boxHeight),
+    )
+}
 
 @Composable
 private fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
@@ -503,6 +538,10 @@ private fun formatRuntime(runtimeTicks: Long): String? {
 private const val HERO_MAX_ITEMS = 8
 private const val HERO_AUTO_SCROLL_MS = 7_000L
 private const val HERO_FADE_MS = 800
+private const val HERO_DRAG_FOLLOW = 0.18f
+private const val HERO_DRAG_SETTLE_MS = 220
+private const val HERO_SHIFT_DIVISOR = 12
+private val HERO_DRAG_MAX = 40.dp
 private const val HERO_DRAG_THRESHOLD = 0.15f
 private val WIDE_BREAKPOINT = 600.dp
 private val HERO_WIDE_SIDE_PADDING = 48.dp
