@@ -303,10 +303,8 @@ class PlayerActivity : BasePlayerActivity() {
         val logoMaxWidth = (resources.displayMetrics.widthPixels * playerWidthFraction).toInt()
         videoLogoImageView.maxWidth = logoMaxWidth
         videoLogoImageView.maxHeight = (logoMaxWidth * 9f / 16f).toInt()
-        // Items without a logo fall back to the plain name; it follows the same width setting so
-        // the
-        // preference always has an effect.
-        videoNameTextView.maxWidth = logoMaxWidth
+        // The title line is full width; only the logo image is constrained by the setting.
+        videoNameTextView.maxWidth = resources.displayMetrics.widthPixels - 32
         val videoDescriptionTextView =
             binding.playerView.findViewById<TextView>(R.id.video_description)
         val videoEpisodeNameTextView =

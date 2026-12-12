@@ -391,15 +391,19 @@ private fun MainNavigation(
                 NavDisplay(
                     entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
                     onBack = { navigator.goBack() },
+                    // Root tabs keep their gentle transition; detail pages appear instantly,
+                    // especially when their content is already cached.
                     transitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
+                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                        else NO_PREVIEW_TRANSITION_SPEC
                     },
                     popTransitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
+                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                        else NO_PREVIEW_TRANSITION_SPEC
                     },
                     predictivePopTransitionSpec = { _ ->
-                        if (predictiveBack) {
-                            PAGE_TRANSITION_SPEC
+                        if (predictiveBack && isTabSwitch(tabRoutes)) {
+                            TAB_TRANSITION_SPEC
                         } else {
                             NO_PREVIEW_TRANSITION_SPEC
                         }

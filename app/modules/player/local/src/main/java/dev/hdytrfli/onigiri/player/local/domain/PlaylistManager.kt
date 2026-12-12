@@ -411,7 +411,13 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             externalSubtitles = externalSubtitles,
             chapters = chapters.toPlayerChapters(),
             trickplayInfo = trickplayInfo,
-            logoUri = (if (this is FindroidEpisode) images.showLogo else images.logo)?.toString(),
+            logoUri =
+                (if (this is FindroidEpisode) {
+                        images.showLogo ?: images.logo ?: images.showPrimary
+                    } else {
+                        images.logo ?: images.primary
+                    })
+                    ?.toString(),
             overview = overview,
         )
     }

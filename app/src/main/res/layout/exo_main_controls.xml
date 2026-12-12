@@ -272,7 +272,7 @@
                 android:fontFamily="serif"
                 android:maxLines="2"
                 android:textColor="@android:color/white"
-                android:textSize="26sp"
+                android:textSize="20sp"
                 tools:text="The Dawn of Despair" />
 
         </LinearLayout>
