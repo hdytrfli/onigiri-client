@@ -27,11 +27,16 @@ constructor(
 
     lateinit var seasonId: UUID
 
-    fun loadSeason(seasonId: UUID) {
-        this.seasonId = seasonId
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(seasonId: UUID) {
         ItemPreviewCache.getAs<FindroidSeason>(seasonId)?.let { cached ->
             _state.value = _state.value.copy(season = cached, episodes = cached.episodes)
         }
+    }
+
+    fun loadSeason(seasonId: UUID) {
+        seed(seasonId)
+        this.seasonId = seasonId
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))
             try {

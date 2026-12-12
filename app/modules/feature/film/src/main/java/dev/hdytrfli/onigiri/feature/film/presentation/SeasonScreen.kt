@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -35,6 +36,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonAction
@@ -66,6 +68,7 @@ fun SeasonScreen(
     viewModel: SeasonViewModel = hiltViewModel(),
 ) {
     val playbackLauncher = LocalPlaybackLauncher.current
+    remember(seasonId) { viewModel.seed(seasonId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
@@ -249,7 +252,7 @@ private fun SeasonScreenLayout(
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
-                    DetailSkeleton()
+                    DetailSkeleton(SkeletonKind.SEASON)
                 }
             }
     }

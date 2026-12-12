@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -192,18 +193,23 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
             Modifier.fillMaxWidth()
                 .aspectRatio(LocalBackdropRatios.current.playerSheet)
                 .clipToBounds()
-                .backdropScrim(
-                    backgroundColor,
-                    androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-                        android.content.res.Configuration.ORIENTATION_LANDSCAPE,
-                )
     ) {
-        AsyncImage(
-            model = backdrop,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .backdropScrim(
+                        backgroundColor,
+                        androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                            android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                    )
+        ) {
+            AsyncImage(
+                model = backdrop,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
         Column(
             modifier =
                 Modifier.align(Alignment.BottomStart)
@@ -219,6 +225,7 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
                 ItemTitle(
                     title = detail.title.orEmpty(),
                     logoUri = logo,
+                    modifier = Modifier.width(180.dp),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                 )
             } else {

@@ -44,10 +44,15 @@ constructor(
 
     private var loadedId: UUID? = null
 
-    fun load(bookId: UUID, force: Boolean = false) {
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(bookId: UUID) {
         ItemPreviewCache.getAs<FindroidBook>(bookId)?.let { cached ->
             _state.value = _state.value.copy(item = cached)
         }
+    }
+
+    fun load(bookId: UUID, force: Boolean = false) {
+        seed(bookId)
         if (!force && loadedId == bookId) return
         loadedId = bookId
         viewModelScope.launch {

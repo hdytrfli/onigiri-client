@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -39,6 +40,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
@@ -73,6 +75,7 @@ fun ShowScreen(
     val playbackLauncher = LocalPlaybackLauncher.current
     val uriHandler = LocalUriHandler.current
 
+    remember(showId) { viewModel.seed(showId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
@@ -282,7 +285,7 @@ private fun ShowScreenLayout(
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
-                    DetailSkeleton()
+                    DetailSkeleton(SkeletonKind.SHOW)
                 }
             }
     }

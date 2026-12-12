@@ -35,11 +35,16 @@ constructor(
 
     lateinit var movieId: UUID
 
-    fun loadMovie(movieId: UUID) {
-        this.movieId = movieId
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(movieId: UUID) {
         ItemPreviewCache.getAs<FindroidMovie>(movieId)?.let { cached ->
             _state.value = _state.value.copy(movie = cached)
         }
+    }
+
+    fun loadMovie(movieId: UUID) {
+        seed(movieId)
+        this.movieId = movieId
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))
             try {

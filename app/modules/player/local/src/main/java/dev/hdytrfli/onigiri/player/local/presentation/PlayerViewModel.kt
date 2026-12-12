@@ -403,11 +403,13 @@ constructor(
                     .let { item ->
                         val itemTitle =
                             if (item.parentIndexNumber != null && item.indexNumber != null) {
-                                if (item.indexNumberEnd == null) {
-                                    "S${item.parentIndexNumber}:E${item.indexNumber} - ${item.name}"
-                                } else {
-                                    "S${item.parentIndexNumber}:E${item.indexNumber}-${item.indexNumberEnd} - ${item.name}"
-                                }
+                                val number =
+                                    if (item.indexNumberEnd == null) {
+                                        "Season ${item.parentIndexNumber} Episode ${item.indexNumber}"
+                                    } else {
+                                        "Season ${item.parentIndexNumber} Episode ${item.indexNumber}-${item.indexNumberEnd}"
+                                    }
+                                "$number - ${item.name}"
                             } else {
                                 item.name
                             }

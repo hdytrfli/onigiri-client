@@ -38,6 +38,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
@@ -70,6 +71,7 @@ fun BookDetailScreen(
     viewModel: BookDetailViewModel = hiltViewModel(),
     downloaderViewModel: DownloaderViewModel = hiltViewModel(),
 ) {
+    remember(bookId) { viewModel.seed(bookId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
     val deleteController = rememberMediaDeleteController()
@@ -167,7 +169,7 @@ fun BookDetailScreen(
                     error = state.error,
                     modifier = Modifier.fillMaxSize(),
                 )
-            state.isLoading || state.item == null -> DetailSkeleton()
+            state.isLoading || state.item == null -> DetailSkeleton(SkeletonKind.BOOK)
             else -> {
                 val item = state.item!!
                 val progress = state.readingProgress

@@ -430,8 +430,8 @@ class PlayerActivity : BasePlayerActivity() {
                             videoNameTextView.text = currentItemTitle
 
                             // Episode name (episodes only), shown above the overview
-                            videoEpisodeNameTextView.isVisible = !currentEpisodeName.isNullOrBlank()
-                            videoEpisodeNameTextView.text = currentEpisodeName
+                            // The title line already carries the season/episode context.
+                            videoEpisodeNameTextView.isVisible = false
 
                             // Description
                             if (currentItemOverview != lastOverview) {
