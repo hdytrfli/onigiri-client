@@ -51,6 +51,9 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
     /** Poster used for queue rows that carry no image of their own (parts). */
     private var queueThumbnailFallback: String? = null
 
+    /** Series logos are separate items; fetch them once per series and keep them for the queue. */
+    private val showLogoCache = java.util.concurrent.ConcurrentHashMap<UUID, String?>()
+
     var currentItemIndex: Int = 0
 
     /** True when the current queue has more than one playable item. */
@@ -412,12 +415,19 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             chapters = chapters.toPlayerChapters(),
             trickplayInfo = trickplayInfo,
             logoUri =
-                (if (this is FindroidEpisode) {
-                        images.showLogo ?: images.logo ?: images.showPrimary
-                    } else {
-                        images.logo ?: images.primary
-                    })
-                    ?.toString(),
+                if (this is FindroidEpisode) {
+                    val seriesLogo =
+                        showLogoCache.getOrPut(seriesId) {
+                            runCatching { repository.getShow(seriesId) }
+                                .getOrNull()
+                                ?.images
+                                ?.logo
+                                ?.toString()
+                        }
+                    seriesLogo ?: (images.showLogo ?: images.logo ?: images.showPrimary)?.toString()
+                } else {
+                    (images.logo ?: images.primary)?.toString()
+                },
             overview = overview,
         )
     }

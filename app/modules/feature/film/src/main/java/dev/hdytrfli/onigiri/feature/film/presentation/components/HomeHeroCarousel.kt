@@ -661,6 +661,7 @@ fun HeroBadgeRow(item: FindroidItem, modifier: Modifier = Modifier) {
 
     if (genres.isNotEmpty() || officialRating != null || communityRating != null) {
         Row(
+            modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
