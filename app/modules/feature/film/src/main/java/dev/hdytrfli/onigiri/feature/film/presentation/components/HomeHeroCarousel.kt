@@ -265,9 +265,19 @@ private fun FadeHero(
             )
         }
 
+        val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        HeroBadgeRow(
+            item = items[index],
+            modifier =
+                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
+                    .padding(
+                        start = if (wide) HERO_WIDE_SIDE_PADDING else 0.dp,
+                        bottom = HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
+                    ),
+        )
+
         // One action row for the whole carousel, so it stays put while the slides move; only the
         // watched/favourite indicators change with the commit.
-        val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         Box(
             modifier =
                 Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
@@ -399,7 +409,12 @@ private fun HeroSlide(
                         start = if (wide) HERO_WIDE_SIDE_PADDING else MaterialTheme.spacings.large,
                         end = MaterialTheme.spacings.large,
                         // Space for the persistent action row and a small bottom gap.
-                        bottom = HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
+                        bottom =
+                            HeaderRailHeight +
+                                actionsHeight +
+                                MaterialTheme.spacings.default +
+                                28.dp +
+                                MaterialTheme.spacings.small,
                     ),
             horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
         ) {
@@ -620,7 +635,17 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
         textAlign = textAlign,
     )
+}
 
+/** Genre/rating badges, drawn as a persistent overlay so they never fade with the slides. */
+@Composable
+fun HeroBadgeRow(item: FindroidItem, modifier: Modifier = Modifier) {
+    val genres =
+        when (item) {
+            is FindroidMovie -> item.genres
+            is FindroidShow -> item.genres
+            else -> emptyList()
+        }
     val officialRating =
         when (item) {
             is FindroidMovie -> item.officialRating
@@ -635,7 +660,6 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
         }
 
     if (genres.isNotEmpty() || officialRating != null || communityRating != null) {
-        Spacer(Modifier.height(MaterialTheme.spacings.small))
         Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,

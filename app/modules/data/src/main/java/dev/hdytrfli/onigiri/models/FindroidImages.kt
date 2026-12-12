@@ -55,30 +55,44 @@ fun BaseItemDto.toFindroidImages(jellyfinRepository: JellyfinRepository): Findro
                 .appendQueryParameter("maxWidth", LOGO_IMAGE_WIDTH.toString())
                 .build()
         }
-    val showPrimary = seriesPrimaryImageTag?.let { tag ->
-        baseUrl
-            .buildUpon()
-            .appendEncodedPath("items/$seriesId/Images/${ImageType.PRIMARY}")
-            .appendQueryParameter("tag", tag)
-            .appendQueryParameter("maxWidth", POSTER_IMAGE_WIDTH.toString())
-            .build()
-    }
-    val showBackdrop = seriesPrimaryImageTag?.let { tag ->
-        baseUrl
-            .buildUpon()
-            .appendEncodedPath("items/$seriesId/Images/${ImageType.BACKDROP}/0")
-            .appendQueryParameter("tag", tag)
-            .appendQueryParameter("maxWidth", BACKDROP_IMAGE_WIDTH.toString())
-            .build()
-    }
-    val showLogo = seriesPrimaryImageTag?.let { tag ->
-        baseUrl
-            .buildUpon()
-            .appendEncodedPath("items/$seriesId/Images/${ImageType.LOGO}")
-            .appendQueryParameter("tag", tag)
-            .appendQueryParameter("maxWidth", LOGO_IMAGE_WIDTH.toString())
-            .build()
-    }
+    val showPrimary =
+        if (seriesId != null) {
+            baseUrl
+                .buildUpon()
+                .appendEncodedPath("items/$seriesId/Images/${ImageType.PRIMARY}")
+                .appendQueryParameter("maxWidth", POSTER_IMAGE_WIDTH.toString())
+                .apply { seriesPrimaryImageTag?.let { appendQueryParameter("tag", it) } }
+                .build()
+        } else {
+            null
+        }
+    val showBackdrop =
+        if (seriesId != null) {
+            baseUrl
+                .buildUpon()
+                .appendEncodedPath("items/$seriesId/Images/${ImageType.BACKDROP}/0")
+                .appendQueryParameter("maxWidth", BACKDROP_IMAGE_WIDTH.toString())
+                .apply {
+                    parentBackdropImageTags?.firstOrNull()?.let { appendQueryParameter("tag", it) }
+                }
+                .build()
+        } else {
+            null
+        }
+    // Episodes expose the series logo tag as ParentLogoImageTag, not SeriesPrimaryImageTag.
+    // The endpoint also serves the current logo without a tag, so keep that fallback for responses
+    // fetched without the extra fields.
+    val showLogo =
+        if (seriesId != null) {
+            baseUrl
+                .buildUpon()
+                .appendEncodedPath("items/$seriesId/Images/${ImageType.LOGO}")
+                .appendQueryParameter("maxWidth", LOGO_IMAGE_WIDTH.toString())
+                .apply { parentLogoImageTag?.let { appendQueryParameter("tag", it) } }
+                .build()
+        } else {
+            null
+        }
     val primaryBlurHash = primaryTag?.let { imageBlurHashes?.get(ImageType.PRIMARY)?.get(it) }
     val backdropBlurHash = backdropTag?.let { imageBlurHashes?.get(ImageType.BACKDROP)?.get(it) }
 

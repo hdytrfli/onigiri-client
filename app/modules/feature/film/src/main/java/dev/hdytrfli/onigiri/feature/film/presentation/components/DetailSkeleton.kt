@@ -176,7 +176,25 @@ private fun SkeletonSections(
                     ),
             ) {
                 repeat(4) {
-                    Box(modifier = Modifier.size(72.dp).clip(CircleShape).background(shape))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(modifier = Modifier.size(72.dp).clip(CircleShape).background(shape))
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            modifier =
+                                Modifier.width(64.dp)
+                                    .height(14.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(shape)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            modifier =
+                                Modifier.width(48.dp)
+                                    .height(12.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(shape)
+                        )
+                    }
                     Spacer(Modifier.width(MaterialTheme.spacings.small))
                 }
             }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,13 +33,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
+import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberBlurHashPainter
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
@@ -261,12 +262,18 @@ private fun PersonRow(person: FindroidItemPerson) {
                     .data(person.image.uri)
                     // Keep small avatars cached so scrolled rows don't show blanks.
                     .memoryCachePolicy(CachePolicy.ENABLED)
-                    .crossfade(false)
                     .build()
             }
+        val blur =
+            rememberBlurHashPainter(
+                hash = person.image.blurHash,
+                width = 56,
+                height = 56,
+            )
         AsyncImage(
             model = avatar,
             contentDescription = null,
+            placeholder = blur ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
             modifier =
                 Modifier.size(56.dp)
                     .clip(CircleShape)

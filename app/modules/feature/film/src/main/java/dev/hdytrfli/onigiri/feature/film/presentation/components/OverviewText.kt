@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,13 +26,10 @@ fun OverviewText(
     Text(
         text = text,
         modifier =
-            modifier
-                .then(
-                    if (isExpandable)
-                        Modifier.clickable { isOverviewExpanded = !isOverviewExpanded }
-                    else Modifier
-                )
-                .animateContentSize(),
+            modifier.then(
+                if (isExpandable) Modifier.clickable { isOverviewExpanded = !isOverviewExpanded }
+                else Modifier
+            ),
         overflow = TextOverflow.Ellipsis,
         maxLines = if (isOverviewExpanded) Int.MAX_VALUE else maxCollapsedLines,
         onTextLayout = { textLayoutResult ->
