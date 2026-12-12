@@ -252,18 +252,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/video_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
-                android:textColor="@android:color/white"
-                tools:text="The Dawn of Despair" />
+            android:gravity="start"
+            android:orientation="vertical">
 
             <ImageView
                 android:id="@+id/video_logo"
@@ -273,6 +263,17 @@
                 android:scaleType="fitStart"
                 android:visibility="gone"
                 tools:ignore="ContentDescription" />
+
+            <TextView
+                android:id="@+id/video_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:maxLines="2"
+                android:textColor="@android:color/white"
+                android:textSize="26sp"
+                tools:text="The Dawn of Despair" />
 
         </LinearLayout>
 

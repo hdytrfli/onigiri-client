@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -29,6 +28,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
@@ -45,7 +45,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowState
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowViewModel
 import dev.hdytrfli.onigiri.models.FindroidItem
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyShow
@@ -283,7 +282,7 @@ private fun ShowScreenLayout(
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
-                    AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    DetailSkeleton()
                 }
             }
     }

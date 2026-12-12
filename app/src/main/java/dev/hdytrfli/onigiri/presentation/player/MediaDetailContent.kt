@@ -34,6 +34,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
@@ -54,7 +55,7 @@ fun MediaDetailHeader(detail: MediaDetailState) {
     val backdropUri = detail.backdropUri
     Column(modifier = Modifier.fillMaxWidth()) {
         if (backdropUri != null) {
-            BackdropHeader(backdropUri = backdropUri, title = detail.title)
+            BackdropHeader(backdropUri = backdropUri, detail = detail)
         }
         Column(
             modifier =
@@ -70,6 +71,13 @@ fun MediaDetailHeader(detail: MediaDetailState) {
             if (backdropUri == null) {
                 detail.title?.let { title ->
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
+                }
+                detail.subtitle?.let { subtitle ->
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                    )
                 }
             }
             MetadataRow(detail)
@@ -168,7 +176,7 @@ private fun MetadataRow(detail: MediaDetailState) {
 }
 
 @Composable
-private fun BackdropHeader(backdropUri: String, title: String?) {
+private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val context = LocalContext.current
     val backdrop =
@@ -196,18 +204,38 @@ private fun BackdropHeader(backdropUri: String, title: String?) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        title?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.titleMedium,
-                modifier =
-                    Modifier.align(Alignment.BottomStart)
-                        .padding(
-                            start = MaterialTheme.spacings.default,
-                            end = MaterialTheme.spacings.default,
-                            bottom = MaterialTheme.spacings.medium,
-                        ),
-            )
+        Column(
+            modifier =
+                Modifier.align(Alignment.BottomStart)
+                    .padding(
+                        start = MaterialTheme.spacings.default,
+                        end = MaterialTheme.spacings.default,
+                        bottom = MaterialTheme.spacings.medium,
+                    ),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            val logo = detail.logoUri?.let { android.net.Uri.parse(it) }
+            if (logo != null) {
+                ItemTitle(
+                    title = detail.title.orEmpty(),
+                    logoUri = logo,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                )
+            } else {
+                detail.title?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+            }
+            detail.subtitle?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                )
+            }
         }
     }
 }

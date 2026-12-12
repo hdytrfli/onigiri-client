@@ -38,6 +38,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -57,7 +58,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.episode.EpisodeAction
 import dev.hdytrfli.onigiri.feature.film.presentation.episode.EpisodeState
 import dev.hdytrfli.onigiri.feature.film.presentation.episode.EpisodeViewModel
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
@@ -371,7 +371,7 @@ private fun EpisodeScreenLayout(
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
-                    AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    DetailSkeleton()
                 }
             }
     }

@@ -586,10 +586,21 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
         when (item) {
             is FindroidEpisode ->
                 listOfNotNull(
-                        buildString {
-                            if (item.parentIndexNumber > 0) append("S${item.parentIndexNumber}")
-                            append("E${item.indexNumber}")
-                        },
+                        listOfNotNull(
+                                if (item.parentIndexNumber > 0) {
+                                    stringResource(
+                                        CoreR.string.season_number,
+                                        item.parentIndexNumber,
+                                    )
+                                } else {
+                                    null
+                                },
+                                stringResource(
+                                    CoreR.string.episode_number,
+                                    item.indexNumber,
+                                ),
+                            )
+                            .joinToString(" "),
                         duration,
                         year?.toString(),
                     )

@@ -408,7 +408,7 @@ class PlayerActivity : BasePlayerActivity() {
                             if (currentItemLogo != lastLogo) {
                                 lastLogo = currentItemLogo
                                 if (currentItemLogo != null) {
-                                    videoNameTextView.isVisible = false
+                                    videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = true
                                     videoLogoImageView.load(
                                         coil3.request.ImageRequest.Builder(this@PlayerActivity)
