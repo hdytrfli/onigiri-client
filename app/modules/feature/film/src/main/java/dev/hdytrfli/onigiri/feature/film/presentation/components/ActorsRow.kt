@@ -57,7 +57,7 @@ fun ActorsRow(
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
-            items(items = actors) { person ->
+            items(items = actors, key = { it.id.toString() }) { person ->
                 PersonItem(
                     person = person,
                     width = itemWidth,

@@ -116,6 +116,7 @@
     <string name="hero_kind_movie">Movie</string>
     <string name="hero_kind_show">Series</string>
     <string name="hero_kind_episode">Episode</string>
+    <string name="not_rated">Not rated</string>
     <string name="hero_runtime_minutes">%1$d m</string>
     <string name="hero_runtime_hours">%1$d h %2$d m</string>
     <string name="hero_runtime_hours_only">%1$d h</string>

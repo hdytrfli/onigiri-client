@@ -2,13 +2,10 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,12 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -30,15 +26,17 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
+import coil3.request.transformations
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidSeason
-import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalEpisodeShowBackdrop
+import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
@@ -55,13 +53,18 @@ fun ItemHeader(
         when (item) {
             is FindroidEpisode ->
                 if (showEpisodeBackdrop) item.images.showBackdrop else item.images.primary
-            is FindroidBook -> item.images.primary
+            is FindroidBook -> item.images.backdrop ?: item.images.primary
             else -> item.images.backdrop
         }
     val backdropBlurHash =
         when (item) {
             is FindroidEpisode -> if (showEpisodeBackdrop) null else item.images.primaryBlurHash
-            is FindroidBook -> item.images.primaryBlurHash
+            is FindroidBook ->
+                if (item.images.backdrop != null) {
+                    item.images.backdropBlurHash
+                } else {
+                    item.images.primaryBlurHash
+                }
             else -> item.images.backdropBlurHash
         }
 
@@ -94,46 +97,16 @@ fun ItemHeader(
         item = item,
         showLogo = showLogo,
         backdropImage = {
-            val bookLandscape =
-                item is FindroidBook &&
-                    LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-            if (bookLandscape) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(0.4f).fillMaxHeight().background(Color.Black))
-                    Box(modifier = Modifier.weight(0.6f).fillMaxHeight()) {
-                        AsyncImage(
-                            model = model,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            placeholder =
-                                placeholder
-                                    ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                            contentScale = ContentScale.Crop,
-                        )
-                        // Fade the cover into the black field instead of cutting at a hard edge.
-                        Box(
-                            modifier =
-                                Modifier.fillMaxHeight()
-                                    .fillMaxWidth(0.5f)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(Color.Black, Color.Transparent)
-                                        )
-                                    )
-                        )
-                    }
-                }
-            } else {
-                FocusedBackdrop(
-                    uri = backdropUri,
-                    model = model,
-                    placeholder =
-                        placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .parallaxLayoutModifier(scrollState = scrollState, rate = 2),
-                )
-            }
+            AsyncImage(
+                model = model,
+                contentDescription = null,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .parallaxLayoutModifier(scrollState = scrollState, rate = 2),
+                placeholder =
+                    placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+                contentScale = ContentScale.Crop,
+            )
         },
         content = content,
     )
@@ -192,14 +165,15 @@ fun ItemHeader(
         item = item,
         showLogo = showLogo,
         backdropImage = {
-            FocusedBackdrop(
-                uri = backdropUri,
+            AsyncImage(
                 model = model,
-                placeholder =
-                    placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+                contentDescription = null,
                 modifier =
                     Modifier.fillMaxSize()
                         .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
+                placeholder =
+                    placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+                contentScale = ContentScale.Crop,
             )
         },
         content = content,
@@ -220,6 +194,7 @@ private fun ItemHeaderBase(
     // The header (artwork + title + facts + badges + actions) is a share of the screen height.
     val headerHeight = configuration.screenHeightDp.dp * backdropRatios.heightFraction()
     val contentTopInset = safePadding.top + MaterialTheme.spacings.gutter
+    val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val logoUri =
         when (item) {
@@ -228,28 +203,32 @@ private fun ItemHeaderBase(
         }
 
     Box(modifier = Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
-        backdropImage()
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(ScrimLight)
-            drawRect(
-                brush =
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, backgroundColor),
-                        startY = 0f,
-                    )
-            )
+        Box(modifier = Modifier.fillMaxSize().backdropScrim(backgroundColor, wide)) {
+            backdropImage()
         }
         // Inset the content from the top so taller headers never run under the top bar, and leave
         // the same bottom rail the home hero uses for its page dots.
-        Box(
-            modifier =
-                Modifier.fillMaxSize().padding(top = contentTopInset, bottom = HeaderRailHeight)
-        ) {
-            content()
+        CompositionLocalProvider(LocalHeaderWide provides wide) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize().padding(top = contentTopInset, bottom = HeaderRailHeight)
+            ) {
+                content()
+            }
         }
-        if (showLogo) {
+        if (showLogo && logoUri != null) {
+            val context = LocalContext.current
+            val logoModel =
+                remember(context, logoUri) {
+                    ImageRequest.Builder(context)
+                        .data(logoUri)
+                        .transformations(TrimTransparentTransformation())
+                        .crossfade(false)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .build()
+                }
             AsyncImage(
-                model = logoUri,
+                model = logoModel,
                 contentDescription = null,
                 modifier =
                     Modifier.align(Alignment.BottomCenter)

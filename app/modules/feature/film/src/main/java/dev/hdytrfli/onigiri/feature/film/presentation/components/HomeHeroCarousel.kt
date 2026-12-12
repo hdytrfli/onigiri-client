@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -8,7 +9,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
@@ -60,9 +62,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import coil3.request.transformations
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeAction
@@ -135,13 +139,35 @@ private fun FadeHero(
     val velocityTracker = remember { VelocityTracker() }
     val flingThreshold = with(density) { HERO_FLING_DP.toPx() }
 
-    // Measure every title up front so a slide never resizes while it is shown.
+    // Warm the cache and precompute every title before the first slide is shown, so moving
+    // between slides never reloads an image or resizes a title.
     val context = LocalContext.current
     val logos = remember(items) { items.mapNotNull { it.images.logo } }
-    val backdrops = remember(items) { items.mapNotNull { it.images.backdrop } }
-    LaunchedEffect(logos, backdrops) {
-        LogoAspects.precompute(context, logos)
-        BackdropFocus.precompute(context, backdrops)
+    LaunchedEffect(logos) { LogoAspects.precompute(context, logos) }
+    val titlesReady = logos.all { LogoAspects.ratio(it) != null }
+    LaunchedEffect(items) {
+        val loader = SingletonImageLoader.get(context)
+        items.forEach { item ->
+            item.images.backdrop?.let { uri ->
+                loader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(uri)
+                        .size(coil3.size.Size(1600, 900))
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .build()
+                )
+            }
+            item.images.logo?.let { uri ->
+                loader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(uri)
+                        .transformations(TrimTransparentTransformation())
+                        .crossfade(false)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .build()
+                )
+            }
+        }
     }
 
     fun moveTo(target: Float, durationMs: Int) {
@@ -224,6 +250,7 @@ private fun FadeHero(
             onAction = onAction,
             modifier = Modifier.graphicsLayer { alpha = 1f - blend },
             actionsHeight = actionsHeight,
+            titlesReady = titlesReady,
             parallax = progress,
         )
         neighbor?.let {
@@ -232,19 +259,64 @@ private fun FadeHero(
                 onAction = onAction,
                 modifier = Modifier.graphicsLayer { alpha = blend },
                 actionsHeight = actionsHeight,
+                titlesReady = titlesReady,
                 parallax = progress + if (progress < 0f) 1f else -1f,
             )
         }
 
         // One action row for the whole carousel, so it stays put while the slides move; only the
         // watched/favourite indicators change with the commit.
+        val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         Box(
             modifier =
-                Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = HeaderRailHeight)
+                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
+                    .padding(
+                        start = if (wide) HERO_WIDE_SIDE_PADDING else 0.dp,
+                        bottom = HeaderRailHeight,
+                    )
                     .onSizeChanged { actionsHeight = with(density) { it.height.toDp() } }
         ) {
             HeroActions(item = items[index], onAction = onAction)
+        }
+
+        // The dots are drawn inside the rail already reserved under the buttons, so they never
+        // push the content up and the buttons stay at the same height as on detail pages.
+        HeroDots(
+            count = itemCount,
+            current = index,
+            modifier =
+                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
+                    .padding(
+                        start = if (wide) HERO_WIDE_SIDE_PADDING else 0.dp,
+                        bottom = 8.dp,
+                    ),
+        )
+    }
+}
+
+@Composable
+private fun HeroDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    if (count <= 1) return
+    val color = MaterialTheme.colorScheme.onBackground
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { i ->
+            val selected = i == current
+            Box(
+                modifier =
+                    Modifier.then(
+                            if (selected) {
+                                Modifier.width(18.dp).height(8.dp)
+                            } else {
+                                Modifier.size(8.dp)
+                            }
+                        )
+                        .clip(CircleShape)
+                        .background(if (selected) color else color.copy(alpha = 0.35f))
+            )
         }
     }
 }
@@ -255,6 +327,7 @@ private fun HeroSlide(
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
     actionsHeight: Dp = 48.dp,
+    titlesReady: Boolean = true,
     /** -1..1 drag blend; the artwork moves more than the title for a subtle parallax. */
     parallax: Float = 0f,
 ) {
@@ -270,10 +343,11 @@ private fun HeroSlide(
     val titleFraction = if (isTablet) titleConfig.tabletWidth else titleConfig.portraitWidth
     val titleWidth =
         (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * titleFraction).dp
-    val maxTitleHeight = titleWidth * 9f / 16f
+    val maxTitleHeight = titleWidth * 0.7f
 
+    val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(modifier = modifier.fillMaxWidth().height(heroHeight)) {
-        Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+        Box(modifier = Modifier.fillMaxSize().clipToBounds().backdropScrim(backgroundColor, wide)) {
             val backdrop = item.images.backdrop
             val context = LocalContext.current
             val placeholder =
@@ -292,10 +366,12 @@ private fun HeroSlide(
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .build()
                     }
-                FocusedBackdrop(
-                    uri = backdrop,
+                AsyncImage(
                     model = model,
+                    contentDescription = null,
                     placeholder = placeholder,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 Box(
@@ -306,45 +382,30 @@ private fun HeroSlide(
             }
         }
 
-        // One fade from the bottom only; the style is the same in both orientations.
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush =
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.22f to Color.Transparent,
-                        0.52f to backgroundColor.copy(alpha = 0.5f),
-                        0.78f to backgroundColor.copy(alpha = 0.9f),
-                        1f to backgroundColor,
-                        startY = 0f,
-                        endY = size.height,
-                    )
-            )
-        }
+        if (!titlesReady) return@Box
 
         Column(
             modifier =
-                Modifier.align(Alignment.BottomCenter)
+                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
                     .graphicsLayer {
                         // The backdrop stays put; the title, facts and badges follow the swipe
                         // while the slide fades out.
                         translationX = parallax * size.width * HERO_TITLE_PARALLAX
                     }
-                    .fillMaxWidth()
+                    .then(if (wide) Modifier.widthIn(max = 560.dp) else Modifier.fillMaxWidth())
                     .padding(
-                        start = MaterialTheme.spacings.large,
+                        start = if (wide) HERO_WIDE_SIDE_PADDING else MaterialTheme.spacings.large,
                         end = MaterialTheme.spacings.large,
                         // Space for the persistent action row and a small bottom gap.
                         bottom = HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
                     ),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
         ) {
             // The title opens the detail page; there is no separate details button.
             val logo = item.images.logo
-            val ratio = logo?.let { LogoAspects.ratio(it) }
-            val slotHeight =
-                ratio?.let { (titleWidth / it).coerceIn(titleWidth / 5f, maxTitleHeight) }
-                    ?: maxTitleHeight
+            // Same rule as detail pages: the precomputed trimmed ratio sizes the slot.
+            val ratio = logo?.let { LogoAspects.ratio(it) } ?: (16f / 9f)
+            val slotHeight = (titleWidth / ratio).coerceIn(titleWidth / 3f, maxTitleHeight)
             Box(
                 modifier =
                     Modifier.width(titleWidth).height(slotHeight).clickable {
@@ -354,15 +415,15 @@ private fun HeroSlide(
             ) {
                 if (logo != null) {
                     HeroLogo(logo = logo, name = item.name)
-                } else {
+                } else if (logo == null) {
                     Text(
                         text = item.name,
                         style =
                             MaterialTheme.typography.displaySmall.copy(
                                 fontFamily = FontFamily.Serif,
-                                textAlign = TextAlign.Center,
+                                textAlign = if (wide) TextAlign.Start else TextAlign.Center,
                             ),
-                        textAlign = TextAlign.Center,
+                        textAlign = if (wide) TextAlign.Start else TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -370,7 +431,7 @@ private fun HeroSlide(
             }
 
             Spacer(Modifier.height(MaterialTheme.spacings.small))
-            HeroFacts(item = item, alignStart = false)
+            HeroFacts(item = item, alignStart = wide)
         }
     }
 }
@@ -475,6 +536,7 @@ private fun HeroLogo(logo: Uri, name: String) {
             ImageRequest.Builder(context)
                 .data(logo)
                 .transformations(TrimTransparentTransformation())
+                .crossfade(false)
                 // Cached in memory: the slide swap would otherwise reload and flash.
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
@@ -589,6 +651,7 @@ private const val HERO_FADE_MS = 800
 private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
 private const val TABLET_MIN_WIDTH_DP = 600
+private val HERO_WIDE_SIDE_PADDING = 48.dp
 private val HERO_FLING_DP = 800.dp
 private const val HERO_TITLE_PARALLAX = 0.35f
 

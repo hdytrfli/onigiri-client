@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -27,6 +26,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicArtistRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
@@ -35,6 +35,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
@@ -149,24 +151,18 @@ private fun ArtistDetailLayout(
                             lazyListState = listState,
                         ) {
                             Column(
-                                modifier =
-                                    Modifier.align(Alignment.BottomCenter)
-                                        .padding(start = paddingStart, end = paddingEnd),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = headerContentModifier(paddingStart, paddingEnd),
+                                horizontalAlignment = headerHorizontalAlignment(),
                             ) {
                                 ItemTitle(
                                     title = artist.name,
                                     logoUri = artist.images.logo,
-                                    textAlign = TextAlign.Center,
                                 )
                                 val facts =
                                     listOfNotNull(
-                                            artist.genres.take(3).joinToString(" • ").takeIf {
-                                                it.isNotBlank()
-                                            },
                                             artist.albumCount?.let {
                                                 stringResource(FilmR.string.music_album_count, it)
-                                            },
+                                            }
                                         )
                                         .joinToString(" • ")
                                 if (facts.isNotBlank()) {
@@ -178,9 +174,22 @@ private fun ArtistDetailLayout(
                                             MaterialTheme.colorScheme.onBackground.copy(
                                                 alpha = 0.85f
                                             ),
-                                        textAlign = TextAlign.Center,
                                     )
                                 }
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                DetailBadgeRow(
+                                    labels =
+                                        artist.genres.take(3).ifEmpty {
+                                            listOfNotNull(
+                                                artist.albumCount?.let {
+                                                    stringResource(
+                                                        FilmR.string.music_album_count,
+                                                        it,
+                                                    )
+                                                }
+                                            )
+                                        }
+                                )
                                 Spacer(Modifier.height(MaterialTheme.spacings.default))
                                 MusicActionsBar(
                                     favorite = artist.favorite,

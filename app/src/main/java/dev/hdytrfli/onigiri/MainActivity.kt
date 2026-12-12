@@ -29,6 +29,7 @@ import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.utils.GridColumns
 import dev.hdytrfli.onigiri.ui.utils.GridGapBase
 import dev.hdytrfli.onigiri.ui.utils.LocalBlurHash
+import dev.hdytrfli.onigiri.ui.utils.LocalEpisodeShowBackdrop
 import dev.hdytrfli.onigiri.ui.utils.LocalGridColumns
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.LocalHideStatusBar
@@ -123,6 +124,7 @@ class MainActivity : AppCompatActivity() {
                             LocalGridGap provides GridGapBase * state.gridGapScale,
                             LocalShowMediaDetails provides state.showMediaDetails,
                             LocalImageSearchAllLanguages provides state.imageSearchAllLanguages,
+                            LocalEpisodeShowBackdrop provides state.episodeShowBackdrop,
                         ) {
                             NavigationRoot(
                                 hasServers = state.hasServers,

@@ -36,6 +36,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
@@ -46,6 +47,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -62,6 +65,7 @@ import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
@@ -240,39 +244,38 @@ private fun EpisodeScreenLayout(
                     scrollState = scrollState,
                     content = {
                         Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = headerContentModifier(paddingStart, paddingEnd),
+                            horizontalAlignment = headerHorizontalAlignment(),
                         ) {
-                            val seasonName =
-                                episode.seasonName
-                                    ?: run {
-                                        stringResource(
-                                            CoreR.string.season_number,
-                                            episode.parentIndexNumber,
-                                        )
-                                    }
-                            if (showNamesInHeader) {
-                                Text(
-                                    text =
-                                        "$seasonName - " +
-                                            stringResource(
-                                                id = CoreR.string.episode_number,
-                                                episode.indexNumber,
-                                            ),
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
                             Text(
                                 text = episode.name,
                                 overflow = TextOverflow.Ellipsis,
-                                maxLines = 3,
-                                style = MaterialTheme.typography.headlineMedium,
+                                maxLines = 2,
+                                style =
+                                    MaterialTheme.typography.displaySmall.copy(
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                        textAlign =
+                                            if (LocalHeaderWide.current) {
+                                                androidx.compose.ui.text.style.TextAlign.Start
+                                            } else {
+                                                androidx.compose.ui.text.style.TextAlign.Center
+                                            },
+                                    ),
+                                textAlign =
+                                    if (LocalHeaderWide.current) {
+                                        androidx.compose.ui.text.style.TextAlign.Start
+                                    } else {
+                                        androidx.compose.ui.text.style.TextAlign.Center
+                                    },
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            HeroFacts(item = episode, alignStart = false)
+                            HeroFacts(item = episode, alignStart = LocalHeaderWide.current)
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            DetailBadgeRow(
+                                labels = emptyList(),
+                                ageRating = episode.officialRating,
+                                rating = episode.communityRating,
+                            )
                             Spacer(Modifier.height(MaterialTheme.spacings.default))
                             DetailActionBar(
                                 item = episode,

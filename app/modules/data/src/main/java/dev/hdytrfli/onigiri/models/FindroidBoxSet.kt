@@ -22,6 +22,9 @@ data class FindroidBoxSet(
     override val playbackPositionTicks: Long = 0L,
     override val unplayedItemCount: Int? = null,
     val itemCount: Int = 0,
+    val genres: List<String> = emptyList(),
+    val officialRating: String? = null,
+    val communityRating: Float? = null,
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter> = emptyList(),
 ) : FindroidItem
@@ -37,6 +40,9 @@ fun BaseItemDto.toFindroidBoxSet(jellyfinRepository: JellyfinRepository): Findro
         runtimeTicks = runTimeTicks ?: 0,
         playbackPositionTicks = userData?.playbackPositionTicks ?: 0,
         itemCount = childCount ?: 0,
+        genres = genres.orEmpty(),
+        officialRating = officialRating,
+        communityRating = communityRating,
         images = toFindroidImages(jellyfinRepository),
     )
 }

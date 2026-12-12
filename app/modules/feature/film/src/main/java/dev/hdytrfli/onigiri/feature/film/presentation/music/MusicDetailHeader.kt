@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -11,19 +10,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import dev.hdytrfli.onigiri.feature.film.presentation.components.FocusedBackdrop
+import coil3.compose.AsyncImage
+import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
 import dev.hdytrfli.onigiri.models.FindroidImages
-import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
@@ -44,42 +44,38 @@ fun MusicDetailHeader(
     val configuration = LocalConfiguration.current
     val headerHeight = configuration.screenHeightDp.dp * backdropRatios.heightFraction()
     val contentTopInset = safePadding.top + MaterialTheme.spacings.gutter
+    val wide = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val backgroundColor = MaterialTheme.colorScheme.background
     val image = images.backdrop ?: images.primary
 
     Box(modifier = modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
-        if (image != null) {
-            FocusedBackdrop(
-                uri = image,
-                model = image,
-                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                modifier =
-                    Modifier.fillMaxSize()
-                        .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
-            )
-        } else {
+        Box(modifier = Modifier.fillMaxSize().backdropScrim(backgroundColor, wide)) {
+            if (image != null) {
+                AsyncImage(
+                    model = image,
+                    contentDescription = null,
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
+                    placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                )
+            }
+        }
+
+        CompositionLocalProvider(LocalHeaderWide provides wide) {
             Box(
                 modifier =
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)
-            )
-        }
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(ScrimLight)
-            drawRect(
-                brush =
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, backgroundColor),
-                        startY = 0f,
-                    )
-            )
-        }
-
-        Box(
-            modifier =
-                Modifier.fillMaxSize().padding(top = contentTopInset, bottom = HeaderRailHeight)
-        ) {
-            content()
+                    Modifier.fillMaxSize().padding(top = contentTopInset, bottom = HeaderRailHeight)
+            ) {
+                content()
+            }
         }
     }
 }

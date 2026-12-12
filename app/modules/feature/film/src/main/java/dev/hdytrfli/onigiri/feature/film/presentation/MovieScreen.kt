@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -46,6 +45,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -232,15 +233,12 @@ private fun MovieScreenLayout(
                     scrollState = scrollState,
                     content = {
                         Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = headerContentModifier(paddingStart, paddingEnd),
+                            horizontalAlignment = headerHorizontalAlignment(),
                         ) {
                             ItemTitle(
                                 title = movie.name,
                                 logoUri = movie.images.logo,
-                                textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
                             HeroFacts(item = movie, alignStart = false)

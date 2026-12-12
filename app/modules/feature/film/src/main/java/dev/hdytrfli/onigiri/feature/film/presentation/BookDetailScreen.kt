@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +30,7 @@ import dev.hdytrfli.onigiri.feature.film.R
 import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoRows
@@ -38,6 +38,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
@@ -189,16 +191,13 @@ fun BookDetailScreen(
                 Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                     ItemHeader(item = item, scrollState = scrollState) {
                         Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = headerContentModifier(paddingStart, paddingEnd),
+                            horizontalAlignment = headerHorizontalAlignment(),
                         ) {
                             ItemTitle(
                                 title = item.name,
                                 logoUri = item.images.logo,
                                 maxLines = 2,
-                                textAlign = TextAlign.Center,
                             )
                             (item.productionYear ?: item.premiereDate?.year)?.let { year ->
                                 Spacer(Modifier.height(MaterialTheme.spacings.small))
@@ -209,6 +208,18 @@ fun BookDetailScreen(
                                         MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                                 )
                             }
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            DetailBadgeRow(
+                                labels =
+                                    listOfNotNull(
+                                        if (item.isAudiobook) {
+                                            stringResource(CoreR.string.audiobooks_label)
+                                        } else {
+                                            null
+                                        },
+                                        *item.genres.take(3).toTypedArray(),
+                                    )
+                            )
                             Spacer(Modifier.height(MaterialTheme.spacings.default))
                             DetailActionBar(
                                 item = item,

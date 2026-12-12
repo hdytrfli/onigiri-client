@@ -63,7 +63,7 @@ fun SettingsScreen(
 
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadPreferences(indexes) }
+    LaunchedEffect(indexes) { viewModel.loadPreferences(indexes) }
 
     ObserveAsEvents(resetViewModel.events) { event ->
         if (event is ServerResetEvent.Reset) {

@@ -45,9 +45,7 @@ fun RootPage(
                     Modifier.align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .padding(
-                            start = safePadding.start,
                             top = headerTop,
-                            end = safePadding.end,
                             bottom = MaterialTheme.spacings.gutter,
                         )
             ) {

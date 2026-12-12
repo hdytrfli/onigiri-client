@@ -22,15 +22,16 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import coil3.request.transformations
+import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 
 /**
  * Shows the item's title logo, or plain text when the item has no logo.
  *
- * The logo's transparent padding is measured once in [LogoAspects] and the box is sized to the
- * visible art, so the title hugs its content instead of leaving a 16:9 band of empty space. Text
- * titles keep the full 16:9 box so two lines fit.
+ * The logo's transparent bounds are measured before it is shown and the slot is sized from that
+ * ratio, so only the visible art is displayed and the box never changes after the fact.
  */
 @Composable
 fun ItemTitle(
@@ -38,8 +39,10 @@ fun ItemTitle(
     logoUri: Uri?,
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
-    textAlign: TextAlign = TextAlign.Center,
+    textAlign: TextAlign? = null,
 ) {
+    val wide = LocalHeaderWide.current
+    val resolvedAlign = textAlign ?: if (wide) TextAlign.Start else TextAlign.Center
     val configuration = LocalConfiguration.current
     val titleConfig = LocalTitleImageConfig.current
     val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
@@ -47,38 +50,43 @@ fun ItemTitle(
     // The short side of the screen, so the title has the same width in portrait and landscape.
     val maxWidth =
         (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * widthFraction).dp
-    val maxSlotHeight = maxWidth * 9f / 16f
+    val maxSlotHeight = maxWidth * 0.7f
 
     if (logoUri != null) {
         val context = LocalContext.current
         val ratio = LogoAspects.ratio(logoUri)
-        LaunchedEffect(logoUri) { LogoAspects.precompute(context, listOf(logoUri)) }
+        if (ratio == null) {
+            LaunchedEffect(logoUri) { LogoAspects.precompute(context, listOf(logoUri)) }
+        }
         val slotHeight =
-            ratio?.let { (maxWidth / it).coerceIn(maxWidth / 5f, maxSlotHeight) } ?: maxSlotHeight
+            ratio?.let { (maxWidth / it).coerceIn(maxWidth / 3f, maxSlotHeight) } ?: maxSlotHeight
         val model =
             remember(context, logoUri) {
                 ImageRequest.Builder(context)
                     .data(logoUri)
                     .transformations(TrimTransparentTransformation())
-                    // Logos are one-off images: served from disk, not the bitmap pool.
-                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .crossfade(false)
+                    // Warmed by the hero's preload, so the first slide has no decode flash.
+                    .memoryCachePolicy(CachePolicy.ENABLED)
                     .build()
             }
         Box(
             modifier = modifier.width(maxWidth).height(slotHeight),
-            contentAlignment = Alignment.Center,
+            contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
         ) {
-            AsyncImage(
-                model = model,
-                contentDescription = title,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (ratio != null) {
+                AsyncImage(
+                    model = model,
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     } else {
         Box(
             modifier = modifier.width(maxWidth).height(maxSlotHeight),
-            contentAlignment = Alignment.Center,
+            contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
         ) {
             Text(
                 text = title,
@@ -87,7 +95,7 @@ fun ItemTitle(
                 style =
                     MaterialTheme.typography.displaySmall.copy(
                         fontFamily = FontFamily.Serif,
-                        textAlign = textAlign,
+                        textAlign = resolvedAlign,
                     ),
                 textAlign = textAlign,
             )

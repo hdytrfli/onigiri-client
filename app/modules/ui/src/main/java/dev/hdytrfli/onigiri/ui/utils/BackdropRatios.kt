@@ -42,10 +42,13 @@ val LocalBackdropRatios = compositionLocalOf { BackdropRatios() }
  * The gap under the actions in a header, shared by the home hero and detail pages so the action row
  * sits at the same height on both screens.
  */
-val HeaderRailHeight = 16.dp
+val HeaderRailHeight = 40.dp
 
 /** Whether the extra media details block is shown on item pages. */
 val LocalShowMediaDetails = compositionLocalOf { false }
 
 /** Whether image search includes every language instead of the metadata language only. */
 val LocalImageSearchAllLanguages = compositionLocalOf { false }
+
+/** True on landscape headers: title/facts/buttons sit at the bottom-left instead of centred. */
+val LocalHeaderWide = compositionLocalOf { false }

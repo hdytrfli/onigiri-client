@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.presentation.player
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -34,14 +31,15 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
-import dev.hdytrfli.onigiri.ui.theme.ScrimLight
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 
@@ -186,6 +184,11 @@ private fun BackdropHeader(backdropUri: String, title: String?) {
             Modifier.fillMaxWidth()
                 .aspectRatio(LocalBackdropRatios.current.playerSheet)
                 .clipToBounds()
+                .backdropScrim(
+                    backgroundColor,
+                    androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                        android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                )
     ) {
         AsyncImage(
             model = backdrop,
@@ -193,16 +196,6 @@ private fun BackdropHeader(backdropUri: String, title: String?) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(ScrimLight)
-            drawRect(
-                brush =
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, backgroundColor),
-                        startY = 0f,
-                    )
-            )
-        }
         title?.let {
             Text(
                 text = it,
@@ -231,9 +224,9 @@ private fun PersonRow(person: FindroidItemPerson) {
             remember(context, person.image.uri) {
                 ImageRequest.Builder(context)
                     .data(person.image.uri)
-                    // Avatars are not worth a slot in the shared bitmap pool: the disk cache
-                    // serves them and they decode small.
-                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    // Keep small avatars cached so scrolled rows don't show blanks.
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .crossfade(false)
                     .build()
             }
         AsyncImage(

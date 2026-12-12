@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -41,6 +40,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicAlbumRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
@@ -48,6 +48,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
@@ -180,22 +182,16 @@ private fun AlbumDetailLayout(
                             lazyListState = listState,
                         ) {
                             Column(
-                                modifier =
-                                    Modifier.align(Alignment.BottomCenter)
-                                        .padding(start = paddingStart, end = paddingEnd),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = headerContentModifier(paddingStart, paddingEnd),
+                                horizontalAlignment = headerHorizontalAlignment(),
                             ) {
                                 ItemTitle(
                                     title = album.name,
                                     logoUri = album.images.logo,
-                                    textAlign = TextAlign.Center,
                                 )
                                 val facts =
                                     listOfNotNull(
                                             album.artistName,
-                                            album.genres.take(3).joinToString(" • ").takeIf {
-                                                it.isNotBlank()
-                                            },
                                             album.productionYear?.toString(),
                                         )
                                         .joinToString(" • ")
@@ -208,9 +204,21 @@ private fun AlbumDetailLayout(
                                             MaterialTheme.colorScheme.onBackground.copy(
                                                 alpha = 0.85f
                                             ),
-                                        textAlign = TextAlign.Center,
                                     )
                                 }
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                DetailBadgeRow(
+                                    labels =
+                                        album.genres.take(3) +
+                                            listOfNotNull(
+                                                album.songCount?.let {
+                                                    stringResource(
+                                                        FilmR.string.music_song_count,
+                                                        it,
+                                                    )
+                                                }
+                                            )
+                                )
                                 Spacer(Modifier.height(MaterialTheme.spacings.default))
                                 MusicActionsBar(
                                     favorite = album.favorite,

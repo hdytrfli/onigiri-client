@@ -136,8 +136,6 @@ fun RootNavigationSuite(
         val safeTop = rememberSafePadding().top
         NavigationRail(
             modifier = Modifier.fillMaxHeight(),
-            // Transparent so the artwork or list runs underneath the floating rail.
-            containerColor = Color.Transparent,
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {
             items.forEachIndexed { index, item ->
@@ -200,7 +198,14 @@ fun RootNavigationSuite(
 /** Reserves the bar-shaped suite's space; the rail floats over the content instead. */
 @Composable
 fun SuiteInsetBox(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().padding(bottom = LocalSuiteBottomInset.current)) {
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .padding(
+                    start = LocalSuiteStartInset.current,
+                    bottom = LocalSuiteBottomInset.current,
+                )
+    ) {
         content()
     }
 }

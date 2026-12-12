@@ -68,7 +68,7 @@ fun rememberSafePadding(): SafePadding {
     val safePaddingBottom = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
 
     return SafePadding(
-        start = LocalFloatingRailWidth.current,
+        start = 0.dp,
         top = safePaddingTop,
         end = 0.dp,
         bottom = safePaddingBottom,

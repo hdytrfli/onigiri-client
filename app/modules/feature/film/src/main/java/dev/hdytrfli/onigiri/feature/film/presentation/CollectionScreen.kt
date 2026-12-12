@@ -19,10 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +31,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionViewM
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
@@ -41,6 +40,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
@@ -191,15 +192,12 @@ private fun CollectionDetailLayout(
                             scrollState = scrollState,
                             content = {
                                 Column(
-                                    modifier =
-                                        Modifier.align(Alignment.BottomCenter)
-                                            .padding(start = paddingStart, end = paddingEnd),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = headerContentModifier(paddingStart, paddingEnd),
+                                    horizontalAlignment = headerHorizontalAlignment(),
                                 ) {
                                     ItemTitle(
                                         title = collection.name,
                                         logoUri = collection.images.logo,
-                                        textAlign = TextAlign.Center,
                                     )
                                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                                     Text(
@@ -217,6 +215,12 @@ private fun CollectionDetailLayout(
                                             MaterialTheme.colorScheme.onBackground.copy(
                                                 alpha = 0.85f
                                             ),
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    DetailBadgeRow(
+                                        labels = collection.genres.take(3),
+                                        ageRating = collection.officialRating,
+                                        rating = collection.communityRating,
                                     )
                                     Spacer(Modifier.height(MaterialTheme.spacings.default))
                                     DetailActionBar(
