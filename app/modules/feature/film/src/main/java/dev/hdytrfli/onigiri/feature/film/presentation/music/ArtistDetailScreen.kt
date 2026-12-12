@@ -22,9 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicArtistRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
@@ -33,6 +35,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
@@ -147,41 +151,67 @@ private fun ArtistDetailLayout(
                             lazyListState = listState,
                         ) {
                             Column(
-                                modifier =
-                                    Modifier.align(Alignment.BottomStart)
-                                        .padding(start = paddingStart, end = paddingEnd)
+                                modifier = headerContentModifier(paddingStart, paddingEnd),
+                                horizontalAlignment = headerHorizontalAlignment(),
                             ) {
                                 ItemTitle(
                                     title = artist.name,
                                     logoUri = artist.images.logo,
                                 )
-                                artist.albumCount?.let {
+                                val facts =
+                                    listOfNotNull(
+                                            artist.albumCount?.let {
+                                                stringResource(FilmR.string.music_album_count, it)
+                                            }
+                                        )
+                                        .joinToString(" • ")
+                                if (facts.isNotBlank()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                                     Text(
-                                        text = stringResource(FilmR.string.music_album_count, it),
+                                        text = facts,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color =
+                                            MaterialTheme.colorScheme.onBackground.copy(
+                                                alpha = 0.85f
+                                            ),
                                     )
                                 }
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                DetailBadgeRow(
+                                    labels =
+                                        artist.genres.take(3).ifEmpty {
+                                            listOfNotNull(
+                                                artist.albumCount?.let {
+                                                    stringResource(
+                                                        FilmR.string.music_album_count,
+                                                        it,
+                                                    )
+                                                }
+                                            )
+                                        }
+                                )
+                                Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                MusicActionsBar(
+                                    favorite = artist.favorite,
+                                    onPlay = onPlay,
+                                    onShuffle = onShuffle,
+                                    onFavorite = onFavorite,
+                                    onPlayNext = onPlayNext,
+                                    onAddToQueue = onAddToQueue,
+                                )
                             }
                         }
-                    }
-
-                    item {
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                        MusicActionsBar(
-                            favorite = artist.favorite,
-                            onPlay = onPlay,
-                            onShuffle = onShuffle,
-                            onFavorite = onFavorite,
-                            onPlayNext = onPlayNext,
-                            onAddToQueue = onAddToQueue,
-                            modifier = Modifier.padding(horizontal = paddingStart),
-                        )
                     }
 
                     if (artist.overview.isNotBlank()) {
                         item {
                             Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                            Text(
+                                text = stringResource(CoreR.string.overview_label),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = paddingStart),
+                            )
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
                             OverviewText(
                                 text = artist.overview,
                                 maxCollapsedLines = 3,

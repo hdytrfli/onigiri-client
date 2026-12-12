@@ -6,5 +6,7 @@ import dev.hdytrfli.onigiri.models.FindroidSeason
 data class SeasonState(
     val season: FindroidSeason? = null,
     val episodes: List<FindroidEpisode> = emptyList(),
+    val seriesOfficialRating: String? = null,
+    val seriesCommunityRating: Float? = null,
     val error: Exception? = null,
 )

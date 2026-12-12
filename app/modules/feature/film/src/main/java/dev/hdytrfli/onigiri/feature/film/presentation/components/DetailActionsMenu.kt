@@ -32,6 +32,7 @@ enum class DetailAction {
     SUBTITLE_SEARCH,
     IDENTIFY,
     REFRESH_METADATA,
+    MEDIA_DETAILS,
     EDIT_IMAGES,
 }
 

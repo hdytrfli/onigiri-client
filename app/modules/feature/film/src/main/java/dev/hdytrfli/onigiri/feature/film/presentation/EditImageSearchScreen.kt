@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,7 +103,6 @@ private fun EditImageSearchLayout(
     val gridSize =
         if (isPosterShapedSearchResult(type, isEpisode, music)) GridSize.POSTER
         else GridSize.THUMBNAIL
-
     TopBarPageShell(
         topBar = {
             PageTopBar(
@@ -115,57 +115,61 @@ private fun EditImageSearchLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        Box(modifier = Modifier.fillMaxSize()) {
-            when {
-                state.isSearching ->
-                    AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                state.error != null ->
-                    Text(
-                        text = stringResource(CoreR.string.identify_error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                state.results.isEmpty() ->
-                    Text(
-                        text = stringResource(CoreR.string.identify_empty),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                else ->
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(gridColumns(gridSize)),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding =
-                            PaddingValues(
-                                start = MaterialTheme.spacings.gutter,
-                                top =
-                                    LocalRootPageContentInset.current +
-                                        MaterialTheme.spacings.gutter,
-                                end = MaterialTheme.spacings.gutter,
-                                bottom = MaterialTheme.spacings.gutter,
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                        verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                    ) {
-                        items(
-                            items = state.results,
-                            // A banner is wide, so give it two columns in landscape (one in
-                            // portrait) rather than changing its aspect ratio.
-                            span = { _ ->
-                                GridItemSpan(if (type == ImageType.BANNER && isLandscape) 2 else 1)
-                            },
-                        ) { result ->
-                            RemoteImageTile(
-                                type = type,
-                                isEpisode = isEpisode,
-                                music = music,
-                                result = result,
-                                onClick = { onApply(result) },
-                            )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    state.isSearching ->
+                        AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    state.error != null ->
+                        Text(
+                            text = stringResource(CoreR.string.identify_error),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    state.results.isEmpty() ->
+                        Text(
+                            text = stringResource(CoreR.string.identify_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    else ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(gridColumns(gridSize)),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding =
+                                PaddingValues(
+                                    start = MaterialTheme.spacings.gutter,
+                                    top =
+                                        LocalRootPageContentInset.current +
+                                            MaterialTheme.spacings.gutter,
+                                    end = MaterialTheme.spacings.gutter,
+                                    bottom = MaterialTheme.spacings.gutter,
+                                ),
+                            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                            verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        ) {
+                            items(
+                                items = state.results,
+                                // A banner is wide, so give it two columns in landscape (one in
+                                // portrait) rather than changing its aspect ratio.
+                                span = { _ ->
+                                    GridItemSpan(
+                                        if (type == ImageType.BANNER && isLandscape) 2 else 1
+                                    )
+                                },
+                            ) { result ->
+                                RemoteImageTile(
+                                    type = type,
+                                    isEpisode = isEpisode,
+                                    music = music,
+                                    result = result,
+                                    onClick = { onApply(result) },
+                                )
+                            }
                         }
-                    }
+                }
             }
         }
     }

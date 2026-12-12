@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
+import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -27,6 +28,7 @@ class EditImageSearchViewModel
 constructor(
     private val repository: JellyfinRepository,
     private val applyHolder: RemoteImageApplyHolder,
+    private val appPreferences: AppPreferences,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EditImageSearchState())
     val state = _state.asStateFlow()
@@ -36,10 +38,19 @@ constructor(
 
     /** Searches remote providers for images of [type] to use on [itemId]. */
     fun search(itemId: UUID, type: ImageType) {
+        // The all-languages choice is a global setting now.
+        val allLanguages = appPreferences.getValue(appPreferences.imageSearchAllLanguages)
         viewModelScope.launch {
-            _state.update { it.copy(isSearching = true, results = emptyList(), error = null) }
+            _state.update {
+                it.copy(
+                    isSearching = true,
+                    results = emptyList(),
+                    error = null,
+                )
+            }
             try {
-                val results = repository.getRemoteImages(itemId, type)
+                val results =
+                    repository.getRemoteImages(itemId, type, includeAllLanguages = allLanguages)
                 _state.update { it.copy(isSearching = false, results = results) }
             } catch (e: Exception) {
                 _state.update { it.copy(isSearching = false, error = e) }

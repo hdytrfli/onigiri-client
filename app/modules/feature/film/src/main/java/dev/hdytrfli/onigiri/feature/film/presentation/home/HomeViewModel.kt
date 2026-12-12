@@ -14,6 +14,7 @@ import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
 import dev.hdytrfli.onigiri.models.UiText
 import dev.hdytrfli.onigiri.models.View
+import dev.hdytrfli.onigiri.models.withUserData
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.QueryKeys
@@ -280,7 +281,47 @@ constructor(
                 )
                 _state.value = _state.value.copy(displayFields = fields)
             }
+            is HomeAction.TogglePlayed -> {
+                val played = !action.item.played
+                viewModelScope.launch {
+                    if (played) {
+                        repository.markAsPlayed(action.item.id)
+                    } else {
+                        repository.markAsUnplayed(action.item.id)
+                    }
+                    updateCachedItem(action.item.id) { it.withUserData(played = played) }
+                }
+            }
+            is HomeAction.ToggleFavorite -> {
+                val favorite = !action.item.favorite
+                viewModelScope.launch {
+                    if (favorite) {
+                        repository.markAsFavorite(action.item.id)
+                    } else {
+                        repository.unmarkAsFavorite(action.item.id)
+                    }
+                    updateCachedItem(action.item.id) { it.withUserData(favorite = favorite) }
+                }
+            }
             else -> Unit
+        }
+    }
+
+    /** Rewrites one item in the cached Home payload, so every row and the hero stay in sync. */
+    private fun updateCachedItem(id: UUID, transform: (FindroidItem) -> FindroidItem) {
+        swrStore.mutate(QueryKeys.Home, serializer) { cache ->
+            cache?.let { data ->
+                fun List<FindroidItem>.replace(): List<FindroidItem> = map { item ->
+                    if (item.id == id) transform(item) else item
+                }
+                data.copy(
+                    suggestions = data.suggestions.replace(),
+                    resume = data.resume.replace(),
+                    nextUp = data.nextUp.replace(),
+                    latestBooks = data.latestBooks.replace(),
+                    latestAudiobooks = data.latestAudiobooks.replace(),
+                )
+            }
         }
     }
 

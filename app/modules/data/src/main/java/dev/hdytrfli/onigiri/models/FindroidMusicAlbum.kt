@@ -14,6 +14,7 @@ data class FindroidMusicAlbum(
     @Serializable(with = UuidSerializer::class) val artistId: UUID?,
     val artistName: String?,
     val productionYear: Int?,
+    val genres: List<String> = emptyList(),
     val songCount: Int?,
     val runtimeTicks: Long,
     val favorite: Boolean,
@@ -34,6 +35,7 @@ fun BaseItemDto.toFindroidMusicAlbum(
                 ?: artistItems?.firstOrNull()?.name
                 ?: artists?.joinToString(", "),
         productionYear = productionYear,
+        genres = genres.orEmpty(),
         songCount = songCount ?: childCount,
         runtimeTicks = runTimeTicks ?: 0,
         favorite = userData?.isFavorite == true,

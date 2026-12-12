@@ -14,6 +14,5 @@ data class EpisodeState(
     val moreFromSeason: List<FindroidEpisode> = emptyList(),
     val seasonName: String? = null,
     val showRecommendations: Boolean = true,
-    val displayExtraInfo: Boolean = false,
     val error: Exception? = null,
 )

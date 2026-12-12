@@ -31,6 +31,8 @@ constructor(
             _state.emit(_state.value.copy(error = null))
             try {
                 val season = repository.getSeason(seasonId)
+                // Jellyfin seasons carry no ratings of their own; use the series values.
+                val series = runCatching { repository.getShow(season.seriesId) }.getOrNull()
                 val episodes =
                     repository.getEpisodes(
                         seriesId = season.seriesId,
@@ -41,6 +43,8 @@ constructor(
                     _state.value.copy(
                         season = season,
                         episodes = episodes,
+                        seriesOfficialRating = series?.officialRating,
+                        seriesCommunityRating = series?.communityRating,
                     )
                 )
             } catch (e: CancellationException) {

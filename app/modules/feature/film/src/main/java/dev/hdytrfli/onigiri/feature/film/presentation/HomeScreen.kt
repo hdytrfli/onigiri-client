@@ -5,8 +5,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,15 +34,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.HomeRoute
 import dev.hdytrfli.onigiri.LocalTabReselect
 import dev.hdytrfli.onigiri.core.R as CoreR
-import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeCarousel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeHeroCarousel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeView
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaSectionRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
 import dev.hdytrfli.onigiri.feature.film.presentation.downloads.DownloadsViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.favorites.FavoritesViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeAction
@@ -313,9 +312,15 @@ private fun HomeScreenLayout(
             state = pullToRefreshState,
             showIndicator = false,
         ) {
+            val heroItems =
+                state.suggestionsSection
+                    ?.takeUnless { offlineMode }
+                    ?.items
+                    ?.takeIf { it.isNotEmpty() }
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
-                contentPadding = PaddingValues(top = contentPaddingTop, bottom = paddingBottom),
+                contentPadding = PaddingValues(bottom = paddingBottom),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
             ) {
                 if (!hasContent && !state.isLoading) {
@@ -327,23 +332,19 @@ private fun HomeScreenLayout(
                         )
                     }
                 }
-                state.suggestionsSection
-                    ?.takeUnless { offlineMode }
-                    ?.let { section ->
-                        item(key = section.id) {
-                            Section(
-                                title = stringResource(FilmR.string.suggestions),
-                                titleModifier =
-                                    Modifier.padding(start = paddingStart, end = paddingEnd),
-                            ) {
-                                HomeCarousel(
-                                    items = section.items,
-                                    itemsPadding = itemsPadding,
-                                    onAction = onAction,
-                                )
-                            }
-                        }
+                if (heroItems != null) {
+                    // Full-bleed backdrop carousel: the artwork starts at the top edge, under the
+                    // floating toolbar, instead of below it.
+                    item(key = "home-hero") {
+                        HomeHeroCarousel(
+                            items = heroItems,
+                            onAction = onAction,
+                            modifier = Modifier.animateItem(),
+                        )
                     }
+                } else {
+                    item(key = "home-top-inset") { Spacer(Modifier.height(contentPaddingTop)) }
+                }
                 state.resumeSection?.let { section ->
                     item(key = section.id) {
                         MediaSectionRow(

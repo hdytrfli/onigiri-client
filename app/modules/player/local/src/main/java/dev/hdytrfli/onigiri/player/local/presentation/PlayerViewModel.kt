@@ -21,8 +21,6 @@ import dev.hdytrfli.onigiri.player.core.domain.models.PlayerChapter
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerItem
 import dev.hdytrfli.onigiri.player.core.domain.models.Trickplay
 import dev.hdytrfli.onigiri.player.local.R
-import dev.hdytrfli.onigiri.player.local.domain.PlayerOptionOverrides
-import dev.hdytrfli.onigiri.player.local.domain.PlayerOptionsStore
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueKind
 import dev.hdytrfli.onigiri.player.local.domain.PlaylistManager
@@ -63,7 +61,6 @@ constructor(
     private val repository: JellyfinRepository,
     private val appPreferences: AppPreferences,
     private val trackSelectionStore: TrackSelectionStore,
-    private val playerOptionsStore: PlayerOptionsStore,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel(), Player.Listener {
     val player: MPVPlayer
@@ -81,20 +78,6 @@ constructor(
 
     private val eventsChannel = Channel<PlayerEvents>()
     val eventsChannelFlow = eventsChannel.receiveAsFlow()
-
-    private val _playerOptions =
-        MutableStateFlow(
-            MpvPlayerOptions(
-                videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
-                audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
-                hardwareDecoding = appPreferences.getValue(appPreferences.playerMpvHwdec),
-            )
-        )
-
-    /** Effective decoder options for the current item: per-item overrides over the app defaults. */
-    val playerOptions = _playerOptions.asStateFlow()
-
-    private var playerOptionsItemId: UUID? = null
 
     private val _streamInfo = MutableStateFlow<StreamInfo?>(null)
 
@@ -227,75 +210,6 @@ constructor(
         )
     }
 
-    private fun defaultPlayerOptions(): MpvPlayerOptions =
-        MpvPlayerOptions(
-            videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
-            audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
-            hardwareDecoding = appPreferences.getValue(appPreferences.playerMpvHwdec),
-        )
-
-    private fun loadPlayerOptions(itemId: UUID) {
-        playerOptionsItemId = itemId
-        val defaults = defaultPlayerOptions()
-        val overrides = playerOptionsStore.get(currentScopeKey(), itemId)
-        val effective =
-            MpvPlayerOptions(
-                videoOutput = overrides?.videoOutput ?: defaults.videoOutput,
-                audioOutput = overrides?.audioOutput ?: defaults.audioOutput,
-                hardwareDecoding = overrides?.hardwareDecoding ?: defaults.hardwareDecoding,
-            )
-        _playerOptions.value = effective
-        // The player was built with the app defaults. Re-applying the same vo/ao at runtime makes
-        // mpv rebuild those outputs, which can drop the freshly restored track selections, so only
-        // switch when this item actually has a different override.
-        if (effective.videoOutput != defaults.videoOutput) {
-            player.setVideoOutputRuntime(effective.videoOutput)
-        }
-        if (effective.audioOutput != defaults.audioOutput) {
-            player.setAudioOutputRuntime(effective.audioOutput)
-        }
-        if (effective.hardwareDecoding != defaults.hardwareDecoding) {
-            player.setHardwareDecodingRuntime(effective.hardwareDecoding)
-        }
-    }
-
-    /**
-     * Changes a decoder option for the current item and remembers it for the next time the item
-     * plays. The app-wide options in Settings stay the defaults for other items.
-     */
-    fun setPlayerOption(kind: PlayerOptionKind, value: String) {
-        val current = _playerOptions.value
-        val updated =
-            when (kind) {
-                PlayerOptionKind.VIDEO_OUTPUT -> current.copy(videoOutput = value)
-                PlayerOptionKind.AUDIO_OUTPUT -> current.copy(audioOutput = value)
-                PlayerOptionKind.HARDWARE_DECODING -> current.copy(hardwareDecoding = value)
-            }
-        _playerOptions.value = updated
-
-        when (kind) {
-            PlayerOptionKind.VIDEO_OUTPUT -> player.setVideoOutputRuntime(value)
-            PlayerOptionKind.AUDIO_OUTPUT -> player.setAudioOutputRuntime(value)
-            PlayerOptionKind.HARDWARE_DECODING -> player.setHardwareDecodingRuntime(value)
-        }
-
-        // Use the item that is actually playing, so the choice is stored for it even when the
-        // queue moved on since the player was created.
-        val itemId = currentItemId() ?: playerOptionsItemId ?: return
-        // Store the effective values, so reopening the item restores exactly what was chosen.
-        playerOptionsStore.set(
-            currentScopeKey(),
-            itemId,
-            PlayerOptionOverrides(
-                videoOutput = updated.videoOutput,
-                audioOutput = updated.audioOutput,
-                hardwareDecoding = updated.hardwareDecoding,
-            ),
-        )
-    }
-
-    private fun currentScopeKey(): String = currentTrackScope() ?: "default"
-
     fun initializePlayer(
         itemId: UUID,
         itemKind: String,
@@ -303,7 +217,6 @@ constructor(
         shuffle: Boolean = false,
     ) {
         player.addListener(this)
-        loadPlayerOptions(itemId)
 
         // A different item is about to play: drop the previous item's episode list so the episodes
         // sheet can't show stale data (e.g. when replacing the media via PiP).
@@ -952,19 +865,6 @@ constructor(
         super.onIsPlayingChanged(isPlaying)
         eventsChannel.trySend(PlayerEvents.IsPlayingChanged(isPlaying))
     }
-}
-
-/** The decoder options shown in the player sheet's Player tab. */
-data class MpvPlayerOptions(
-    val videoOutput: String,
-    val audioOutput: String,
-    val hardwareDecoding: String,
-)
-
-enum class PlayerOptionKind {
-    VIDEO_OUTPUT,
-    AUDIO_OUTPUT,
-    HARDWARE_DECODING,
 }
 
 sealed interface PlayerEvents {

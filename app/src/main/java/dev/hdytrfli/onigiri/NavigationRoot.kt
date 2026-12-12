@@ -384,6 +384,7 @@ private fun MainNavigation(
                     startPlayer(itemId, itemKind, startFromBeginning = false, shuffle = true)
             },
     ) {
+        val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
                 NavDisplay(
@@ -413,7 +414,6 @@ private fun MainNavigation(
                         navigator.goBack()
                     }
                 }
-                val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
                 val miniStartInset by
                     animateDpAsState(
                         targetValue = if (suiteVisible) LocalSuiteStartInset.current else 0.dp,

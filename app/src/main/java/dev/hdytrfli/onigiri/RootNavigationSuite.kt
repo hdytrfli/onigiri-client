@@ -195,7 +195,7 @@ fun RootNavigationSuite(
     }
 }
 
-/** Reserves the suite's space so overlaid content never sits under the suite's shape. */
+/** Reserves the bar-shaped suite's space; the rail floats over the content instead. */
 @Composable
 fun SuiteInsetBox(content: @Composable () -> Unit) {
     Box(

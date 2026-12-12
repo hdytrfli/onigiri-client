@@ -285,6 +285,7 @@ private fun PersonSection(
                 direction = Direction.VERTICAL,
                 onClick = { onItemClick(item) },
                 fillWidth = true,
+                thumbnail = thumbnail,
             )
         }
     }

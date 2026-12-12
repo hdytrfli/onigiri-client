@@ -49,6 +49,8 @@ import androidx.media3.common.Player
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
 import coil3.load
+import coil3.request.crossfade
+import coil3.request.transformations
 import com.google.android.material.tabs.TabLayout
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -58,14 +60,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailVie
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueKind
 import dev.hdytrfli.onigiri.player.local.presentation.PlayerEvents
-import dev.hdytrfli.onigiri.player.local.presentation.PlayerOptionKind
 import dev.hdytrfli.onigiri.player.local.presentation.PlayerViewModel
 import dev.hdytrfli.onigiri.presentation.player.MediaDetailContent
 import dev.hdytrfli.onigiri.presentation.player.MediaDetailHeader
 import dev.hdytrfli.onigiri.presentation.player.PlayerEpisodeAdapter
 import dev.hdytrfli.onigiri.presentation.player.PlayerMenuAdapter
 import dev.hdytrfli.onigiri.presentation.player.PlayerMenuItem
-import dev.hdytrfli.onigiri.presentation.player.PlayerOptionsTab
 import dev.hdytrfli.onigiri.presentation.player.PlayerStatsPanel
 import dev.hdytrfli.onigiri.presentation.player.SubtitleOffsetControl
 import dev.hdytrfli.onigiri.presentation.player.formatSubtitleOffset
@@ -76,6 +76,7 @@ import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.utils.BackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.TitleImageConfig
 import dev.hdytrfli.onigiri.utils.PlayerGestureHelper
 import dev.hdytrfli.onigiri.utils.PreviewScrubListener
 import java.text.SimpleDateFormat
@@ -298,8 +299,7 @@ class PlayerActivity : BasePlayerActivity() {
         val videoNameTextView = binding.playerView.findViewById<TextView>(R.id.video_name)
         val videoLogoImageView = binding.playerView.findViewById<ImageView>(R.id.video_logo)
         // Title logo sizing from settings (player width fraction), capped at a fixed 16:9 box.
-        val playerWidthFraction =
-            appPreferences.getValue(appPreferences.titlePlayerWidth).toFloatOrNull() ?: 0.2f
+        val playerWidthFraction = TitleImageConfig().playerWidth
         val logoMaxWidth = (resources.displayMetrics.widthPixels * playerWidthFraction).toInt()
         videoLogoImageView.maxWidth = logoMaxWidth
         videoLogoImageView.maxHeight = (logoMaxWidth * 9f / 16f).toInt()
@@ -410,7 +410,18 @@ class PlayerActivity : BasePlayerActivity() {
                                 if (currentItemLogo != null) {
                                     videoNameTextView.isVisible = false
                                     videoLogoImageView.isVisible = true
-                                    videoLogoImageView.load(currentItemLogo)
+                                    videoLogoImageView.load(
+                                        coil3.request.ImageRequest.Builder(this@PlayerActivity)
+                                            .data(currentItemLogo)
+                                            .transformations(
+                                                dev.hdytrfli.onigiri.feature.film.presentation
+                                                    .components
+                                                    .TrimTransparentTransformation()
+                                            )
+                                            .crossfade(false)
+                                            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
+                                            .build()
+                                    )
                                 } else {
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = false
@@ -593,9 +604,6 @@ class PlayerActivity : BasePlayerActivity() {
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_subtitles))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_speed))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_offset))
-        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_decoding))
-        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_video_output))
-        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_audio_output))
         val selectedOptionsTab = androidx.compose.runtime.mutableStateOf(0)
         optionsOffset.setContent {
             FindroidTheme {
@@ -613,23 +621,6 @@ class PlayerActivity : BasePlayerActivity() {
                                 )
                             },
                         )
-                    4,
-                    5,
-                    6 -> {
-                        val options by viewModel.playerOptions.collectAsStateWithLifecycle()
-                        PlayerOptionsTab(
-                            kind =
-                                when (selectedOptionsTab.value) {
-                                    4 -> PlayerOptionKind.HARDWARE_DECODING
-                                    5 -> PlayerOptionKind.VIDEO_OUTPUT
-                                    else -> PlayerOptionKind.AUDIO_OUTPUT
-                                },
-                            options = options,
-                            onOptionChange = { kind, value ->
-                                viewModel.setPlayerOption(kind, value)
-                            },
-                        )
-                    }
                 }
             }
         }
@@ -907,23 +898,7 @@ class PlayerActivity : BasePlayerActivity() {
                 }
             }
             FindroidTheme {
-                CompositionLocalProvider(
-                    LocalBackdropRatios provides
-                        BackdropRatios(
-                            portrait =
-                                appPreferences
-                                    .getValue(appPreferences.backdropPortraitRatio)
-                                    .toFloat(),
-                            landscape =
-                                appPreferences
-                                    .getValue(appPreferences.backdropLandscapeRatio)
-                                    .toFloat(),
-                            playerSheet =
-                                appPreferences
-                                    .getValue(appPreferences.playerSheetBackdropRatio)
-                                    .toFloatOrNull() ?: (4f / 3f),
-                        )
-                ) {
+                CompositionLocalProvider(LocalBackdropRatios provides BackdropRatios()) {
                     content(detailState)
                 }
             }

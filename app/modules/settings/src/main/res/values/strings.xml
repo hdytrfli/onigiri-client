@@ -34,7 +34,6 @@
     <string name="settings_group_layout_grid">Layout grid</string>
     <string name="settings_group_app">App</string>
     <string name="settings_group_languages">Languages</string>
-    <string name="settings_group_artwork">Artwork</string>
     <string name="settings_group_controls">Controls</string>
     <string name="settings_group_output">Output</string>
     <string name="settings_group_mobile_data">Mobile data</string>
@@ -51,10 +50,6 @@
     <string name="grid_avatar_portrait">Avatars portrait</string>
     <string name="grid_avatar_landscape">Avatars landscape</string>
 
-    <string name="grid_suggestions">Suggestions</string>
-    <string name="grid_suggestions_summary">Suggestions visible in the home screen carousel</string>
-    <string name="grid_suggestion_portrait">Suggestions portrait</string>
-    <string name="grid_suggestion_landscape">Suggestions landscape</string>
     <string name="grid_profiles">Profiles</string>
     <string name="grid_profiles_summary">Profile card size in the profile picker</string>
     <string name="grid_profile_portrait">Profiles portrait</string>
@@ -144,13 +139,6 @@
     <string name="extra_info_summary">Display audio, video, and subtitle information on detail pages</string>
     <string name="show_recommendations">Show Related Content</string>
     <string name="show_recommendations_summary">Display recommendations, collections, and related content on detail pages</string>
-    <string name="backdrop_portrait_ratio">Backdrop portrait ratio</string>
-    <string name="player_sheet_backdrop_ratio">Player sheet backdrop ratio</string>
-    <string name="backdrop_landscape_ratio">Backdrop landscape ratio</string>
-    <string name="title_image">Title image</string>
-    <string name="title_portrait_width">Portrait width</string>
-    <string name="title_landscape_width">Landscape width</string>
-    <string name="title_player_width">Player width</string>
     <string name="mb">MB</string>
     <string name="ms">ms</string>
     <string name="seconds">s</string>
@@ -220,10 +208,6 @@
     <string name="pref_player_stats">Playback statistics</string>
     <string name="pref_player_stats_summary">Show a stats button in the player</string>
     <string name="grid_spacing_summary">Amount of space between items in the grids</string>
-    <string name="backdrop_portrait_ratio_summary">Aspect ratio of backdrops, portrait</string>
-    <string name="player_sheet_backdrop_ratio_summary">Aspect ratio of the image header in the player sheets</string>
-    <string name="backdrop_landscape_ratio_summary">Aspect ratio of backdrops, landscape</string>
-    <string name="title_image_summary">Title widths, portrait, landscape, and the player</string>
     <string name="home_suggestions_summary">Show suggested items on the home screen</string>
     <string name="home_continue_watching_summary">Show a row of items you are partway through</string>
     <string name="home_next_up_summary">Show a row of the next episodes to watch</string>
@@ -314,4 +298,11 @@
     <string name="settings_reader_word_spacing_summary">Extra space between words</string>
     <string name="settings_reader_letter_spacing">Letter spacing</string>
     <string name="settings_reader_letter_spacing_summary">Extra space between letters</string>
+    <string name="settings_group_media_details">Media details</string>
+    <string name="pref_show_media_details">Show by default</string>
+    <string name="pref_show_media_details_summary">Show the resolution, codecs and track list on item pages</string>
+    <string name="pref_all_languages">All languages</string>
+    <string name="pref_all_languages_summary">Search images in every language, not just the metadata language</string>
+    <string name="pref_episode_backdrop">Episode backdrop</string>
+    <string name="pref_episode_backdrop_summary">Image used behind an episode: its still or the show backdrop</string>
 </resources>

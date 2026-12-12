@@ -18,21 +18,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EpisodeGridCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonAction
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonState
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonViewModel
@@ -155,9 +159,8 @@ private fun SeasonScreenLayout(
                         lazyListState = lazyListState,
                         content = {
                             Column(
-                                modifier =
-                                    Modifier.align(Alignment.BottomStart)
-                                        .padding(start = paddingStart, end = paddingEnd)
+                                modifier = headerContentModifier(paddingStart, paddingEnd),
+                                horizontalAlignment = headerHorizontalAlignment(),
                             ) {
                                 ItemTitle(
                                     title = season.seriesName,
@@ -165,43 +168,54 @@ private fun SeasonScreenLayout(
                                     maxLines = 1,
                                 )
                                 Text(
-                                    text = season.name,
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 1,
+                                    text =
+                                        listOfNotNull(
+                                                season.name,
+                                                season.productionYear?.toString(),
+                                            )
+                                            .joinToString(" • "),
                                     style = MaterialTheme.typography.bodyMedium,
+                                    color =
+                                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                                )
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                DetailBadgeRow(
+                                    labels =
+                                        listOf(
+                                            stringResource(
+                                                CoreR.string.items_count,
+                                                state.episodes.size,
+                                            )
+                                        ),
+                                    ageRating = state.seriesOfficialRating,
+                                    rating = state.seriesCommunityRating,
+                                )
+                                Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                DetailActionBar(
+                                    item = season,
+                                    onPlayClick = { startFromBeginning ->
+                                        onAction(
+                                            SeasonAction.Play(
+                                                startFromBeginning = startFromBeginning
+                                            )
+                                        )
+                                    },
+                                    onMarkAsPlayedClick = {
+                                        when (season.played) {
+                                            true -> onAction(SeasonAction.UnmarkAsPlayed)
+                                            false -> onAction(SeasonAction.MarkAsPlayed)
+                                        }
+                                    },
+                                    onMarkAsFavoriteClick = {
+                                        when (season.favorite) {
+                                            true -> onAction(SeasonAction.UnmarkAsFavorite)
+                                            false -> onAction(SeasonAction.MarkAsFavorite)
+                                        }
+                                    },
+                                    canPlay = state.episodes.isNotEmpty(),
                                 )
                             }
                         },
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    season.productionYear?.let { year ->
-                        Text(
-                            text = year.toString(),
-                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    }
-                    ItemButtonsBar(
-                        item = season,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(SeasonAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onMarkAsPlayedClick = {
-                            when (season.played) {
-                                true -> onAction(SeasonAction.UnmarkAsPlayed)
-                                false -> onAction(SeasonAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (season.favorite) {
-                                true -> onAction(SeasonAction.UnmarkAsFavorite)
-                                false -> onAction(SeasonAction.MarkAsFavorite)
-                            }
-                        },
-                        modifier =
-                            Modifier.padding(start = paddingStart, end = paddingEnd).fillMaxWidth(),
-                        canPlay = state.episodes.isNotEmpty(),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     if (season.overview.isNotBlank()) {

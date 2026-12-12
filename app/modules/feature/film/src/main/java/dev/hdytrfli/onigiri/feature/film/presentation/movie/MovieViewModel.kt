@@ -48,7 +48,6 @@ constructor(
                 val guestStars = getGuestStars(movie)
                 val director = getDirector(movie)
                 val writers = getWriters(movie)
-                val displayExtraInfo = appPreferences.getValue(appPreferences.displayExtraInfo)
                 val showRecommendations =
                     appPreferences.getValue(appPreferences.showRecommendations)
                 val (recommendations, collections) =
@@ -78,7 +77,6 @@ constructor(
                         recommendations = recommendations,
                         collections = collections,
                         showRecommendations = showRecommendations,
-                        displayExtraInfo = displayExtraInfo,
                     )
                 )
             } catch (e: CancellationException) {

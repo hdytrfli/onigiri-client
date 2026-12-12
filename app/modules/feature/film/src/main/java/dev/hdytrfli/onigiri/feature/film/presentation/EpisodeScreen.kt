@@ -1,9 +1,12 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,16 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -32,18 +34,21 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HeroFacts
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -59,13 +64,13 @@ import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
 import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
-import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
-import dev.hdytrfli.onigiri.utils.format
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -166,6 +171,7 @@ private fun EpisodeScreenLayout(
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val scrollState = rememberScrollState()
+    val showDetails = LocalShowMediaDetails.current
 
     val spacingScale = LocalContentSpacingScale.current
 
@@ -238,100 +244,69 @@ private fun EpisodeScreenLayout(
                     scrollState = scrollState,
                     content = {
                         Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd)
+                            modifier = headerContentModifier(paddingStart, paddingEnd),
+                            horizontalAlignment = headerHorizontalAlignment(),
                         ) {
-                            val seasonName =
-                                episode.seasonName
-                                    ?: run {
-                                        stringResource(
-                                            CoreR.string.season_number,
-                                            episode.parentIndexNumber,
-                                        )
-                                    }
-                            if (showNamesInHeader) {
-                                Text(
-                                    text =
-                                        "$seasonName - " +
-                                            stringResource(
-                                                id = CoreR.string.episode_number,
-                                                episode.indexNumber,
-                                            ),
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
                             Text(
                                 text = episode.name,
                                 overflow = TextOverflow.Ellipsis,
-                                maxLines = 3,
-                                style = MaterialTheme.typography.headlineMedium,
+                                maxLines = 2,
+                                style =
+                                    MaterialTheme.typography.displaySmall.copy(
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                        textAlign =
+                                            if (LocalHeaderWide.current) {
+                                                androidx.compose.ui.text.style.TextAlign.Start
+                                            } else {
+                                                androidx.compose.ui.text.style.TextAlign.Center
+                                            },
+                                    ),
+                                textAlign =
+                                    if (LocalHeaderWide.current) {
+                                        androidx.compose.ui.text.style.TextAlign.Start
+                                    } else {
+                                        androidx.compose.ui.text.style.TextAlign.Center
+                                    },
+                            )
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            HeroFacts(item = episode, alignStart = LocalHeaderWide.current)
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            DetailBadgeRow(
+                                labels = emptyList(),
+                                ageRating = episode.officialRating,
+                                rating = episode.communityRating,
+                            )
+                            Spacer(Modifier.height(MaterialTheme.spacings.default))
+                            DetailActionBar(
+                                item = episode,
+                                onPlayClick = { startFromBeginning ->
+                                    onAction(
+                                        EpisodeAction.Play(startFromBeginning = startFromBeginning)
+                                    )
+                                },
+                                onMarkAsPlayedClick = {
+                                    when (episode.played) {
+                                        true -> onAction(EpisodeAction.UnmarkAsPlayed)
+                                        false -> onAction(EpisodeAction.MarkAsPlayed)
+                                    }
+                                },
+                                onMarkAsFavoriteClick = {
+                                    when (episode.favorite) {
+                                        true -> onAction(EpisodeAction.UnmarkAsFavorite)
+                                        false -> onAction(EpisodeAction.MarkAsFavorite)
+                                    }
+                                },
                             )
                         }
                     },
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        episode.premiereDate?.let { premiereDate ->
-                            Text(
-                                text = premiereDate.format(),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        Text(
-                            text =
-                                stringResource(
-                                    CoreR.string.runtime_minutes,
-                                    episode.runtimeTicks.div(600000000),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        episode.communityRating?.let { communityRating ->
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = Yellow,
-                                )
-                                Spacer(Modifier.width(MaterialTheme.spacings.extraSmall))
-                                Text(
-                                    text = "%.1f".format(communityRating),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    state.videoMetadata?.let { videoMetadata ->
-                        VideoMetadataBar(videoMetadata)
-                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    }
-                    ItemButtonsBar(
-                        item = episode,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(EpisodeAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onMarkAsPlayedClick = {
-                            when (episode.played) {
-                                true -> onAction(EpisodeAction.UnmarkAsPlayed)
-                                false -> onAction(EpisodeAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (episode.favorite) {
-                                true -> onAction(EpisodeAction.UnmarkAsFavorite)
-                                false -> onAction(EpisodeAction.MarkAsFavorite)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                    Text(
+                        text = stringResource(CoreR.string.overview_label),
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                     OverviewText(text = episode.overview, maxCollapsedLines = 3)
                     Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     if (state.director != null || state.writers.isNotEmpty()) {
@@ -342,9 +317,17 @@ private fun EpisodeScreenLayout(
                         )
                         Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                     }
-                    if (state.displayExtraInfo && state.videoMetadata != null) {
-                        ExtraInfoText(videoMetadata = state.videoMetadata)
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    AnimatedVisibility(
+                        visible = showDetails && state.videoMetadata != null,
+                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
+                    ) {
+                        Column {
+                            state.videoMetadata?.let { videoMetadata ->
+                                ExtraInfoText(videoMetadata = videoMetadata)
+                            }
+                            Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        }
                     }
                 }
                 if (state.actors.isNotEmpty()) {

@@ -131,6 +131,14 @@ constructor(
                                                     backendPreference =
                                                         appPreferences.playerAlwaysPlaySubtitles,
                                                 ),
+                                                PreferenceSwitch(
+                                                    nameStringResource =
+                                                        R.string.pref_all_languages,
+                                                    descriptionStringRes =
+                                                        R.string.pref_all_languages_summary,
+                                                    backendPreference =
+                                                        appPreferences.imageSearchAllLanguages,
+                                                ),
                                             ),
                                     )
                                 ),
@@ -207,19 +215,30 @@ constructor(
                                                     backendPreference = appPreferences.playerStats,
                                                 ),
                                                 PreferenceSwitch(
-                                                    nameStringResource = R.string.extra_info,
-                                                    descriptionStringRes =
-                                                        R.string.extra_info_summary,
-                                                    backendPreference =
-                                                        appPreferences.displayExtraInfo,
-                                                ),
-                                                PreferenceSwitch(
                                                     nameStringResource =
                                                         R.string.show_recommendations,
                                                     descriptionStringRes =
                                                         R.string.show_recommendations_summary,
                                                     backendPreference =
                                                         appPreferences.showRecommendations,
+                                                ),
+                                                PreferenceSwitch(
+                                                    nameStringResource =
+                                                        R.string.pref_show_media_details,
+                                                    descriptionStringRes =
+                                                        R.string.pref_show_media_details_summary,
+                                                    backendPreference =
+                                                        appPreferences.showMediaDetails,
+                                                ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_episode_backdrop,
+                                                    descriptionStringRes =
+                                                        R.string.pref_episode_backdrop_summary,
+                                                    backendPreference =
+                                                        appPreferences.episodeBackdrop,
+                                                    options = R.array.episode_backdrop_options,
+                                                    optionValues = R.array.episode_backdrop_values,
                                                 ),
                                             ),
                                     ),
@@ -322,40 +341,6 @@ constructor(
                                                         ),
                                                 ),
                                                 PreferenceSliders(
-                                                    nameStringResource = R.string.grid_suggestions,
-                                                    descriptionStringRes =
-                                                        R.string.grid_suggestions_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string
-                                                                        .grid_suggestion_portrait,
-                                                                descriptionStringRes =
-                                                                    R.string
-                                                                        .grid_suggestions_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridSuggestionColumnsPortrait,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string
-                                                                        .grid_suggestion_landscape,
-                                                                descriptionStringRes =
-                                                                    R.string
-                                                                        .grid_suggestions_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridSuggestionColumnsLandscape,
-                                                            ),
-                                                        ),
-                                                ),
-                                                PreferenceSliders(
                                                     nameStringResource = R.string.grid_profiles,
                                                     descriptionStringRes =
                                                         R.string.grid_profiles_summary,
@@ -393,94 +378,6 @@ constructor(
                                                     backendPreference = appPreferences.gridSpacing,
                                                     options = R.array.grid_spacing_options,
                                                     optionValues = R.array.grid_spacing_values,
-                                                ),
-                                            ),
-                                    ),
-                                    PreferenceGroup(
-                                        nameStringResource = R.string.settings_group_artwork,
-                                        preferences =
-                                            listOf(
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.backdrop_portrait_ratio,
-                                                    descriptionStringRes =
-                                                        R.string.backdrop_portrait_ratio_summary,
-                                                    optionIcon = OptionIcon.Portrait,
-                                                    backendPreference =
-                                                        appPreferences.backdropPortraitRatio,
-                                                    options = R.array.backdrop_ratios,
-                                                    optionValues = R.array.backdrop_ratios_values,
-                                                ),
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.backdrop_landscape_ratio,
-                                                    descriptionStringRes =
-                                                        R.string.backdrop_landscape_ratio_summary,
-                                                    optionIcon = OptionIcon.Landscape,
-                                                    backendPreference =
-                                                        appPreferences.backdropLandscapeRatio,
-                                                    options = R.array.backdrop_ratios,
-                                                    optionValues = R.array.backdrop_ratios_values,
-                                                ),
-                                                PreferenceSelect(
-                                                    nameStringResource =
-                                                        R.string.player_sheet_backdrop_ratio,
-                                                    descriptionStringRes =
-                                                        R.string
-                                                            .player_sheet_backdrop_ratio_summary,
-                                                    optionIcon = OptionIcon.Landscape,
-                                                    backendPreference =
-                                                        appPreferences.playerSheetBackdropRatio,
-                                                    options = R.array.backdrop_ratios,
-                                                    optionValues = R.array.backdrop_ratios_values,
-                                                ),
-                                                // One entry, one dialog: the title image's
-                                                // portrait, landscape, and player widths.
-                                                PreferenceSliders(
-                                                    nameStringResource = R.string.title_image,
-                                                    descriptionStringRes =
-                                                        R.string.title_image_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.title_portrait_width,
-                                                                descriptionStringRes =
-                                                                    R.string.title_image_summary,
-                                                                options =
-                                                                    R.array.title_width_options,
-                                                                optionValues =
-                                                                    R.array.title_width_values,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .titlePortraitWidth,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.title_landscape_width,
-                                                                descriptionStringRes =
-                                                                    R.string.title_image_summary,
-                                                                options =
-                                                                    R.array.title_width_options_low,
-                                                                optionValues =
-                                                                    R.array.title_width_values_low,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .titleLandscapeWidth,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.title_player_width,
-                                                                descriptionStringRes =
-                                                                    R.string.title_image_summary,
-                                                                options =
-                                                                    R.array.title_width_options_low,
-                                                                optionValues =
-                                                                    R.array.title_width_values_low,
-                                                                backendPreference =
-                                                                    appPreferences.titlePlayerWidth,
-                                                            ),
-                                                        ),
                                                 ),
                                             ),
                                     ),
@@ -977,139 +874,69 @@ constructor(
                                         nameStringResource = R.string.settings_group_mpv,
                                         preferences =
                                             listOf(
-                                                PreferenceCategory(
-                                                    nameStringResource = R.string.mpv_options,
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_player_mpv_hwdec,
                                                     descriptionStringRes =
-                                                        R.string.mpv_options_summary,
+                                                        R.string.pref_player_mpv_hwdec_summary,
+                                                    optionIcon = OptionIcon.Decode,
+                                                    backendPreference =
+                                                        appPreferences.playerMpvHwdec,
+                                                    options = R.array.mpv_hwdec_options,
+                                                    optionValues = R.array.mpv_hwdec,
+                                                ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_player_mpv_vo,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_vo_summary,
+                                                    optionIcon = OptionIcon.Monitor,
+                                                    backendPreference = appPreferences.playerMpvVo,
+                                                    options = R.array.mpv_vo_options,
+                                                    optionValues = R.array.mpv_vos,
+                                                ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_player_mpv_ao,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_ao_summary,
+                                                    optionIcon = OptionIcon.AudioOutput,
+                                                    backendPreference = appPreferences.playerMpvAo,
+                                                    options = R.array.mpv_ao_options,
+                                                    optionValues = R.array.mpv_aos,
+                                                ),
+                                                PreferenceFileEdit(
+                                                    nameStringResource = R.string.edit_file_title,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_edit_conf_summary,
+                                                    filePath = "mpv/mpv.conf",
                                                     onClick = {
                                                         viewModelScope.launch {
                                                             eventsChannel.send(
-                                                                SettingsEvent.NavigateToSettings(
-                                                                    lastIndexes +
-                                                                        it.nameStringResource
-                                                                )
+                                                                SettingsEvent
+                                                                    .NavigateToSettingsFileEdit(
+                                                                        it.filePath
+                                                                    )
                                                             )
                                                         }
                                                     },
-                                                    nestedPreferenceGroups =
-                                                        listOf(
-                                                            PreferenceGroup(
-                                                                nameStringResource =
-                                                                    R.string.settings_group_output,
-                                                                preferences =
-                                                                    listOf(
-                                                                        PreferenceSelect(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .pref_player_mpv_hwdec,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_hwdec_summary,
-                                                                            optionIcon =
-                                                                                OptionIcon.Decode,
-                                                                            backendPreference =
-                                                                                appPreferences
-                                                                                    .playerMpvHwdec,
-                                                                            options =
-                                                                                R.array
-                                                                                    .mpv_hwdec_options,
-                                                                            optionValues =
-                                                                                R.array.mpv_hwdec,
-                                                                        ),
-                                                                        PreferenceSelect(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .pref_player_mpv_vo,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_vo_summary,
-                                                                            optionIcon =
-                                                                                OptionIcon.Monitor,
-                                                                            backendPreference =
-                                                                                appPreferences
-                                                                                    .playerMpvVo,
-                                                                            options =
-                                                                                R.array
-                                                                                    .mpv_vo_options,
-                                                                            optionValues =
-                                                                                R.array.mpv_vos,
-                                                                        ),
-                                                                        PreferenceSelect(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .pref_player_mpv_ao,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_ao_summary,
-                                                                            optionIcon =
-                                                                                OptionIcon
-                                                                                    .AudioOutput,
-                                                                            backendPreference =
-                                                                                appPreferences
-                                                                                    .playerMpvAo,
-                                                                            options =
-                                                                                R.array
-                                                                                    .mpv_ao_options,
-                                                                            optionValues =
-                                                                                R.array.mpv_aos,
-                                                                        ),
-                                                                    ),
-                                                            ),
-                                                            PreferenceGroup(
-                                                                nameStringResource =
-                                                                    R.string.advanced,
-                                                                preferences =
-                                                                    listOf(
-                                                                        PreferenceFileEdit(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .edit_file_title,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_edit_conf_summary,
-                                                                            filePath =
-                                                                                "mpv/mpv.conf",
-                                                                            onClick = {
-                                                                                viewModelScope
-                                                                                    .launch {
-                                                                                        eventsChannel
-                                                                                            .send(
-                                                                                                SettingsEvent
-                                                                                                    .NavigateToSettingsFileEdit(
-                                                                                                        it
-                                                                                                            .filePath
-                                                                                                    )
-                                                                                            )
-                                                                                    }
-                                                                            },
-                                                                        ),
-                                                                        PreferenceFileEdit(
-                                                                            nameStringResource =
-                                                                                R.string
-                                                                                    .edit_file_title,
-                                                                            descriptionStringRes =
-                                                                                R.string
-                                                                                    .pref_player_mpv_edit_input_summary,
-                                                                            filePath =
-                                                                                "mpv/input.conf",
-                                                                            onClick = {
-                                                                                viewModelScope
-                                                                                    .launch {
-                                                                                        eventsChannel
-                                                                                            .send(
-                                                                                                SettingsEvent
-                                                                                                    .NavigateToSettingsFileEdit(
-                                                                                                        it
-                                                                                                            .filePath
-                                                                                                    )
-                                                                                            )
-                                                                                    }
-                                                                            },
-                                                                        ),
-                                                                    ),
-                                                            ),
-                                                        ),
-                                                )
+                                                ),
+                                                PreferenceFileEdit(
+                                                    nameStringResource = R.string.edit_file_title,
+                                                    descriptionStringRes =
+                                                        R.string.pref_player_mpv_edit_input_summary,
+                                                    filePath = "mpv/input.conf",
+                                                    onClick = {
+                                                        viewModelScope.launch {
+                                                            eventsChannel.send(
+                                                                SettingsEvent
+                                                                    .NavigateToSettingsFileEdit(
+                                                                        it.filePath
+                                                                    )
+                                                            )
+                                                        }
+                                                    },
+                                                ),
                                             ),
                                     ),
                                     PreferenceGroup(

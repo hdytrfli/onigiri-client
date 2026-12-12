@@ -6,12 +6,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
-/** The tile shapes the app's grids use, plus the home carousel's suggestions density. */
+/** The tile shapes the app's grids use. */
 enum class GridSize {
     POSTER,
     THUMBNAIL,
     AVATAR,
-    SUGGESTIONS,
     PROFILE,
 }
 
@@ -36,9 +35,6 @@ data class GridColumns(
     /** Cast, crew and author avatars; defaults to one more column than the primary grid. */
     val avatarPortrait: Int = 3,
     val avatarLandscape: Int = 5,
-    /** How many suggestions the home carousel shows at once, per orientation. */
-    val suggestionPortrait: Int = 1,
-    val suggestionLandscape: Int = 3,
     /** How many profile cards fit in one row of the profile picker. */
     val profilePortrait: Int = 4,
     val profileLandscape: Int = 6,
@@ -48,7 +44,6 @@ data class GridColumns(
             GridSize.POSTER -> if (isLandscape) posterLandscape else posterPortrait
             GridSize.THUMBNAIL -> if (isLandscape) thumbnailLandscape else thumbnailPortrait
             GridSize.AVATAR -> if (isLandscape) avatarLandscape else avatarPortrait
-            GridSize.SUGGESTIONS -> if (isLandscape) suggestionLandscape else suggestionPortrait
             GridSize.PROFILE -> if (isLandscape) profileLandscape else profilePortrait
         }
 }

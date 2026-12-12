@@ -33,6 +33,7 @@ data class FindroidShow(
     val productionYear: Int?,
     @Serializable(with = LocalDateTimeSerializer::class) val endDate: DateTime?,
     val trailer: String?,
+    val originalLanguage: String? = null,
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter> = emptyList(),
 ) : FindroidItem
@@ -59,6 +60,7 @@ fun BaseItemDto.toFindroidShow(jellyfinRepository: JellyfinRepository): Findroid
         productionYear = productionYear,
         endDate = endDate,
         trailer = remoteTrailers?.getOrNull(0)?.url,
+        originalLanguage = null,
         images = toFindroidImages(jellyfinRepository),
     )
 }

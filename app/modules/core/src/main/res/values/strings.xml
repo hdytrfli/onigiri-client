@@ -24,6 +24,8 @@
     <string name="show_stacktrace">Show stacktrace</string>
     <string name="retry">Retry</string>
     <string name="refresh">Refresh</string>
+    <string name="all_languages">All languages</string>
+    <string name="all_languages_summary">Include images in every language</string>
     <string name="refresh_metadata">Refresh metadata</string>
     <string name="refresh_mode">Refresh mode</string>
     <string name="refresh_mode_scan">Scan for new and updated files</string>
@@ -84,6 +86,9 @@
     <string name="device_name">Device name</string>
     <string name="error_preparing_player_items">Error preparing player items.</string>
     <string name="view_details">View details</string>
+    <string name="media_details">Media details</string>
+    <string name="show_media_details">Show media details</string>
+    <string name="more">More</string>
     <string name="view_details_underlined"><u>View details</u></string>
     <string name="unknown_error">Unknown error</string>
   	<string name="search_hint">Search movies, shows, episodes…</string>
@@ -107,6 +112,14 @@
     <string name="display_rating">Community rating</string>
     <string name="display_age_rating">Age rating</string>
     <string name="episodes_label">Episodes</string>
+    <string name="overview_label">Overview</string>
+    <string name="hero_kind_movie">Movie</string>
+    <string name="hero_kind_show">Series</string>
+    <string name="hero_kind_episode">Episode</string>
+    <string name="not_rated">Not rated</string>
+    <string name="hero_runtime_minutes">%1$d m</string>
+    <string name="hero_runtime_hours">%1$d h %2$d m</string>
+    <string name="hero_runtime_hours_only">%1$d h</string>
     <string name="trailers_label">Trailers</string>
     <string name="music_videos_label">Music videos</string>
     <string name="person_born">Born: %1$s</string>
@@ -245,4 +258,10 @@
     <string name="image_type_menu">Menu</string>
     <string name="image_type_profile">Profile</string>
     <string name="image_type_screenshot">Screenshot</string>
+    <string name="duration_hour_minutes">1 hour %1$d minutes</string>
+    <string name="duration_hour">1 hour</string>
+    <string name="duration_minute">1 minute</string>
+    <string name="duration_hours_minutes">%1$d hours %2$d minutes</string>
+    <string name="duration_hours">%1$d hours</string>
+    <string name="duration_minutes">%1$d minutes</string>
 </resources>

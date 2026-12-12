@@ -1,9 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -32,16 +29,19 @@ import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionActio
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemButtonsBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
+import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
@@ -192,13 +192,45 @@ private fun CollectionDetailLayout(
                             scrollState = scrollState,
                             content = {
                                 Column(
-                                    modifier =
-                                        Modifier.align(Alignment.BottomStart)
-                                            .padding(start = paddingStart, end = paddingEnd)
+                                    modifier = headerContentModifier(paddingStart, paddingEnd),
+                                    horizontalAlignment = headerHorizontalAlignment(),
                                 ) {
                                     ItemTitle(
                                         title = collection.name,
                                         logoUri = collection.images.logo,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    Text(
+                                        text =
+                                            listOfNotNull(
+                                                    stringResource(
+                                                        CoreR.string.items_count,
+                                                        state.items.size,
+                                                    ),
+                                                    yearRange,
+                                                )
+                                                .joinToString(" • "),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color =
+                                            MaterialTheme.colorScheme.onBackground.copy(
+                                                alpha = 0.85f
+                                            ),
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    DetailBadgeRow(
+                                        labels = collection.genres.take(3),
+                                        ageRating = collection.officialRating,
+                                        rating = collection.communityRating,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                    DetailActionBar(
+                                        item = collection,
+                                        onPlayClick = { onPlayAll(it) },
+                                        onMarkAsPlayedClick = onTogglePlayed,
+                                        onMarkAsFavoriteClick = onToggleFavorite,
+                                        onShuffleClick = onShuffle,
+                                        playLabel = stringResource(CoreR.string.play_all),
+                                        canPlay = state.items.isNotEmpty(),
                                     )
                                 }
                             },
@@ -206,38 +238,14 @@ private fun CollectionDetailLayout(
                         Column(
                             modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
                         ) {
+                            Text(
+                                text = stringResource(CoreR.string.overview_label),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            Row(
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.small),
-                                verticalAlignment = Alignment.Bottom,
-                            ) {
-                                Text(
-                                    text =
-                                        stringResource(CoreR.string.items_count, state.items.size),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                yearRange?.let { range ->
-                                    Text(text = range, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
                             if (collection.overview.isNotBlank()) {
                                 Spacer(Modifier.height(MaterialTheme.spacings.small))
                                 OverviewText(text = collection.overview, maxCollapsedLines = 3)
-                            }
-                            if (state.items.isNotEmpty()) {
-                                Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                ItemButtonsBar(
-                                    item = collection,
-                                    onPlayClick = onPlayAll,
-                                    onMarkAsPlayedClick = onTogglePlayed,
-                                    onMarkAsFavoriteClick = onToggleFavorite,
-                                    onShuffleClick = onShuffle,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    showRestartButton = false,
-                                    playLabel = stringResource(CoreR.string.play_all),
-                                    forcePlayEnabled = true,
-                                )
                             }
                             Spacer(Modifier.height(MaterialTheme.spacings.medium))
                         }
