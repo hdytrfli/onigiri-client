@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidItem
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
@@ -43,6 +44,9 @@ constructor(
     private var observeJob: Job? = null
 
     fun loadItems(parentId: UUID, force: Boolean = false) {
+        ItemPreviewCache.getAs<FindroidBoxSet>(parentId)?.let { cached ->
+            _state.value = _state.value.copy(collection = cached)
+        }
         _state.value =
             _state.value.copy(
                 displayFields =

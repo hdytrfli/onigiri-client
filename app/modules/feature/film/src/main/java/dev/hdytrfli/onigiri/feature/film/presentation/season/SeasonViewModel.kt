@@ -3,6 +3,8 @@ package dev.hdytrfli.onigiri.feature.film.presentation.season
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.models.FindroidSeason
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
@@ -27,6 +29,9 @@ constructor(
 
     fun loadSeason(seasonId: UUID) {
         this.seasonId = seasonId
+        ItemPreviewCache.getAs<FindroidSeason>(seasonId)?.let { cached ->
+            _state.value = _state.value.copy(season = cached, episodes = cached.episodes)
+        }
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))
             try {

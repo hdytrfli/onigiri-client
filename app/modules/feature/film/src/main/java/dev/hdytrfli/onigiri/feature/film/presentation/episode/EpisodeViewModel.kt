@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
+import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
@@ -33,6 +35,9 @@ constructor(
     lateinit var episodeId: UUID
 
     fun loadEpisode(episodeId: UUID) {
+        ItemPreviewCache.getAs<FindroidEpisode>(episodeId)?.let { cached ->
+            _state.value = _state.value.copy(episode = cached)
+        }
         this.episodeId = episodeId
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))

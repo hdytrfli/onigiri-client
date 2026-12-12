@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.player.local.music.MusicPlayerManager
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
@@ -44,6 +45,9 @@ constructor(
     private var loadedId: UUID? = null
 
     fun load(bookId: UUID, force: Boolean = false) {
+        ItemPreviewCache.getAs<FindroidBook>(bookId)?.let { cached ->
+            _state.value = _state.value.copy(item = cached)
+        }
         if (!force && loadedId == bookId) return
         loadedId = bookId
         viewModelScope.launch {

@@ -79,6 +79,7 @@ import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidVideo
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.models.MusicFavoriteKind
 import dev.hdytrfli.onigiri.navigation.navigateOrReuse
 import dev.hdytrfli.onigiri.navigation.resumedAction
@@ -995,6 +996,7 @@ private fun navigateToSearchResult(
 }
 
 private fun navigateToItem(navigator: Navigator, item: FindroidItem) {
+    ItemPreviewCache.put(item)
     when (item) {
         is FindroidBook ->
             navigator.navigate(
