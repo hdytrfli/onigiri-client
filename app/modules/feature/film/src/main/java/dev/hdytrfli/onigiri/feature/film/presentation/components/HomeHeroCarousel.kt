@@ -161,6 +161,7 @@ private fun FadeHero(
                 loader.enqueue(
                     ImageRequest.Builder(context)
                         .data(uri)
+                        .size(coil3.size.Size(600, 600))
                         .transformations(TrimTransparentTransformation())
                         .crossfade(false)
                         .memoryCachePolicy(CachePolicy.ENABLED)
@@ -361,8 +362,9 @@ private fun HeroSlide(
                     remember(context, backdrop) {
                         ImageRequest.Builder(context)
                             .data(backdrop)
-                            // Keep it in the memory cache: the carousel reuses the same art across
-                            // slides, and a disk reload showed as a flash.
+                            // Same size and cache policy as the prefetch and detail headers,
+                            // so a cached backdrop never falls back to the blur placeholder.
+                            .size(coil3.size.Size(1600, 900))
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .build()
                     }
@@ -535,6 +537,7 @@ private fun HeroLogo(logo: Uri, name: String) {
         remember(context, logo) {
             ImageRequest.Builder(context)
                 .data(logo)
+                .size(coil3.size.Size(600, 600))
                 .transformations(TrimTransparentTransformation())
                 .crossfade(false)
                 // Cached in memory: the slide swap would otherwise reload and flash.

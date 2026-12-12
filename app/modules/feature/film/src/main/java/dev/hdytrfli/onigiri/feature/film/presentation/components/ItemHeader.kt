@@ -87,9 +87,10 @@ fun ItemHeader(
         remember(context, backdropUri) {
             ImageRequest.Builder(context)
                 .data(backdropUri)
-                // Backdrops are multi-megabyte bitmaps: let the disk cache serve them instead of
-                // keeping them in the shared memory pool.
-                .memoryCachePolicy(CachePolicy.DISABLED)
+                // Same size and memory cache as the hero prefetch, so a cached backdrop is
+                // ready on the first frame of the detail page.
+                .size(coil3.size.Size(1600, 900))
+                .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
         }
 
@@ -155,9 +156,10 @@ fun ItemHeader(
         remember(context, backdropUri) {
             ImageRequest.Builder(context)
                 .data(backdropUri)
-                // Backdrops are multi-megabyte bitmaps: let the disk cache serve them instead of
-                // keeping them in the shared memory pool.
-                .memoryCachePolicy(CachePolicy.DISABLED)
+                // Same size and memory cache as the hero prefetch, so a cached backdrop is
+                // ready on the first frame of the detail page.
+                .size(coil3.size.Size(1600, 900))
+                .memoryCachePolicy(CachePolicy.ENABLED)
                 .build()
         }
 

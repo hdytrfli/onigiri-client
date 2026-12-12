@@ -78,7 +78,8 @@ constructor(
                         launch {
                             val recommendations = runCatching {
                                 repository.getSimilarItems(showId)
-                            }.getOrDefault(emptyList())
+                            }
+                                .getOrDefault(emptyList())
                             _state.emit(
                                 _state.value.copy(
                                     recommendations = recommendations,
@@ -89,7 +90,8 @@ constructor(
                         launch {
                             val collections = runCatching {
                                 repository.getItemCollections(showId)
-                            }.getOrDefault(emptyList())
+                            }
+                                .getOrDefault(emptyList())
                             _state.emit(_state.value.copy(collections = collections))
                         }
                     }

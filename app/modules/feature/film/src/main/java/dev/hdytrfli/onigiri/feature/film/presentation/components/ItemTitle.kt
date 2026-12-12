@@ -64,6 +64,7 @@ fun ItemTitle(
             remember(context, logoUri) {
                 ImageRequest.Builder(context)
                     .data(logoUri)
+                    .size(coil3.size.Size(600, 600))
                     .transformations(TrimTransparentTransformation())
                     .crossfade(false)
                     // Warmed by the hero's preload, so the first slide has no decode flash.
