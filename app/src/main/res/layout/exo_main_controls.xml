@@ -257,9 +257,8 @@
 
             <ImageView
                 android:id="@+id/video_logo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:adjustViewBounds="true"
+                android:layout_width="240dp"
+                android:layout_height="100dp"
                 android:scaleType="fitStart"
                 android:visibility="gone"
                 tools:ignore="ContentDescription" />

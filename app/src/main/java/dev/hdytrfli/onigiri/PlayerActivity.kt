@@ -403,6 +403,7 @@ class PlayerActivity : BasePlayerActivity() {
                         Timber.d("$uiState")
                         uiState.apply {
                             // Title (logo image when available, else text)
+                            Timber.d("Player overlay logo: %s", currentItemLogo)
                             if (currentItemLogo != lastLogo) {
                                 lastLogo = currentItemLogo
                                 if (currentItemLogo != null) {

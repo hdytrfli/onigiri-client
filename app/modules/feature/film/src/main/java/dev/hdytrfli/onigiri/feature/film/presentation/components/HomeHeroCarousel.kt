@@ -266,16 +266,6 @@ private fun FadeHero(
         }
 
         val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-        HeroBadgeRow(
-            item = items[index],
-            modifier =
-                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
-                    .padding(
-                        start = if (wide) HERO_WIDE_SIDE_PADDING else 0.dp,
-                        bottom = HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
-                    ),
-        )
-
         // One action row for the whole carousel, so it stays put while the slides move; only the
         // watched/favourite indicators change with the commit.
         Box(
@@ -594,6 +584,19 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             else -> null
         }
     val duration = formatDuration(item.runtimeTicks)
+    val seasonsCount =
+        when (item) {
+            is FindroidShow -> item.seasons.size
+            else -> null
+        }
+    val secondaryFact =
+        seasonsCount?.let { count ->
+            if (count == 1) {
+                stringResource(CoreR.string.one_season)
+            } else {
+                stringResource(CoreR.string.seasons_count, count)
+            }
+        } ?: duration
     // Jellyfin's original title is the title in the item's original language; only show it when it
     //   // differs from the localized title, otherwise it is just the same name twice.
     val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
@@ -623,7 +626,7 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
             else ->
                 listOfNotNull(
                         originalTitle ?: kind,
-                        duration,
+                        secondaryFact,
                         year?.toString(),
                     )
                     .joinToString(" • ")
@@ -635,17 +638,7 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
         textAlign = textAlign,
     )
-}
 
-/** Genre/rating badges, drawn as a persistent overlay so they never fade with the slides. */
-@Composable
-fun HeroBadgeRow(item: FindroidItem, modifier: Modifier = Modifier) {
-    val genres =
-        when (item) {
-            is FindroidMovie -> item.genres
-            is FindroidShow -> item.genres
-            else -> emptyList()
-        }
     val officialRating =
         when (item) {
             is FindroidMovie -> item.officialRating
@@ -661,7 +654,6 @@ fun HeroBadgeRow(item: FindroidItem, modifier: Modifier = Modifier) {
 
     if (genres.isNotEmpty() || officialRating != null || communityRating != null) {
         Row(
-            modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
