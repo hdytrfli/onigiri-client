@@ -49,13 +49,10 @@ import androidx.media3.common.Player
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
 import coil3.load
-import coil3.request.crossfade
-import coil3.request.transformations
 import com.google.android.material.tabs.TabLayout
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.databinding.ActivityPlayerBinding
-import dev.hdytrfli.onigiri.feature.film.presentation.components.TrimTransparentTransformation
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailViewModel
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
@@ -299,20 +296,12 @@ class PlayerActivity : BasePlayerActivity() {
 
         val videoNameTextView = binding.playerView.findViewById<TextView>(R.id.video_name)
         val videoLogoImageView = binding.playerView.findViewById<ImageView>(R.id.video_logo)
-        // The overlay uses the same title-logo rule as the rest of the app, at the smaller scale.
-        val density = resources.displayMetrics.density
-        val logoSize =
-            TitleImageConfig()
-                .size(
-                    screenWidthDp = (resources.displayMetrics.widthPixels / density).toInt(),
-                    screenHeightDp = (resources.displayMetrics.heightPixels / density).toInt(),
-                    isLandscape =
-                        resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
-                    isTablet = resources.configuration.smallestScreenWidthDp >= 600,
-                    compact = true,
-                )
-        videoLogoImageView.maxWidth = (logoSize.minWidth.value * density).toInt()
-        videoLogoImageView.maxHeight = (logoSize.maxHeight.value * density).toInt()
+        // Keep the overlay logo on the simple, reliable path: a plain image load in the smaller
+        // player-sized box. The trimmed/measured path is for Compose title slots only.
+        val playerWidthFraction = TitleImageConfig().playerWidth
+        val logoMaxWidth = (resources.displayMetrics.widthPixels * playerWidthFraction).toInt()
+        videoLogoImageView.maxWidth = logoMaxWidth
+        videoLogoImageView.maxHeight = (logoMaxWidth * 9f / 16f).toInt()
         // The title line is full width; only the logo image is constrained by the setting.
         videoNameTextView.maxWidth = resources.displayMetrics.widthPixels - 32
         val videoDescriptionTextView =
@@ -419,14 +408,7 @@ class PlayerActivity : BasePlayerActivity() {
                                 if (currentItemLogo != null) {
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = true
-                                    videoLogoImageView.load(
-                                        coil3.request.ImageRequest.Builder(this@PlayerActivity)
-                                            .data(currentItemLogo)
-                                            .transformations(TrimTransparentTransformation())
-                                            .crossfade(false)
-                                            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-                                            .build()
-                                    )
+                                    videoLogoImageView.load(currentItemLogo)
                                 } else {
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = false

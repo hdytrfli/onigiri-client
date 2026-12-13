@@ -46,8 +46,6 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.request.crossfade
-import coil3.request.transformations
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeAction
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
@@ -126,17 +124,8 @@ private fun FadeHero(
                         .build()
                 )
             }
-            item.images.logo?.let { uri ->
-                loader.enqueue(
-                    ImageRequest.Builder(context)
-                        .data(uri)
-                        .transformations(TrimTransparentTransformation())
-                        .crossfade(false)
-                        .memoryCachePolicy(CachePolicy.ENABLED)
-                        .build()
-                )
-            }
         }
+        TitleLogoPrefetch.warmAll(context, items.mapNotNull { it.images.logo })
     }
 
     fun moveTo(target: Float, durationMs: Int) {
