@@ -28,19 +28,15 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R
 import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
@@ -190,64 +186,41 @@ fun BookDetailScreen(
 
                 Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                     ItemHeader(item = item, scrollState = scrollState) {
-                        Column(
-                            modifier = headerContentModifier(paddingStart, paddingEnd),
-                            horizontalAlignment = headerHorizontalAlignment(),
-                        ) {
-                            ItemTitle(
-                                title = item.name,
-                                logoUri = item.images.logo,
-                                maxLines = 2,
-                            )
-                            (item.productionYear ?: item.premiereDate?.year)?.let { year ->
-                                Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                Text(
-                                    text = year.toString(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color =
-                                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                                )
-                            }
-                            Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            DetailBadgeRow(
-                                labels =
-                                    listOfNotNull(
-                                        if (item.isAudiobook) {
-                                            stringResource(CoreR.string.audiobooks_label)
-                                        } else {
-                                            null
-                                        },
-                                        *item.genres.take(3).toTypedArray(),
-                                    )
-                            )
-                            Spacer(Modifier.height(MaterialTheme.spacings.default))
-                            DetailActionBar(
-                                item = item,
-                                onPlayClick = { startFromBeginning ->
-                                    when {
-                                        audiobook -> {
-                                            viewModel.playAudiobook(item)
-                                            onOpenPlayer()
-                                        }
-                                        readable -> onRead(item, startFromBeginning)
-                                    }
-                                },
-                                onMarkAsPlayedClick = {
-                                    viewModel.setPlayed(item.id, !item.played)
-                                },
-                                onMarkAsFavoriteClick = {
-                                    viewModel.setFavorite(item.id, !item.favorite)
-                                },
-                                playLabel = readLabel,
-                                playIconRes =
-                                    if (audiobook) {
-                                        CoreR.drawable.ic_play
+                        ItemHeaderContent(
+                            item = item,
+                            paddingStart = paddingStart,
+                            paddingEnd = paddingEnd,
+                            labels =
+                                listOfNotNull(
+                                    if (item.isAudiobook) {
+                                        stringResource(CoreR.string.audiobooks_label)
                                     } else {
-                                        CoreR.drawable.ic_book_open
+                                        null
                                     },
-                                canPlay = readable || audiobook,
-                            )
-                        }
+                                    *item.genres.take(3).toTypedArray(),
+                                ),
+                            onPlayClick = { startFromBeginning ->
+                                when {
+                                    audiobook -> {
+                                        viewModel.playAudiobook(item)
+                                        onOpenPlayer()
+                                    }
+                                    readable -> onRead(item, startFromBeginning)
+                                }
+                            },
+                            onMarkAsPlayedClick = { viewModel.setPlayed(item.id, !item.played) },
+                            onMarkAsFavoriteClick = {
+                                viewModel.setFavorite(item.id, !item.favorite)
+                            },
+                            playLabel = readLabel,
+                            playIconRes =
+                                if (audiobook) {
+                                    CoreR.drawable.ic_play
+                                } else {
+                                    CoreR.drawable.ic_book_open
+                                },
+                            canPlay = readable || audiobook,
+                        )
                     }
                     Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                         Spacer(Modifier.height(MaterialTheme.spacings.small))

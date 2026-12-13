@@ -34,22 +34,18 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.HeroFacts
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -235,38 +231,32 @@ private fun MovieScreenLayout(
                     item = movie,
                     scrollState = scrollState,
                     content = {
-                        Column(
-                            modifier = headerContentModifier(paddingStart, paddingEnd),
-                            horizontalAlignment = headerHorizontalAlignment(),
-                        ) {
-                            ItemTitle(
-                                title = movie.name,
-                                logoUri = movie.images.logo,
-                            )
-                            Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            HeroFacts(item = movie, alignStart = false)
-                            Spacer(Modifier.height(MaterialTheme.spacings.default))
-                            DetailActionBar(
-                                item = movie,
-                                onPlayClick = { startFromBeginning ->
-                                    onAction(
-                                        MovieAction.Play(startFromBeginning = startFromBeginning)
-                                    )
-                                },
-                                onMarkAsPlayedClick = {
-                                    when (movie.played) {
-                                        true -> onAction(MovieAction.UnmarkAsPlayed)
-                                        false -> onAction(MovieAction.MarkAsPlayed)
+                        ItemHeaderContent(
+                            item = movie,
+                            paddingStart = paddingStart,
+                            paddingEnd = paddingEnd,
+                            onPlayClick = { startFromBeginning ->
+                                onAction(MovieAction.Play(startFromBeginning = startFromBeginning))
+                            },
+                            onMarkAsPlayedClick = {
+                                onAction(
+                                    if (movie.played) {
+                                        MovieAction.UnmarkAsPlayed
+                                    } else {
+                                        MovieAction.MarkAsPlayed
                                     }
-                                },
-                                onMarkAsFavoriteClick = {
-                                    when (movie.favorite) {
-                                        true -> onAction(MovieAction.UnmarkAsFavorite)
-                                        false -> onAction(MovieAction.MarkAsFavorite)
+                                )
+                            },
+                            onMarkAsFavoriteClick = {
+                                onAction(
+                                    if (movie.favorite) {
+                                        MovieAction.UnmarkAsFavorite
+                                    } else {
+                                        MovieAction.MarkAsFavorite
                                     }
-                                },
-                            )
-                        }
+                                )
+                            },
+                        )
                     },
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {

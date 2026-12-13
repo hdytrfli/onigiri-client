@@ -49,8 +49,6 @@ import androidx.media3.common.Player
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
 import coil3.load
-import coil3.request.crossfade
-import coil3.request.transformations
 import com.google.android.material.tabs.TabLayout
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -409,18 +407,9 @@ class PlayerActivity : BasePlayerActivity() {
                                 if (currentItemLogo != null) {
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = true
-                                    videoLogoImageView.load(
-                                        coil3.request.ImageRequest.Builder(this@PlayerActivity)
-                                            .data(currentItemLogo)
-                                            .transformations(
-                                                dev.hdytrfli.onigiri.feature.film.presentation
-                                                    .components
-                                                    .TrimTransparentTransformation()
-                                            )
-                                            .crossfade(false)
-                                            .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-                                            .build()
-                                    )
+                                    // Render the logo as-is; trimming transparent bounds made some
+                                    // logos disappear entirely in the overlay.
+                                    videoLogoImageView.load(currentItemLogo)
                                 } else {
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = false

@@ -58,9 +58,13 @@ fun DetailSkeleton(kind: SkeletonKind) {
     val headerHeight = config.screenHeightDp.dp * LocalBackdropRatios.current.heightFraction()
     val titleConfig = LocalTitleImageConfig.current
     val fraction =
-        if (config.smallestScreenWidthDp >= 600) titleConfig.tabletWidth
-        else titleConfig.portraitWidth
-    val titleWidth = (minOf(config.screenWidthDp, config.screenHeightDp) * fraction).dp
+        when {
+            config.smallestScreenWidthDp >= 600 -> titleConfig.tabletWidth
+            config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ->
+                titleConfig.landscapeWidth
+            else -> titleConfig.portraitWidth
+        }
+    val titleWidth = (config.screenWidthDp * fraction).dp
     val gutter = MaterialTheme.spacings.gutter
 
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
