@@ -68,7 +68,7 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                         else MaterialTheme.spacings.medium,
                     end = MaterialTheme.spacings.default,
                 ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
         ) {
             if (backdropUri == null) {
                 detail.title?.let { title ->
@@ -220,11 +220,12 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
                         bottom = MaterialTheme.spacings.medium,
                     ),
             horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
         ) {
             ItemTitle(
                 title = detail.title.orEmpty(),
                 logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
-                compact = true,
+                compact = false,
                 alignStart = true,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Start,
             )

@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri
 
+import android.animation.ValueAnimator
 import android.app.AppOpsManager
 import android.app.PictureInPictureParams
 import android.content.Intent
@@ -14,6 +15,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.text.TextUtils
+import android.text.method.ScrollingMovementMethod
 import android.util.Rational
 import android.view.SurfaceView
 import android.view.View
@@ -53,6 +56,7 @@ import com.google.android.material.tabs.TabLayout
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.databinding.ActivityPlayerBinding
+import dev.hdytrfli.onigiri.feature.film.presentation.components.TitleLogoPrefetch
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailViewModel
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
@@ -98,6 +102,10 @@ private const val OVERLAY_FADE_DURATION_MS = 300L
 
 /** How far the stats panel slides down when the controls row is showing: 48dp row + 12dp gap. */
 private const val STATS_SHOWN_OFFSET_DP = 60f
+
+/** The overview shows two lines, expands to at most eight, then scrolls. */
+private const val OVERVIEW_MIN_LINES = 2
+private const val OVERVIEW_MAX_LINES = 8
 
 /** Material's standard easing: the overlay settles into place rather than stopping dead. */
 private val OverlayFadeInInterpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
@@ -309,11 +317,26 @@ class PlayerActivity : BasePlayerActivity() {
         val videoEpisodeNameTextView =
             binding.playerView.findViewById<TextView>(R.id.video_episode_name)
 
-        // Tap the description to expand/collapse it.
+        // Tap the description to expand/collapse it. The expansion is capped so the controls never
+        // get pushed off screen, and scrolls when the text is longer than that.
         var descriptionExpanded = false
+        val overviewAnimator = ValueAnimator()
         videoDescriptionTextView.setOnClickListener {
             descriptionExpanded = !descriptionExpanded
-            videoDescriptionTextView.maxLines = if (descriptionExpanded) Int.MAX_VALUE else 2
+            val from = videoDescriptionTextView.maxLines
+            val to = if (descriptionExpanded) OVERVIEW_MAX_LINES else OVERVIEW_MIN_LINES
+            overviewAnimator.cancel()
+            overviewAnimator.setIntValues(from, to)
+            overviewAnimator.duration = 200L
+            overviewAnimator.interpolator = OverlayFadeInInterpolator
+            overviewAnimator.addUpdateListener { anim ->
+                videoDescriptionTextView.maxLines = anim.animatedValue as Int
+            }
+            overviewAnimator.start()
+            videoDescriptionTextView.ellipsize =
+                if (descriptionExpanded) null else TextUtils.TruncateAt.END
+            videoDescriptionTextView.movementMethod =
+                if (descriptionExpanded) ScrollingMovementMethod() else null
         }
 
         val playerMenuButton = binding.playerView.findViewById<ImageButton>(R.id.btn_player_menu)
@@ -406,9 +429,15 @@ class PlayerActivity : BasePlayerActivity() {
                             if (currentItemLogo != lastLogo) {
                                 lastLogo = currentItemLogo
                                 if (currentItemLogo != null) {
+                                    val logoUri = android.net.Uri.parse(currentItemLogo)
+                                    // Warm the crop and the trimmed bitmap before drawing, so the
+                                    // overlay never flashes the uncropped logo for one frame.
+                                    TitleLogoPrefetch.warm(this@PlayerActivity, logoUri)
+                                    videoLogoImageView.load(
+                                        TitleLogoPrefetch.request(this@PlayerActivity, logoUri)
+                                    )
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = true
-                                    videoLogoImageView.load(currentItemLogo)
                                 } else {
                                     videoNameTextView.isVisible = true
                                     videoLogoImageView.isVisible = false
@@ -424,7 +453,10 @@ class PlayerActivity : BasePlayerActivity() {
                             if (currentItemOverview != lastOverview) {
                                 lastOverview = currentItemOverview
                                 descriptionExpanded = false
-                                videoDescriptionTextView.maxLines = 2
+                                overviewAnimator.cancel()
+                                videoDescriptionTextView.maxLines = OVERVIEW_MIN_LINES
+                                videoDescriptionTextView.ellipsize = TextUtils.TruncateAt.END
+                                videoDescriptionTextView.movementMethod = null
                             }
                             videoDescriptionTextView.text = currentItemOverview
                             videoDescriptionTextView.isVisible =
