@@ -221,22 +221,13 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
                     ),
             horizontalAlignment = Alignment.Start,
         ) {
-            val logo = detail.logoUri?.let { android.net.Uri.parse(it) }
-            if (logo != null) {
-                ItemTitle(
-                    title = detail.title.orEmpty(),
-                    logoUri = logo,
-                    modifier = Modifier.width(180.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                )
-            } else {
-                detail.title?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                }
-            }
+            ItemTitle(
+                title = detail.title.orEmpty(),
+                logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
+                compact = true,
+                alignStart = true,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+            )
             detail.subtitle?.let {
                 Text(
                     text = it,

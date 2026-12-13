@@ -129,7 +129,10 @@ constructor(
         when (action) {
             is EpisodeAction.MarkAsPlayed -> {
                 _state.value =
-                    _state.value.copy(episode = _state.value.episode?.copy(played = true))
+                    _state.value.copy(
+                        episode =
+                            _state.value.episode?.copy(played = true, playbackPositionTicks = 0)
+                    )
                 mutate { repository.markAsPlayed(episodeId) }
             }
             is EpisodeAction.UnmarkAsPlayed -> {

@@ -127,7 +127,10 @@ constructor(
     fun onAction(action: MovieAction) {
         when (action) {
             is MovieAction.MarkAsPlayed -> {
-                _state.value = _state.value.copy(movie = _state.value.movie?.copy(played = true))
+                _state.value =
+                    _state.value.copy(
+                        movie = _state.value.movie?.copy(played = true, playbackPositionTicks = 0)
+                    )
                 mutate { repository.markAsPlayed(movieId) }
             }
             is MovieAction.UnmarkAsPlayed -> {

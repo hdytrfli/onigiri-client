@@ -141,7 +141,10 @@ constructor(
     fun onAction(action: ShowAction) {
         when (action) {
             is ShowAction.MarkAsPlayed -> {
-                _state.value = _state.value.copy(show = _state.value.show?.copy(played = true))
+                _state.value =
+                    _state.value.copy(
+                        show = _state.value.show?.copy(played = true, playbackPositionTicks = 0)
+                    )
                 mutate { repository.markAsPlayed(showId) }
             }
             is ShowAction.UnmarkAsPlayed -> {

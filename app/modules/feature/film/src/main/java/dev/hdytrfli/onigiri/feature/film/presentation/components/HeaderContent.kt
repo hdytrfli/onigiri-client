@@ -170,6 +170,7 @@ fun BoxScope.ItemHeaderContent(
     title: String = item.name,
     logoUri: Uri? = item.images.logo,
     maxLines: Int = 2,
+    titleCompact: Boolean = false,
     facts: String? = null,
     labels: List<String>? = null,
     ageRating: String? = null,
@@ -183,7 +184,12 @@ fun BoxScope.ItemHeaderContent(
         modifier = modifier.then(headerContentModifier(paddingStart, paddingEnd)),
         horizontalAlignment = headerHorizontalAlignment(),
     ) {
-        ItemTitle(title = title, logoUri = logoUri, maxLines = maxLines)
+        ItemTitle(
+            title = title,
+            logoUri = logoUri,
+            maxLines = maxLines,
+            compact = titleCompact,
+        )
         Spacer(Modifier.height(MaterialTheme.spacings.small))
         HeaderFacts(
             item = item,

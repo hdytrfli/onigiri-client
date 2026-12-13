@@ -107,7 +107,10 @@ constructor(
     }
 
     fun setPlayed(bookId: UUID, played: Boolean) {
-        _state.value = _state.value.copy(item = _state.value.item?.copy(played = played))
+        _state.value =
+            _state.value.copy(
+                item = _state.value.item?.copy(played = played, playbackPositionTicks = 0)
+            )
         update {
             if (played) repository.markAsPlayed(bookId) else repository.markAsUnplayed(bookId)
             if (played) {

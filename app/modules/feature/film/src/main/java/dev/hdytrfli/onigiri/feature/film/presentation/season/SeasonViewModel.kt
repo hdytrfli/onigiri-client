@@ -68,7 +68,10 @@ constructor(
     fun onAction(action: SeasonAction) {
         when (action) {
             is SeasonAction.MarkAsPlayed -> {
-                _state.value = _state.value.copy(season = _state.value.season?.copy(played = true))
+                _state.value =
+                    _state.value.copy(
+                        season = _state.value.season?.copy(played = true, playbackPositionTicks = 0)
+                    )
                 mutate { repository.markAsPlayed(seasonId) }
             }
             is SeasonAction.UnmarkAsPlayed -> {
