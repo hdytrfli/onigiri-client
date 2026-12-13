@@ -93,6 +93,7 @@ constructor(
         val fileLoaded: Boolean,
         val currentItemLogo: String? = null,
         val currentItemOverview: String? = null,
+        val currentItemSecondary: String = "",
         val currentEpisodeName: String? = null,
         val currentItemId: UUID? = null,
         val currentItemIsEpisode: Boolean = false,
@@ -423,9 +424,23 @@ constructor(
                             } else {
                                 null
                             }
+                        val secondary =
+                            if (item.parentIndexNumber != null) {
+                                itemTitle
+                            } else {
+                                listOfNotNull(
+                                        item.year?.toString(),
+                                        item.communityRating?.let { rating ->
+                                            "%.1f".format(rating)
+                                        },
+                                        item.officialRating?.takeIf { it.isNotBlank() },
+                                    )
+                                    .joinToString(" • ")
+                            }
                         _uiState.update {
                             it.copy(
                                 currentItemTitle = itemTitle,
+                                currentItemSecondary = secondary,
                                 currentItemLogo = item.logoUri,
                                 currentItemOverview = item.overview,
                                 currentEpisodeName = episodeName,

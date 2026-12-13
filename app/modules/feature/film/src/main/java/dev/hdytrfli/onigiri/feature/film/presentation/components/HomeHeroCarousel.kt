@@ -1,7 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -23,13 +22,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -44,9 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
@@ -56,9 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,8 +79,8 @@ import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
-import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.Job
@@ -334,18 +329,11 @@ private fun HeroSlide(
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val configuration = LocalConfiguration.current
-    val titleConfig = LocalTitleImageConfig.current
     val ratios = LocalBackdropRatios.current
 
     // The home and detail backdrops share their height, a share of the screen, so moving between
     // them is seamless.
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
-    val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
-    val titleFraction = if (isTablet) titleConfig.tabletWidth else titleConfig.portraitWidth
-    val titleWidth =
-        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * titleFraction).dp
-    val maxTitleHeight = titleWidth * 0.7f
-
     val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(modifier = modifier.fillMaxWidth().height(heroHeight)) {
         Box(modifier = Modifier.fillMaxSize().clipToBounds().backdropScrim(backgroundColor, wide)) {
@@ -386,59 +374,35 @@ private fun HeroSlide(
 
         if (!titlesReady) return@Box
 
-        Column(
-            modifier =
-                Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
-                    .graphicsLayer {
-                        // The backdrop stays put; the title, facts and badges follow the swipe
-                        // while the slide fades out.
-                        translationX = parallax * size.width * HERO_TITLE_PARALLAX
-                    }
-                    .then(if (wide) Modifier.widthIn(max = 560.dp) else Modifier.fillMaxWidth())
-                    .padding(
-                        start = if (wide) HERO_WIDE_SIDE_PADDING else MaterialTheme.spacings.large,
-                        end = MaterialTheme.spacings.large,
-                        // Space for the persistent action row and a small bottom gap.
-                        bottom =
-                            HeaderRailHeight +
-                                actionsHeight +
-                                MaterialTheme.spacings.default +
-                                28.dp +
-                                MaterialTheme.spacings.small,
-                    ),
-            horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
-        ) {
-            // The title opens the detail page; there is no separate details button.
-            val logo = item.images.logo
-            // Same rule as detail pages: the precomputed trimmed ratio sizes the slot.
-            val ratio = logo?.let { LogoAspects.ratio(it) } ?: (16f / 9f)
-            val slotHeight = (titleWidth / ratio).coerceIn(titleWidth / 3f, maxTitleHeight)
-            Box(
+        CompositionLocalProvider(LocalHeaderWide provides wide) {
+            Column(
                 modifier =
-                    Modifier.width(titleWidth).height(slotHeight).clickable {
-                        onAction(HomeAction.OnItemClick(item))
-                    },
-                contentAlignment = Alignment.Center,
+                    Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
+                        .graphicsLayer {
+                            // The backdrop stays put; the title, facts and badges follow the swipe
+                            // while the slide fades out.
+                            translationX = parallax * size.width * HERO_TITLE_PARALLAX
+                        }
+                        .fillMaxWidth()
+                        .padding(
+                            start = MaterialTheme.spacings.gutter,
+                            end = MaterialTheme.spacings.gutter,
+                            // Space for the persistent action row below.
+                            bottom =
+                                HeaderRailHeight + actionsHeight + MaterialTheme.spacings.default,
+                        ),
+                horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
             ) {
-                if (logo != null) {
-                    HeroLogo(logo = logo, name = item.name)
-                } else if (logo == null) {
-                    Text(
-                        text = item.name,
-                        style =
-                            MaterialTheme.typography.displaySmall.copy(
-                                fontFamily = FontFamily.Serif,
-                                textAlign = if (wide) TextAlign.Start else TextAlign.Center,
-                            ),
-                        textAlign = if (wide) TextAlign.Start else TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+                // Same title component as the detail pages; tapping it opens the detail page.
+                ItemTitle(
+                    title = item.name,
+                    logoUri = item.images.logo,
+                    modifier = Modifier.clickable { onAction(HomeAction.OnItemClick(item)) },
+                )
 
-            Spacer(Modifier.height(MaterialTheme.spacings.small))
-            HeroFacts(item = item, alignStart = wide)
+                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                HeroFacts(item = item, alignStart = wide)
+            }
         }
     }
 }
@@ -534,31 +498,6 @@ private fun FindroidItem.playbackKind(): BaseItemKind =
         is FindroidEpisode -> BaseItemKind.EPISODE
         else -> BaseItemKind.VIDEO
     }
-
-@Composable
-private fun HeroLogo(logo: Uri, name: String) {
-    val context = LocalContext.current
-    val model =
-        remember(context, logo) {
-            ImageRequest.Builder(context)
-                .data(logo)
-                .size(coil3.size.Size(600, 600))
-                .transformations(TrimTransparentTransformation())
-                .crossfade(false)
-                // Cached in memory: the slide swap would otherwise reload and flash.
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .build()
-        }
-    // A plain 16:9 slot (the caller sizes it); the artwork is fitted inside and its own
-    // transparent padding is left alone, so nothing shifts between slides.
-    AsyncImage(
-        model = model,
-        contentDescription = name,
-        contentScale = ContentScale.Fit,
-        placeholder = ColorPainter(Color.Transparent),
-        modifier = Modifier.fillMaxSize(),
-    )
-}
 
 @Composable
 fun HeroFacts(item: FindroidItem, alignStart: Boolean) {

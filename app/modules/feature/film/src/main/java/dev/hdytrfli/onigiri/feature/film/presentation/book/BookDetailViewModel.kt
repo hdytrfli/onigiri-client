@@ -107,7 +107,8 @@ constructor(
     }
 
     fun setPlayed(bookId: UUID, played: Boolean) {
-        update(bookId) {
+        _state.value = _state.value.copy(item = _state.value.item?.copy(played = played))
+        update {
             if (played) repository.markAsPlayed(bookId) else repository.markAsUnplayed(bookId)
             if (played) {
                 appPreferences.sharedPreferences
@@ -120,17 +121,17 @@ constructor(
     }
 
     fun setFavorite(bookId: UUID, favorite: Boolean) {
-        update(bookId) {
+        _state.value = _state.value.copy(item = _state.value.item?.copy(favorite = favorite))
+        update {
             if (favorite) repository.markAsFavorite(bookId) else repository.unmarkAsFavorite(bookId)
         }
     }
 
-    private fun update(bookId: UUID, block: suspend () -> Unit) {
+    private fun update(block: suspend () -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { block() } }
             if (result.isSuccess) {
                 swrStore.invalidateMediaLists()
-                load(bookId, force = true)
             }
         }
     }

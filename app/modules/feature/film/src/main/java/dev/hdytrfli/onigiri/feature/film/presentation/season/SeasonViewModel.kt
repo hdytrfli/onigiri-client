@@ -67,10 +67,24 @@ constructor(
 
     fun onAction(action: SeasonAction) {
         when (action) {
-            is SeasonAction.MarkAsPlayed -> mutate { repository.markAsPlayed(seasonId) }
-            is SeasonAction.UnmarkAsPlayed -> mutate { repository.markAsUnplayed(seasonId) }
-            is SeasonAction.MarkAsFavorite -> mutate { repository.markAsFavorite(seasonId) }
-            is SeasonAction.UnmarkAsFavorite -> mutate { repository.unmarkAsFavorite(seasonId) }
+            is SeasonAction.MarkAsPlayed -> {
+                _state.value = _state.value.copy(season = _state.value.season?.copy(played = true))
+                mutate { repository.markAsPlayed(seasonId) }
+            }
+            is SeasonAction.UnmarkAsPlayed -> {
+                _state.value = _state.value.copy(season = _state.value.season?.copy(played = false))
+                mutate { repository.markAsUnplayed(seasonId) }
+            }
+            is SeasonAction.MarkAsFavorite -> {
+                _state.value =
+                    _state.value.copy(season = _state.value.season?.copy(favorite = true))
+                mutate { repository.markAsFavorite(seasonId) }
+            }
+            is SeasonAction.UnmarkAsFavorite -> {
+                _state.value =
+                    _state.value.copy(season = _state.value.season?.copy(favorite = false))
+                mutate { repository.unmarkAsFavorite(seasonId) }
+            }
             else -> Unit
         }
     }
@@ -79,7 +93,6 @@ constructor(
         viewModelScope.launch {
             if (runCatching { block() }.isSuccess) {
                 swrStore.invalidateMediaLists()
-                loadSeason(seasonId)
             }
         }
     }

@@ -126,10 +126,22 @@ constructor(
 
     fun onAction(action: MovieAction) {
         when (action) {
-            is MovieAction.MarkAsPlayed -> mutate { repository.markAsPlayed(movieId) }
-            is MovieAction.UnmarkAsPlayed -> mutate { repository.markAsUnplayed(movieId) }
-            is MovieAction.MarkAsFavorite -> mutate { repository.markAsFavorite(movieId) }
-            is MovieAction.UnmarkAsFavorite -> mutate { repository.unmarkAsFavorite(movieId) }
+            is MovieAction.MarkAsPlayed -> {
+                _state.value = _state.value.copy(movie = _state.value.movie?.copy(played = true))
+                mutate { repository.markAsPlayed(movieId) }
+            }
+            is MovieAction.UnmarkAsPlayed -> {
+                _state.value = _state.value.copy(movie = _state.value.movie?.copy(played = false))
+                mutate { repository.markAsUnplayed(movieId) }
+            }
+            is MovieAction.MarkAsFavorite -> {
+                _state.value = _state.value.copy(movie = _state.value.movie?.copy(favorite = true))
+                mutate { repository.markAsFavorite(movieId) }
+            }
+            is MovieAction.UnmarkAsFavorite -> {
+                _state.value = _state.value.copy(movie = _state.value.movie?.copy(favorite = false))
+                mutate { repository.unmarkAsFavorite(movieId) }
+            }
             else -> Unit
         }
     }
@@ -138,7 +150,6 @@ constructor(
         viewModelScope.launch {
             if (runCatching { block() }.isSuccess) {
                 swrStore.invalidateMediaLists()
-                loadMovie(movieId)
             }
         }
     }

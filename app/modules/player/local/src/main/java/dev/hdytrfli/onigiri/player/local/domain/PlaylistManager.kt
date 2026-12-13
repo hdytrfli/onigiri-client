@@ -429,6 +429,24 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                     (images.logo ?: images.primary)?.toString()
                 },
             overview = overview,
+            year =
+                when (this) {
+                    is FindroidMovie -> productionYear
+                    is FindroidEpisode -> premiereDate?.year
+                    else -> null
+                },
+            communityRating =
+                when (this) {
+                    is FindroidMovie -> communityRating
+                    is FindroidEpisode -> communityRating
+                    else -> null
+                },
+            officialRating =
+                when (this) {
+                    is FindroidMovie -> officialRating
+                    is FindroidEpisode -> officialRating
+                    else -> null
+                },
         )
     }
 

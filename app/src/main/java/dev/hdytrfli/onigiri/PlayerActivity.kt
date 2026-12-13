@@ -426,7 +426,7 @@ class PlayerActivity : BasePlayerActivity() {
                                     videoLogoImageView.isVisible = false
                                 }
                             }
-                            videoNameTextView.text = currentItemTitle
+                            videoNameTextView.text = currentItemSecondary
 
                             // Episode name (episodes only), shown above the overview
                             // The title line already carries the season/episode context.

@@ -77,25 +77,28 @@ constructor(
         _state.value = _state.value.copy(displayFields = fields)
     }
 
-    /** Toggles the whole collection's watched state and reloads the cached detail. */
+    /** Toggles the whole collection's watched state without reloading the detail page. */
     fun setPlayed(played: Boolean) {
         val id = currentId ?: return
+        _state.value =
+            _state.value.copy(collection = _state.value.collection?.copy(played = played))
         viewModelScope.launch {
             runCatching {
                 if (played) repository.markAsPlayed(id) else repository.markAsUnplayed(id)
             }
             swrStore.invalidateMediaLists()
-            loadItems(id, force = true)
         }
     }
 
     fun setFavorite(favorite: Boolean) {
         val id = currentId ?: return
+        _state.value =
+            _state.value.copy(collection = _state.value.collection?.copy(favorite = favorite))
         viewModelScope.launch {
             runCatching {
                 if (favorite) repository.markAsFavorite(id) else repository.unmarkAsFavorite(id)
             }
-            loadItems(id, force = true)
+            swrStore.invalidateMediaLists()
         }
     }
 
