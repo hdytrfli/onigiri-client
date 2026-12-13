@@ -254,16 +254,12 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <ImageView
+            <androidx.compose.ui.platform.ComposeView
                 android:id="@+id/video_logo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:adjustViewBounds="true"
-                android:maxHeight="100dp"
-                android:maxWidth="240dp"
-                android:scaleType="fitStart"
-                android:visibility="gone"
-                tools:ignore="ContentDescription" />
+                android:layout_gravity="start"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/video_name"
@@ -290,19 +286,25 @@
                 android:visibility="gone"
                 tools:text="1. Episode name" />
 
-            <TextView
-                android:id="@+id/video_description"
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/video_description_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:alpha="0.75"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                android:textColor="@android:color/white"
-                android:visibility="gone"
-                tools:text="A short description of the media item."
-                tools:visibility="visible" />
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/video_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.75"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="@android:color/white"
+                    tools:text="A short description of the media item." />
+            </androidx.core.widget.NestedScrollView>
         </LinearLayout>
 
         <Space

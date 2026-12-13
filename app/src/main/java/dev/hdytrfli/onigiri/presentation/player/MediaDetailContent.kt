@@ -56,6 +56,8 @@ fun MediaDetailHeader(detail: MediaDetailState) {
 
     val backdropUri = detail.backdropUri
     Column(modifier = Modifier.fillMaxWidth()) {
+        // One gap size between every item - title, subtitle, metadata, overview and info - so
+        // the sheet never mixes tight and loose spacing.
         if (backdropUri != null) {
             BackdropHeader(backdropUri = backdropUri, detail = detail)
         }
@@ -63,16 +65,13 @@ fun MediaDetailHeader(detail: MediaDetailState) {
             modifier =
                 Modifier.padding(
                     start = MaterialTheme.spacings.default,
-                    top =
-                        if (backdropUri == null) MaterialTheme.spacings.default
-                        else MaterialTheme.spacings.medium,
                     end = MaterialTheme.spacings.default,
-                ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                )
         ) {
             if (backdropUri == null) {
                 detail.title?.let { title ->
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                 }
                 detail.subtitle?.let { subtitle ->
                     Text(
@@ -80,13 +79,21 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                     )
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                 }
             }
             MetadataRow(detail)
-            detail.videoMetadata?.let { videoMetadata -> VideoMetadataBar(videoMetadata) }
+            Spacer(Modifier.height(MaterialTheme.spacings.small))
+            detail.videoMetadata?.let { videoMetadata ->
+                VideoMetadataBar(videoMetadata)
+                Spacer(Modifier.height(MaterialTheme.spacings.small))
+            }
             detail.overview
                 ?.takeIf { it.isNotBlank() }
-                ?.let { overview -> OverviewText(text = overview, maxCollapsedLines = 4) }
+                ?.let { overview ->
+                    OverviewText(text = overview, maxCollapsedLines = 4)
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                }
             if (
                 detail.genres.isNotEmpty() || detail.director != null || detail.writers.isNotEmpty()
             ) {
@@ -95,10 +102,9 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                     director = detail.director,
                     writers = detail.writers,
                 )
+                Spacer(Modifier.height(MaterialTheme.spacings.small))
             }
         }
-        // Separates the shared header from sheet-specific content.
-        Spacer(Modifier.height(MaterialTheme.spacings.default))
     }
 }
 
@@ -217,7 +223,7 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
                     .padding(
                         start = MaterialTheme.spacings.default,
                         end = MaterialTheme.spacings.default,
-                        bottom = MaterialTheme.spacings.medium,
+                        bottom = MaterialTheme.spacings.small,
                     ),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),

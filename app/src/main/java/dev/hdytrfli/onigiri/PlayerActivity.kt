@@ -1,5 +1,7 @@
 package dev.hdytrfli.onigiri
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.AppOpsManager
 import android.app.PictureInPictureParams
@@ -16,7 +18,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.text.TextUtils
-import android.text.method.ScrollingMovementMethod
 import android.util.Rational
 import android.view.SurfaceView
 import android.view.View
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -56,7 +58,7 @@ import com.google.android.material.tabs.TabLayout
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.databinding.ActivityPlayerBinding
-import dev.hdytrfli.onigiri.feature.film.presentation.components.TitleLogoPrefetch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailViewModel
 import dev.hdytrfli.onigiri.player.local.domain.PlayerQueueEntry
@@ -78,7 +80,6 @@ import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.utils.BackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
-import dev.hdytrfli.onigiri.ui.utils.TitleImageConfig
 import dev.hdytrfli.onigiri.utils.PlayerGestureHelper
 import dev.hdytrfli.onigiri.utils.PreviewScrubListener
 import java.text.SimpleDateFormat
@@ -303,40 +304,73 @@ class PlayerActivity : BasePlayerActivity() {
         }
 
         val videoNameTextView = binding.playerView.findViewById<TextView>(R.id.video_name)
-        val videoLogoImageView = binding.playerView.findViewById<ImageView>(R.id.video_logo)
-        // Keep the overlay logo on the simple, reliable path: a plain image load in the smaller
-        // player-sized box. The trimmed/measured path is for Compose title slots only.
-        val playerWidthFraction = TitleImageConfig().playerWidth
-        val logoMaxWidth = (resources.displayMetrics.widthPixels * playerWidthFraction).toInt()
-        videoLogoImageView.maxWidth = logoMaxWidth
-        videoLogoImageView.maxHeight = (logoMaxWidth * 9f / 16f).toInt()
-        // The title line is full width; only the logo image is constrained by the setting.
+        // The overlay logo is the same Compose title component used everywhere else, so it gets
+        // the identical crop and sizing rule instead of a second, fragile ImageView path.
+        val videoLogoView = binding.playerView.findViewById<ComposeView>(R.id.video_logo)
+        val overlayLogoUri = mutableStateOf<String?>(null)
+        val overlayLogoTitle = mutableStateOf("")
+        videoLogoView.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnDetachedFromWindow
+        )
+        videoLogoView.setContent {
+            ItemTitle(
+                title = overlayLogoTitle.value,
+                logoUri = overlayLogoUri.value?.let { android.net.Uri.parse(it) },
+                compact = true,
+                alignStart = true,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+            )
+        }
+        // The title line is full width; only the logo and the overview are constrained.
         videoNameTextView.maxWidth = resources.displayMetrics.widthPixels - 32
+        val videoDescriptionScrollView =
+            binding.playerView.findViewById<NestedScrollView>(R.id.video_description_scroll)
         val videoDescriptionTextView =
-            binding.playerView.findViewById<TextView>(R.id.video_description)
+            binding.playerView.findViewById<TextView>(R.id.video_description).apply {
+                // The overview may only take 60% of the screen width above the seekbar.
+                maxWidth = (resources.displayMetrics.widthPixels * 0.6f).toInt()
+            }
         val videoEpisodeNameTextView =
             binding.playerView.findViewById<TextView>(R.id.video_episode_name)
 
-        // Tap the description to expand/collapse it. The expansion is capped so the controls never
-        // get pushed off screen, and scrolls when the text is longer than that.
+        // The wrapper scrolls longer text while taps still reach the TextView to toggle it.
+        val overviewLineHeight = (videoDescriptionTextView.textSize * 1.3f).toInt().coerceAtLeast(1)
+        val collapsedOverviewHeight = overviewLineHeight * OVERVIEW_MIN_LINES
+        val expandedOverviewHeight = overviewLineHeight * OVERVIEW_MAX_LINES
+        fun setOverviewHeight(height: Int) {
+            videoDescriptionScrollView.layoutParams =
+                videoDescriptionScrollView.layoutParams.apply { this.height = height }
+        }
+        setOverviewHeight(collapsedOverviewHeight)
+
         var descriptionExpanded = false
         val overviewAnimator = ValueAnimator()
+        overviewAnimator.addListener(
+            object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!descriptionExpanded) {
+                        videoDescriptionTextView.maxLines = OVERVIEW_MIN_LINES
+                        videoDescriptionTextView.ellipsize = TextUtils.TruncateAt.END
+                    }
+                }
+            }
+        )
         videoDescriptionTextView.setOnClickListener {
             descriptionExpanded = !descriptionExpanded
-            val from = videoDescriptionTextView.maxLines
-            val to = if (descriptionExpanded) OVERVIEW_MAX_LINES else OVERVIEW_MIN_LINES
             overviewAnimator.cancel()
+            val from = videoDescriptionScrollView.layoutParams.height
+            val to = if (descriptionExpanded) expandedOverviewHeight else collapsedOverviewHeight
             overviewAnimator.setIntValues(from, to)
             overviewAnimator.duration = 200L
             overviewAnimator.interpolator = OverlayFadeInInterpolator
             overviewAnimator.addUpdateListener { anim ->
-                videoDescriptionTextView.maxLines = anim.animatedValue as Int
+                setOverviewHeight(anim.animatedValue as Int)
+            }
+            if (descriptionExpanded) {
+                videoDescriptionTextView.maxLines = Int.MAX_VALUE
+                videoDescriptionTextView.ellipsize = null
             }
             overviewAnimator.start()
-            videoDescriptionTextView.ellipsize =
-                if (descriptionExpanded) null else TextUtils.TruncateAt.END
-            videoDescriptionTextView.movementMethod =
-                if (descriptionExpanded) ScrollingMovementMethod() else null
         }
 
         val playerMenuButton = binding.playerView.findViewById<ImageButton>(R.id.btn_player_menu)
@@ -429,18 +463,13 @@ class PlayerActivity : BasePlayerActivity() {
                             if (currentItemLogo != lastLogo) {
                                 lastLogo = currentItemLogo
                                 if (currentItemLogo != null) {
-                                    val logoUri = android.net.Uri.parse(currentItemLogo)
-                                    // Warm the crop and the trimmed bitmap before drawing, so the
-                                    // overlay never flashes the uncropped logo for one frame.
-                                    TitleLogoPrefetch.warm(this@PlayerActivity, logoUri)
-                                    videoLogoImageView.load(
-                                        TitleLogoPrefetch.request(this@PlayerActivity, logoUri)
-                                    )
+                                    overlayLogoUri.value = currentItemLogo
+                                    overlayLogoTitle.value = currentItemTitle
                                     videoNameTextView.isVisible = true
-                                    videoLogoImageView.isVisible = true
+                                    videoLogoView.isVisible = true
                                 } else {
                                     videoNameTextView.isVisible = true
-                                    videoLogoImageView.isVisible = false
+                                    videoLogoView.isVisible = false
                                 }
                             }
                             videoNameTextView.text = currentItemSecondary
@@ -456,10 +485,10 @@ class PlayerActivity : BasePlayerActivity() {
                                 overviewAnimator.cancel()
                                 videoDescriptionTextView.maxLines = OVERVIEW_MIN_LINES
                                 videoDescriptionTextView.ellipsize = TextUtils.TruncateAt.END
-                                videoDescriptionTextView.movementMethod = null
+                                setOverviewHeight(collapsedOverviewHeight)
                             }
                             videoDescriptionTextView.text = currentItemOverview
-                            videoDescriptionTextView.isVisible =
+                            videoDescriptionScrollView.isVisible =
                                 !currentItemOverview.isNullOrBlank()
 
                             // Trickplay
