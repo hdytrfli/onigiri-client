@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
-import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
+import dev.hdytrfli.onigiri.ui.utils.titleLogoSize
 
 enum class SkeletonKind {
     MOVIE,
@@ -56,15 +56,8 @@ fun DetailSkeleton(kind: SkeletonKind) {
     val config = LocalConfiguration.current
     val wide = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val headerHeight = config.screenHeightDp.dp * LocalBackdropRatios.current.heightFraction()
-    val titleConfig = LocalTitleImageConfig.current
-    val fraction =
-        when {
-            config.smallestScreenWidthDp >= 600 -> titleConfig.tabletWidth
-            config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ->
-                titleConfig.landscapeWidth
-            else -> titleConfig.portraitWidth
-        }
-    val titleWidth = (config.screenWidthDp * fraction).dp
+    // Same sizing rule as the real title slot, including the tablet-landscape cap.
+    val titleWidth = titleLogoSize().minWidth
     val gutter = MaterialTheme.spacings.gutter
 
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {

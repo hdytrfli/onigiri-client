@@ -33,6 +33,8 @@ data class TitleImageConfig(
         val fraction =
             widthFraction
                 ?: when {
+                    // A landscape tablet is nearly as wide as the screen; a 50% logo swamps it.
+                    isTablet && isLandscape -> minOf(tabletWidth, TABLET_LANDSCAPE_MAX_WIDTH)
                     isTablet -> tabletWidth
                     isLandscape -> landscapeWidth
                     else -> portraitWidth
@@ -69,5 +71,6 @@ fun titleLogoSize(
 }
 
 private const val TABLET_MIN_WIDTH_DP = 600
+private const val TABLET_LANDSCAPE_MAX_WIDTH = 0.25f
 
 val LocalTitleImageConfig = compositionLocalOf { TitleImageConfig() }

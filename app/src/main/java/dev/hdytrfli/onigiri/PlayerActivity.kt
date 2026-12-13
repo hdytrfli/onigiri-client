@@ -80,7 +80,6 @@ import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.utils.BackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
-import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 import dev.hdytrfli.onigiri.utils.PlayerGestureHelper
 import dev.hdytrfli.onigiri.utils.PreviewScrubListener
 import java.text.SimpleDateFormat
@@ -104,6 +103,10 @@ private const val OVERLAY_FADE_DURATION_MS = 300L
 
 /** How far the stats panel slides down when the controls row is showing: 48dp row + 12dp gap. */
 private const val STATS_SHOWN_OFFSET_DP = 60f
+
+/** The overview column is a share of the screen; the overlay logo is a share of that column. */
+private const val OVERVIEW_WIDTH_FRACTION = 0.7f
+private const val OVERLAY_LOGO_CONTAINER_FRACTION = 0.3f
 
 /** The overview shows two lines, expands to six on a phone and eight on a tablet, then scrolls. */
 private const val OVERVIEW_MIN_LINES = 2
@@ -307,6 +310,13 @@ class PlayerActivity : BasePlayerActivity() {
         // The overlay logo is the same Compose title component used everywhere else, so it gets
         // the identical crop and sizing rule instead of a second, fragile ImageView path.
         val videoLogoView = binding.playerView.findViewById<ComposeView>(R.id.video_logo)
+        // The logo is a share of the same limited column that holds the overview text, not of the
+        // screen. This keeps the two line groups visually related.
+        val overviewWidthPx =
+            (resources.displayMetrics.widthPixels * OVERVIEW_WIDTH_FRACTION).toInt()
+        val overlayLogoWidth =
+            (overviewWidthPx * OVERLAY_LOGO_CONTAINER_FRACTION / resources.displayMetrics.density)
+                .dp
         val overlayLogoUri = mutableStateOf<String?>(null)
         val overlayLogoTitle = mutableStateOf("")
         videoLogoView.setViewCompositionStrategy(
@@ -319,7 +329,8 @@ class PlayerActivity : BasePlayerActivity() {
                 compact = true,
                 alignStart = true,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                widthFraction = LocalTitleImageConfig.current.playerWidth,
+                widthDp = overlayLogoWidth,
+                capHeight = false,
             )
         }
         // The title line is full width; only the logo and the overview are constrained.
@@ -328,7 +339,7 @@ class PlayerActivity : BasePlayerActivity() {
             binding.playerView.findViewById<NestedScrollView>(R.id.video_description_scroll).apply {
                 layoutParams = layoutParams.apply {
                     // The overview takes 70% of the screen width above the seekbar.
-                    width = (resources.displayMetrics.widthPixels * 0.7f).toInt()
+                    width = overviewWidthPx
                 }
             }
         val videoDescriptionTextView =
