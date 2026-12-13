@@ -200,14 +200,9 @@ fun RootNavigationSuite(
 /** Reserves the bar-shaped suite's space; the rail floats over the content instead. */
 @Composable
 fun SuiteInsetBox(content: @Composable () -> Unit) {
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                .padding(
-                    start = LocalSuiteStartInset.current,
-                    bottom = LocalSuiteBottomInset.current,
-                )
-    ) {
+    // Start inset is applied once around NavDisplay so every page - including immersive detail
+    // pages - respects the permanent tablet rail. This box only reserves the bottom bar's space.
+    Box(modifier = Modifier.fillMaxSize().padding(bottom = LocalSuiteBottomInset.current)) {
         content()
     }
 }

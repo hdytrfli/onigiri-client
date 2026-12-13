@@ -45,8 +45,10 @@ fun ItemTitle(
     compact: Boolean = false,
     alignStart: Boolean = LocalHeaderWide.current,
     widthFraction: Float? = null,
+    widthDp: androidx.compose.ui.unit.Dp? = null,
 ) {
-    val size = titleLogoSize(compact = compact, widthFraction = widthFraction)
+    val size =
+        titleLogoSize(compact = compact, widthFraction = widthFraction, widthOverride = widthDp)
     val resolvedAlign = textAlign ?: if (alignStart) TextAlign.Start else TextAlign.Center
     val boxAlignment = if (alignStart) Alignment.BottomStart else Alignment.BottomCenter
 

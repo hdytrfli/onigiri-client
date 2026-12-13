@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.presentation.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,7 +72,7 @@ fun MediaDetailHeader(detail: MediaDetailState) {
             if (backdropUri == null) {
                 detail.title?.let { title ->
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
                 detail.subtitle?.let { subtitle ->
                     Text(
@@ -79,20 +80,20 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
             }
             MetadataRow(detail)
-            Spacer(Modifier.height(MaterialTheme.spacings.small))
+            Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             detail.videoMetadata?.let { videoMetadata ->
                 VideoMetadataBar(videoMetadata)
-                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             }
             detail.overview
                 ?.takeIf { it.isNotBlank() }
                 ?.let { overview ->
                     OverviewText(text = overview, maxCollapsedLines = 4)
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
             if (
                 detail.genres.isNotEmpty() || detail.director != null || detail.writers.isNotEmpty()
@@ -102,7 +103,7 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                     director = detail.director,
                     writers = detail.writers,
                 )
-                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             }
         }
     }
@@ -223,18 +224,22 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
                     .padding(
                         start = MaterialTheme.spacings.default,
                         end = MaterialTheme.spacings.default,
-                        bottom = MaterialTheme.spacings.small,
+                        bottom = MaterialTheme.spacings.gutter,
                     ),
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.gutter),
         ) {
-            ItemTitle(
-                title = detail.title.orEmpty(),
-                logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
-                compact = false,
-                alignStart = true,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-            )
+            BoxWithConstraints {
+                ItemTitle(
+                    title = detail.title.orEmpty(),
+                    logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
+                    compact = false,
+                    alignStart = true,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    // Half the sheet's width, not half the screen's.
+                    widthDp = maxWidth * 0.5f,
+                )
+            }
             detail.subtitle?.let {
                 Text(
                     text = it,

@@ -28,6 +28,7 @@ data class TitleImageConfig(
         isTablet: Boolean,
         compact: Boolean = false,
         widthFraction: Float? = null,
+        widthOverride: Dp? = null,
     ): TitleLogoSize {
         val fraction =
             widthFraction
@@ -40,7 +41,7 @@ data class TitleImageConfig(
         // An explicit fraction is absolute; the compact scale only applies to the presets.
         val width = if (widthFraction != null) fraction else fraction * scale
         return TitleLogoSize(
-            minWidth = (screenWidthDp * width).dp,
+            minWidth = widthOverride ?: (screenWidthDp * width).dp,
             maxHeight = (screenHeightDp * maxHeightFraction * scale).dp,
         )
     }
@@ -50,7 +51,11 @@ data class TitleImageConfig(
 data class TitleLogoSize(val minWidth: Dp, val maxHeight: Dp)
 
 @Composable
-fun titleLogoSize(compact: Boolean = false, widthFraction: Float? = null): TitleLogoSize {
+fun titleLogoSize(
+    compact: Boolean = false,
+    widthFraction: Float? = null,
+    widthOverride: Dp? = null,
+): TitleLogoSize {
     val configuration = LocalConfiguration.current
     return LocalTitleImageConfig.current.size(
         screenWidthDp = configuration.screenWidthDp,
@@ -59,6 +64,7 @@ fun titleLogoSize(compact: Boolean = false, widthFraction: Float? = null): Title
         isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP,
         compact = compact,
         widthFraction = widthFraction,
+        widthOverride = widthOverride,
     )
 }
 

@@ -265,7 +265,7 @@
                 android:id="@+id/video_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@android:color/white"
@@ -276,7 +276,7 @@
                 android:id="@+id/video_episode_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:alpha="0.9"
                 android:ellipsize="end"
                 android:maxLines="1"
@@ -290,7 +290,7 @@
                 android:id="@+id/video_description_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:scrollbars="none"
                 android:visibility="gone">
 

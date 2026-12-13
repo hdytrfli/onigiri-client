@@ -392,27 +392,33 @@ private fun MainNavigation(
                 currentRoute.drawsNavigationSuite(tabRoutes)
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
-                NavDisplay(
-                    entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
-                    onBack = { navigator.goBack() },
-                    // Root tabs keep their gentle transition; detail pages appear instantly,
-                    // especially when their content is already cached.
-                    transitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
-                        else NO_PREVIEW_TRANSITION_SPEC
-                    },
-                    popTransitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
-                        else NO_PREVIEW_TRANSITION_SPEC
-                    },
-                    predictivePopTransitionSpec = { _ ->
-                        if (predictiveBack && isTabSwitch(tabRoutes)) {
-                            TAB_TRANSITION_SPEC
-                        } else {
-                            NO_PREVIEW_TRANSITION_SPEC
-                        }
-                    },
-                )
+                // The permanent tablet rail reserves its space once, for every page.
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(start = LocalSuiteStartInset.current)
+                ) {
+                    NavDisplay(
+                        entries =
+                            navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                        onBack = { navigator.goBack() },
+                        // Root tabs keep their gentle transition; detail pages appear instantly,
+                        // especially when their content is already cached.
+                        transitionSpec = {
+                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                            else NO_PREVIEW_TRANSITION_SPEC
+                        },
+                        popTransitionSpec = {
+                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                            else NO_PREVIEW_TRANSITION_SPEC
+                        },
+                        predictivePopTransitionSpec = { _ ->
+                            if (predictiveBack && isTabSwitch(tabRoutes)) {
+                                TAB_TRANSITION_SPEC
+                            } else {
+                                NO_PREVIEW_TRANSITION_SPEC
+                            }
+                        },
+                    )
+                }
                 // Predictive back drives NavDisplay's own animation session, whose commit is the
                 // predictive transform (a no-op when the preview is off). Intercept the gesture
                 // with a
