@@ -14,7 +14,7 @@ data class TitleImageConfig(
     val tabletWidth: Float = 0.5f,
     val landscapeWidth: Float = 0.3f,
     /** Width of the logo in the player overlay, as a fraction of the pixel width. */
-    val playerWidth: Float = 0.17f,
+    val playerWidth: Float = 0.25f,
     /** Tallest title slot, as a fraction of the screen height. */
     val maxHeightFraction: Float = 0.18f,
     /** The player overlay and sheets use the same rule at this scale. */
@@ -27,16 +27,20 @@ data class TitleImageConfig(
         isLandscape: Boolean,
         isTablet: Boolean,
         compact: Boolean = false,
+        widthFraction: Float? = null,
     ): TitleLogoSize {
         val fraction =
-            when {
-                isTablet -> tabletWidth
-                isLandscape -> landscapeWidth
-                else -> portraitWidth
-            }
+            widthFraction
+                ?: when {
+                    isTablet -> tabletWidth
+                    isLandscape -> landscapeWidth
+                    else -> portraitWidth
+                }
         val scale = if (compact) compactScale else 1f
+        // An explicit fraction is absolute; the compact scale only applies to the presets.
+        val width = if (widthFraction != null) fraction else fraction * scale
         return TitleLogoSize(
-            minWidth = (screenWidthDp * fraction * scale).dp,
+            minWidth = (screenWidthDp * width).dp,
             maxHeight = (screenHeightDp * maxHeightFraction * scale).dp,
         )
     }
@@ -46,7 +50,7 @@ data class TitleImageConfig(
 data class TitleLogoSize(val minWidth: Dp, val maxHeight: Dp)
 
 @Composable
-fun titleLogoSize(compact: Boolean = false): TitleLogoSize {
+fun titleLogoSize(compact: Boolean = false, widthFraction: Float? = null): TitleLogoSize {
     val configuration = LocalConfiguration.current
     return LocalTitleImageConfig.current.size(
         screenWidthDp = configuration.screenWidthDp,
@@ -54,6 +58,7 @@ fun titleLogoSize(compact: Boolean = false): TitleLogoSize {
         isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
         isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP,
         compact = compact,
+        widthFraction = widthFraction,
     )
 }
 

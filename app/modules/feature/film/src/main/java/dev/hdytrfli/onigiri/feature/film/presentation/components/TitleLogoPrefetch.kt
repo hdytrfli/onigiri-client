@@ -19,6 +19,10 @@ object TitleLogoPrefetch {
     fun request(context: Context, logo: Uri): ImageRequest =
         ImageRequest.Builder(context)
             .data(logo)
+            // Decode at the source resolution: without this, Coil sizes the decode to whatever
+            // the first composable measured, which made a slider logo look soft until the detail
+            // page requested the same image at a different, sharper size.
+            .size(coil3.size.Size.ORIGINAL)
             .transformations(TrimTransparentTransformation())
             .crossfade(false)
             .memoryCachePolicy(CachePolicy.ENABLED)

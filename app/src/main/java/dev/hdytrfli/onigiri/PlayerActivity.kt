@@ -80,6 +80,7 @@ import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.utils.BackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 import dev.hdytrfli.onigiri.utils.PlayerGestureHelper
 import dev.hdytrfli.onigiri.utils.PreviewScrubListener
 import java.text.SimpleDateFormat
@@ -104,9 +105,8 @@ private const val OVERLAY_FADE_DURATION_MS = 300L
 /** How far the stats panel slides down when the controls row is showing: 48dp row + 12dp gap. */
 private const val STATS_SHOWN_OFFSET_DP = 60f
 
-/** The overview shows two lines, expands to at most eight, then scrolls. */
+/** The overview shows two lines, expands to six on a phone and eight on a tablet, then scrolls. */
 private const val OVERVIEW_MIN_LINES = 2
-private const val OVERVIEW_MAX_LINES = 8
 
 /** Material's standard easing: the overlay settles into place rather than stopping dead. */
 private val OverlayFadeInInterpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
@@ -319,24 +319,28 @@ class PlayerActivity : BasePlayerActivity() {
                 compact = true,
                 alignStart = true,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                widthFraction = LocalTitleImageConfig.current.playerWidth,
             )
         }
         // The title line is full width; only the logo and the overview are constrained.
         videoNameTextView.maxWidth = resources.displayMetrics.widthPixels - 32
         val videoDescriptionScrollView =
-            binding.playerView.findViewById<NestedScrollView>(R.id.video_description_scroll)
-        val videoDescriptionTextView =
-            binding.playerView.findViewById<TextView>(R.id.video_description).apply {
-                // The overview may only take 60% of the screen width above the seekbar.
-                maxWidth = (resources.displayMetrics.widthPixels * 0.6f).toInt()
+            binding.playerView.findViewById<NestedScrollView>(R.id.video_description_scroll).apply {
+                layoutParams = layoutParams.apply {
+                    // The overview takes 70% of the screen width above the seekbar.
+                    width = (resources.displayMetrics.widthPixels * 0.7f).toInt()
+                }
             }
+        val videoDescriptionTextView =
+            binding.playerView.findViewById<TextView>(R.id.video_description)
         val videoEpisodeNameTextView =
             binding.playerView.findViewById<TextView>(R.id.video_episode_name)
 
         // The wrapper scrolls longer text while taps still reach the TextView to toggle it.
         val overviewLineHeight = (videoDescriptionTextView.textSize * 1.3f).toInt().coerceAtLeast(1)
         val collapsedOverviewHeight = overviewLineHeight * OVERVIEW_MIN_LINES
-        val expandedOverviewHeight = overviewLineHeight * OVERVIEW_MAX_LINES
+        val overviewMaxLines = if (resources.configuration.smallestScreenWidthDp >= 600) 8 else 6
+        val expandedOverviewHeight = overviewLineHeight * overviewMaxLines
         fun setOverviewHeight(height: Int) {
             videoDescriptionScrollView.layoutParams =
                 videoDescriptionScrollView.layoutParams.apply { this.height = height }

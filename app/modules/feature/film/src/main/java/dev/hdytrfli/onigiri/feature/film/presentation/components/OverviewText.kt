@@ -29,14 +29,21 @@ fun OverviewText(
     text: String,
     modifier: Modifier = Modifier,
     maxCollapsedLines: Int = Int.MAX_VALUE,
-    maxExpandedLines: Int = 8,
+    maxExpandedLines: Int? = null,
 ) {
     var isExpandable by remember { mutableStateOf(false) }
     var isExpanded by remember { mutableStateOf(false) }
 
+    val expandedLines =
+        maxExpandedLines
+            ?: if (
+                androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+            )
+                8
+            else 6
     val typography = MaterialTheme.typography.bodyMedium
     val expandedHeight =
-        with(LocalDensity.current) { (typography.fontSize * 1.3f * maxExpandedLines).toDp() }
+        with(LocalDensity.current) { (typography.fontSize * 1.3f * expandedLines).toDp() }
 
     Box(
         modifier =

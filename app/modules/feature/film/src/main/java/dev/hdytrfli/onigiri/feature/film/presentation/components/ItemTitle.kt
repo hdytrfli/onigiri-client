@@ -44,8 +44,9 @@ fun ItemTitle(
     textAlign: TextAlign? = null,
     compact: Boolean = false,
     alignStart: Boolean = LocalHeaderWide.current,
+    widthFraction: Float? = null,
 ) {
-    val size = titleLogoSize(compact = compact)
+    val size = titleLogoSize(compact = compact, widthFraction = widthFraction)
     val resolvedAlign = textAlign ?: if (alignStart) TextAlign.Start else TextAlign.Center
     val boxAlignment = if (alignStart) Alignment.BottomStart else Alignment.BottomCenter
 
