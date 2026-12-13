@@ -586,7 +586,8 @@ fun HeroFacts(item: FindroidItem, alignStart: Boolean) {
     val duration = formatDuration(item.runtimeTicks)
     val seasonsCount =
         when (item) {
-            is FindroidShow -> item.seasons.size
+            is FindroidShow ->
+                item.seasonCount.takeIf { it > 0 } ?: item.seasons.size.takeIf { it > 0 }
             else -> null
         }
     val secondaryFact =

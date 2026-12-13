@@ -84,16 +84,18 @@ fun rememberNavigationSuiteType(): NavigationSuiteType {
     val configuration = LocalConfiguration.current
     val windowAdaptiveInfo = currentWindowAdaptiveInfo()
     return with(windowAdaptiveInfo) {
+        val isTablet = configuration.smallestScreenWidthDp >= 600
         val preferRail =
-            when (tabletUiMode) {
-                TabletUiMode.AUTOMATIC ->
-                    windowSizeClass.isWidthAtLeastBreakpoint(
-                        WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
-                    )
-                TabletUiMode.ALWAYS -> true
-                TabletUiMode.LANDSCAPE ->
-                    configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                TabletUiMode.NEVER -> false
+            if (isTablet) {
+                true
+            } else {
+                when (tabletUiMode) {
+                    TabletUiMode.AUTOMATIC -> false
+                    TabletUiMode.ALWAYS -> true
+                    TabletUiMode.LANDSCAPE ->
+                        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    TabletUiMode.NEVER -> false
+                }
             }
         if (preferRail) {
             NavigationSuiteType.NavigationRail

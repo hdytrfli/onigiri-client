@@ -169,6 +169,7 @@ private fun SeasonScreenLayout(
                                     logoUri = season.images.showLogo,
                                     maxLines = 1,
                                 )
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
                                 Text(
                                     text =
                                         listOfNotNull(
