@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.presentation.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,12 +34,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
+import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberBlurHashPainter
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
@@ -53,30 +57,44 @@ fun MediaDetailHeader(detail: MediaDetailState) {
 
     val backdropUri = detail.backdropUri
     Column(modifier = Modifier.fillMaxWidth()) {
+        // One gap size between every item - title, subtitle, metadata, overview and info - so
+        // the sheet never mixes tight and loose spacing.
         if (backdropUri != null) {
-            BackdropHeader(backdropUri = backdropUri, title = detail.title)
+            BackdropHeader(backdropUri = backdropUri, detail = detail)
         }
         Column(
             modifier =
                 Modifier.padding(
                     start = MaterialTheme.spacings.default,
-                    top =
-                        if (backdropUri == null) MaterialTheme.spacings.default
-                        else MaterialTheme.spacings.medium,
                     end = MaterialTheme.spacings.default,
-                ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                )
         ) {
             if (backdropUri == null) {
                 detail.title?.let { title ->
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
+                }
+                detail.subtitle?.let { subtitle ->
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                    )
+                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
             }
             MetadataRow(detail)
-            detail.videoMetadata?.let { videoMetadata -> VideoMetadataBar(videoMetadata) }
+            Spacer(Modifier.height(MaterialTheme.spacings.gutter))
+            detail.videoMetadata?.let { videoMetadata ->
+                VideoMetadataBar(videoMetadata)
+                Spacer(Modifier.height(MaterialTheme.spacings.gutter))
+            }
             detail.overview
                 ?.takeIf { it.isNotBlank() }
-                ?.let { overview -> OverviewText(text = overview, maxCollapsedLines = 4) }
+                ?.let { overview ->
+                    OverviewText(text = overview, maxCollapsedLines = 4)
+                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
+                }
             if (
                 detail.genres.isNotEmpty() || detail.director != null || detail.writers.isNotEmpty()
             ) {
@@ -85,10 +103,9 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                     director = detail.director,
                     writers = detail.writers,
                 )
+                Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             }
         }
-        // Separates the shared header from sheet-specific content.
-        Spacer(Modifier.height(MaterialTheme.spacings.default))
     }
 }
 
@@ -168,7 +185,7 @@ private fun MetadataRow(detail: MediaDetailState) {
 }
 
 @Composable
-private fun BackdropHeader(backdropUri: String, title: String?) {
+private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val context = LocalContext.current
     val backdrop =
@@ -184,30 +201,52 @@ private fun BackdropHeader(backdropUri: String, title: String?) {
             Modifier.fillMaxWidth()
                 .aspectRatio(LocalBackdropRatios.current.playerSheet)
                 .clipToBounds()
-                .backdropScrim(
-                    backgroundColor,
-                    androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-                        android.content.res.Configuration.ORIENTATION_LANDSCAPE,
-                )
     ) {
-        AsyncImage(
-            model = backdrop,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-        title?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.titleMedium,
-                modifier =
-                    Modifier.align(Alignment.BottomStart)
-                        .padding(
-                            start = MaterialTheme.spacings.default,
-                            end = MaterialTheme.spacings.default,
-                            bottom = MaterialTheme.spacings.medium,
-                        ),
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .backdropScrim(
+                        backgroundColor,
+                        androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                            android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                    )
+        ) {
+            AsyncImage(
+                model = backdrop,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
             )
+        }
+        Column(
+            modifier =
+                Modifier.align(Alignment.BottomStart)
+                    .padding(
+                        start = MaterialTheme.spacings.default,
+                        end = MaterialTheme.spacings.default,
+                        bottom = MaterialTheme.spacings.gutter,
+                    ),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.gutter),
+        ) {
+            BoxWithConstraints {
+                ItemTitle(
+                    title = detail.title.orEmpty(),
+                    logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
+                    compact = false,
+                    alignStart = true,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    // Half the sheet's width, not half the screen's.
+                    widthDp = maxWidth * 0.5f,
+                )
+            }
+            detail.subtitle?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                )
+            }
         }
     }
 }
@@ -226,12 +265,18 @@ private fun PersonRow(person: FindroidItemPerson) {
                     .data(person.image.uri)
                     // Keep small avatars cached so scrolled rows don't show blanks.
                     .memoryCachePolicy(CachePolicy.ENABLED)
-                    .crossfade(false)
                     .build()
             }
+        val blur =
+            rememberBlurHashPainter(
+                hash = person.image.blurHash,
+                width = 56,
+                height = 56,
+            )
         AsyncImage(
             model = avatar,
             contentDescription = null,
+            placeholder = blur ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
             modifier =
                 Modifier.size(56.dp)
                     .clip(CircleShape)

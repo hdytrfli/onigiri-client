@@ -93,6 +93,7 @@ constructor(
         val fileLoaded: Boolean,
         val currentItemLogo: String? = null,
         val currentItemOverview: String? = null,
+        val currentItemSecondary: String = "",
         val currentEpisodeName: String? = null,
         val currentItemId: UUID? = null,
         val currentItemIsEpisode: Boolean = false,
@@ -403,11 +404,13 @@ constructor(
                     .let { item ->
                         val itemTitle =
                             if (item.parentIndexNumber != null && item.indexNumber != null) {
-                                if (item.indexNumberEnd == null) {
-                                    "S${item.parentIndexNumber}:E${item.indexNumber} - ${item.name}"
-                                } else {
-                                    "S${item.parentIndexNumber}:E${item.indexNumber}-${item.indexNumberEnd} - ${item.name}"
-                                }
+                                val number =
+                                    if (item.indexNumberEnd == null) {
+                                        "Season ${item.parentIndexNumber} Episode ${item.indexNumber}"
+                                    } else {
+                                        "Season ${item.parentIndexNumber} Episode ${item.indexNumber}-${item.indexNumberEnd}"
+                                    }
+                                "$number - ${item.name}"
                             } else {
                                 item.name
                             }
@@ -421,9 +424,23 @@ constructor(
                             } else {
                                 null
                             }
+                        val secondary =
+                            if (item.parentIndexNumber != null) {
+                                itemTitle
+                            } else {
+                                listOfNotNull(
+                                        item.year?.toString(),
+                                        item.communityRating?.let { rating ->
+                                            "%.1f".format(rating)
+                                        },
+                                        item.officialRating?.takeIf { it.isNotBlank() },
+                                    )
+                                    .joinToString(" • ")
+                            }
                         _uiState.update {
                             it.copy(
                                 currentItemTitle = itemTitle,
+                                currentItemSecondary = secondary,
                                 currentItemLogo = item.logoUri,
                                 currentItemOverview = item.overview,
                                 currentEpisodeName = episodeName,

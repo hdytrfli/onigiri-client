@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.player.local.music.MusicPlayerManager
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
@@ -43,7 +44,15 @@ constructor(
 
     private var loadedId: UUID? = null
 
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(bookId: UUID) {
+        ItemPreviewCache.getAs<FindroidBook>(bookId)?.let { cached ->
+            _state.value = _state.value.copy(item = cached)
+        }
+    }
+
     fun load(bookId: UUID, force: Boolean = false) {
+        seed(bookId)
         if (!force && loadedId == bookId) return
         loadedId = bookId
         viewModelScope.launch {
@@ -98,7 +107,11 @@ constructor(
     }
 
     fun setPlayed(bookId: UUID, played: Boolean) {
-        update(bookId) {
+        _state.value =
+            _state.value.copy(
+                item = _state.value.item?.copy(played = played, playbackPositionTicks = 0)
+            )
+        update {
             if (played) repository.markAsPlayed(bookId) else repository.markAsUnplayed(bookId)
             if (played) {
                 appPreferences.sharedPreferences
@@ -111,17 +124,17 @@ constructor(
     }
 
     fun setFavorite(bookId: UUID, favorite: Boolean) {
-        update(bookId) {
+        _state.value = _state.value.copy(item = _state.value.item?.copy(favorite = favorite))
+        update {
             if (favorite) repository.markAsFavorite(bookId) else repository.unmarkAsFavorite(bookId)
         }
     }
 
-    private fun update(bookId: UUID, block: suspend () -> Unit) {
+    private fun update(block: suspend () -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { block() } }
             if (result.isSuccess) {
                 swrStore.invalidateMediaLists()
-                load(bookId, force = true)
             }
         }
     }

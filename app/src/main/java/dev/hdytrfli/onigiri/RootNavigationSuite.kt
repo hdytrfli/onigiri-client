@@ -58,9 +58,9 @@ val LocalSuiteBottomInset = compositionLocalOf { 0.dp }
 val LocalTabletUiMode = compositionLocalOf { TabletUiMode.AUTOMATIC }
 
 /**
- * Pages that keep the navigation suite drawn over them: the five tab roots and every
- * settings-related page. Immersive content - item details, the player - hides it, because the bar
- * would only cover material the page already wants edge-to-edge.
+ * Pages that keep the bottom bar drawn over them: the five tab roots and every settings-related
+ * page. Immersive content - item details, the player - hides the bar, because it would only cover
+ * material the page wants edge-to-edge. The tablet rail is permanent and ignores this rule.
  */
 fun NavKey.drawsNavigationSuite(tabRoutes: Collection<NavKey>): Boolean =
     this is SettingsRoute ||
@@ -84,16 +84,18 @@ fun rememberNavigationSuiteType(): NavigationSuiteType {
     val configuration = LocalConfiguration.current
     val windowAdaptiveInfo = currentWindowAdaptiveInfo()
     return with(windowAdaptiveInfo) {
+        val isTablet = configuration.smallestScreenWidthDp >= 600
         val preferRail =
-            when (tabletUiMode) {
-                TabletUiMode.AUTOMATIC ->
-                    windowSizeClass.isWidthAtLeastBreakpoint(
-                        WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
-                    )
-                TabletUiMode.ALWAYS -> true
-                TabletUiMode.LANDSCAPE ->
-                    configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                TabletUiMode.NEVER -> false
+            if (isTablet) {
+                true
+            } else {
+                when (tabletUiMode) {
+                    TabletUiMode.AUTOMATIC -> false
+                    TabletUiMode.ALWAYS -> true
+                    TabletUiMode.LANDSCAPE ->
+                        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    TabletUiMode.NEVER -> false
+                }
             }
         if (preferRail) {
             NavigationSuiteType.NavigationRail
@@ -198,14 +200,9 @@ fun RootNavigationSuite(
 /** Reserves the bar-shaped suite's space; the rail floats over the content instead. */
 @Composable
 fun SuiteInsetBox(content: @Composable () -> Unit) {
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                .padding(
-                    start = LocalSuiteStartInset.current,
-                    bottom = LocalSuiteBottomInset.current,
-                )
-    ) {
+    // Start inset is applied once around NavDisplay so every page - including immersive detail
+    // pages - respects the permanent tablet rail. This box only reserves the bottom bar's space.
+    Box(modifier = Modifier.fillMaxSize().padding(bottom = LocalSuiteBottomInset.current)) {
         content()
     }
 }

@@ -3,6 +3,8 @@ package dev.hdytrfli.onigiri.feature.film.presentation.season
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.models.FindroidSeason
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
@@ -25,7 +27,15 @@ constructor(
 
     lateinit var seasonId: UUID
 
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(seasonId: UUID) {
+        ItemPreviewCache.getAs<FindroidSeason>(seasonId)?.let { cached ->
+            _state.value = _state.value.copy(season = cached, episodes = cached.episodes)
+        }
+    }
+
     fun loadSeason(seasonId: UUID) {
+        seed(seasonId)
         this.seasonId = seasonId
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))
@@ -57,10 +67,27 @@ constructor(
 
     fun onAction(action: SeasonAction) {
         when (action) {
-            is SeasonAction.MarkAsPlayed -> mutate { repository.markAsPlayed(seasonId) }
-            is SeasonAction.UnmarkAsPlayed -> mutate { repository.markAsUnplayed(seasonId) }
-            is SeasonAction.MarkAsFavorite -> mutate { repository.markAsFavorite(seasonId) }
-            is SeasonAction.UnmarkAsFavorite -> mutate { repository.unmarkAsFavorite(seasonId) }
+            is SeasonAction.MarkAsPlayed -> {
+                _state.value =
+                    _state.value.copy(
+                        season = _state.value.season?.copy(played = true, playbackPositionTicks = 0)
+                    )
+                mutate { repository.markAsPlayed(seasonId) }
+            }
+            is SeasonAction.UnmarkAsPlayed -> {
+                _state.value = _state.value.copy(season = _state.value.season?.copy(played = false))
+                mutate { repository.markAsUnplayed(seasonId) }
+            }
+            is SeasonAction.MarkAsFavorite -> {
+                _state.value =
+                    _state.value.copy(season = _state.value.season?.copy(favorite = true))
+                mutate { repository.markAsFavorite(seasonId) }
+            }
+            is SeasonAction.UnmarkAsFavorite -> {
+                _state.value =
+                    _state.value.copy(season = _state.value.season?.copy(favorite = false))
+                mutate { repository.unmarkAsFavorite(seasonId) }
+            }
             else -> Unit
         }
     }
@@ -69,7 +96,6 @@ constructor(
         viewModelScope.launch {
             if (runCatching { block() }.isSuccess) {
                 swrStore.invalidateMediaLists()
-                loadSeason(seasonId)
             }
         }
     }

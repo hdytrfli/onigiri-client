@@ -20,9 +20,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -41,6 +43,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeView
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaSectionRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.TitleLogoPrefetch
 import dev.hdytrfli.onigiri.feature.film.presentation.downloads.DownloadsViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.favorites.FavoritesViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeAction
@@ -279,12 +282,30 @@ private fun HomeScreenLayout(
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
 ) {
     val safePadding = rememberSafePadding()
+    val context = LocalContext.current
 
     val paddingStart = safePadding.start + MaterialTheme.spacings.gutter
     val paddingEnd = safePadding.end + MaterialTheme.spacings.gutter
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
+
+    // Warm every logo shown on Home so opening a detail page already has its crop and trimmed
+    // bitmap cached; the logo then renders at its final size on the first frame.
+    val logos =
+        remember(state) {
+            val result = mutableListOf<android.net.Uri>()
+            fun collect(items: List<FindroidItem>) {
+                items.forEach { item -> item.images.logo?.let(result::add) }
+            }
+            state.suggestionsSection?.items?.let(::collect)
+            state.resumeSection?.homeSection?.items?.let(::collect)
+            state.nextUpSection?.homeSection?.items?.let(::collect)
+            state.latestBooksSection?.homeSection?.items?.let(::collect)
+            state.latestAudiobooksSection?.homeSection?.items?.let(::collect)
+            result
+        }
+    LaunchedEffect(logos) { TitleLogoPrefetch.warmAll(context, logos) }
 
     val contentPaddingTop = LocalRootPageContentInset.current
     val offlineMode = LocalOfflineMode.current

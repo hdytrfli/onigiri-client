@@ -19,4 +19,7 @@ data class PlayerItem(
     val trickplayInfo: TrickplayInfo? = null,
     val logoUri: String? = null,
     val overview: String? = null,
+    val year: Int? = null,
+    val communityRating: Float? = null,
+    val officialRating: String? = null,
 ) : Parcelable

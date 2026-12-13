@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
+import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
@@ -32,7 +34,15 @@ constructor(
 
     lateinit var episodeId: UUID
 
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(episodeId: UUID) {
+        ItemPreviewCache.getAs<FindroidEpisode>(episodeId)?.let { cached ->
+            _state.value = _state.value.copy(episode = cached)
+        }
+    }
+
     fun loadEpisode(episodeId: UUID) {
+        seed(episodeId)
         this.episodeId = episodeId
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))
@@ -117,10 +127,29 @@ constructor(
 
     fun onAction(action: EpisodeAction) {
         when (action) {
-            is EpisodeAction.MarkAsPlayed -> mutate { repository.markAsPlayed(episodeId) }
-            is EpisodeAction.UnmarkAsPlayed -> mutate { repository.markAsUnplayed(episodeId) }
-            is EpisodeAction.MarkAsFavorite -> mutate { repository.markAsFavorite(episodeId) }
-            is EpisodeAction.UnmarkAsFavorite -> mutate { repository.unmarkAsFavorite(episodeId) }
+            is EpisodeAction.MarkAsPlayed -> {
+                _state.value =
+                    _state.value.copy(
+                        episode =
+                            _state.value.episode?.copy(played = true, playbackPositionTicks = 0)
+                    )
+                mutate { repository.markAsPlayed(episodeId) }
+            }
+            is EpisodeAction.UnmarkAsPlayed -> {
+                _state.value =
+                    _state.value.copy(episode = _state.value.episode?.copy(played = false))
+                mutate { repository.markAsUnplayed(episodeId) }
+            }
+            is EpisodeAction.MarkAsFavorite -> {
+                _state.value =
+                    _state.value.copy(episode = _state.value.episode?.copy(favorite = true))
+                mutate { repository.markAsFavorite(episodeId) }
+            }
+            is EpisodeAction.UnmarkAsFavorite -> {
+                _state.value =
+                    _state.value.copy(episode = _state.value.episode?.copy(favorite = false))
+                mutate { repository.unmarkAsFavorite(episodeId) }
+            }
             else -> Unit
         }
     }
@@ -129,7 +158,6 @@ constructor(
         viewModelScope.launch {
             if (runCatching { block() }.isSuccess) {
                 swrStore.invalidateMediaLists()
-                loadEpisode(episodeId)
             }
         }
     }

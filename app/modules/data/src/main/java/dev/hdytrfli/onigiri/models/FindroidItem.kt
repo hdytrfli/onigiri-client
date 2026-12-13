@@ -47,6 +47,22 @@ fun FindroidItem.withUserData(
         else -> this
     }
 
+/** Returns a copy with a new resume position, for optimistic watched toggles in cached lists. */
+fun FindroidItem.withPlaybackPosition(ticks: Long): FindroidItem =
+    when (this) {
+        is FindroidMovie -> copy(playbackPositionTicks = ticks)
+        is FindroidShow -> copy(playbackPositionTicks = ticks)
+        is FindroidEpisode -> copy(playbackPositionTicks = ticks)
+        is FindroidSeason -> copy(playbackPositionTicks = ticks)
+        is FindroidBook -> copy(playbackPositionTicks = ticks)
+        is FindroidBoxSet -> copy(playbackPositionTicks = ticks)
+        is FindroidCollection -> copy(playbackPositionTicks = ticks)
+        is FindroidFolder -> copy(playbackPositionTicks = ticks)
+        is FindroidMusicFavorite -> copy(playbackPositionTicks = ticks)
+        is FindroidVideo -> copy(playbackPositionTicks = ticks)
+        else -> this
+    }
+
 suspend fun BaseItemDto.toFindroidItem(
     jellyfinRepository: JellyfinRepository,
     serverDatabase: ServerDatabaseDao? = null,

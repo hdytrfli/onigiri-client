@@ -6,6 +6,8 @@ import dev.hdytrfli.onigiri.models.VideoMetadata
 data class MediaDetailState(
     val isLoading: Boolean = false,
     val title: String? = null,
+    val subtitle: String? = null,
+    val logoUri: String? = null,
     val originalTitle: String? = null,
     val overview: String? = null,
     val year: Int? = null,

@@ -79,6 +79,7 @@ import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidVideo
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.models.MusicFavoriteKind
 import dev.hdytrfli.onigiri.navigation.navigateOrReuse
 import dev.hdytrfli.onigiri.navigation.resumedAction
@@ -384,26 +385,40 @@ private fun MainNavigation(
                     startPlayer(itemId, itemKind, startFromBeginning = false, shuffle = true)
             },
     ) {
-        val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
+        // A tablet rail is permanent: immersive pages may hide the bottom bar, but the rail always
+        // stays put so navigation never appears or disappears while moving between pages.
+        val suiteVisible =
+            suiteType == NavigationSuiteType.NavigationRail ||
+                currentRoute.drawsNavigationSuite(tabRoutes)
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
-                NavDisplay(
-                    entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
-                    onBack = { navigator.goBack() },
-                    transitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
-                    },
-                    popTransitionSpec = {
-                        if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC else PAGE_TRANSITION_SPEC
-                    },
-                    predictivePopTransitionSpec = { _ ->
-                        if (predictiveBack) {
-                            PAGE_TRANSITION_SPEC
-                        } else {
-                            NO_PREVIEW_TRANSITION_SPEC
-                        }
-                    },
-                )
+                // The permanent tablet rail reserves its space once, for every page.
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(start = LocalSuiteStartInset.current)
+                ) {
+                    NavDisplay(
+                        entries =
+                            navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                        onBack = { navigator.goBack() },
+                        // Root tabs keep their gentle transition; detail pages appear instantly,
+                        // especially when their content is already cached.
+                        transitionSpec = {
+                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                            else NO_PREVIEW_TRANSITION_SPEC
+                        },
+                        popTransitionSpec = {
+                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                            else NO_PREVIEW_TRANSITION_SPEC
+                        },
+                        predictivePopTransitionSpec = { _ ->
+                            if (predictiveBack && isTabSwitch(tabRoutes)) {
+                                TAB_TRANSITION_SPEC
+                            } else {
+                                NO_PREVIEW_TRANSITION_SPEC
+                            }
+                        },
+                    )
+                }
                 // Predictive back drives NavDisplay's own animation session, whose commit is the
                 // predictive transform (a no-op when the preview is off). Intercept the gesture
                 // with a
@@ -995,6 +1010,7 @@ private fun navigateToSearchResult(
 }
 
 private fun navigateToItem(navigator: Navigator, item: FindroidItem) {
+    ItemPreviewCache.put(item)
     when (item) {
         is FindroidBook ->
             navigator.navigate(

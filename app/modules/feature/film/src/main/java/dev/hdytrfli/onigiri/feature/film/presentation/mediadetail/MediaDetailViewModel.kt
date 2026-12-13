@@ -54,6 +54,17 @@ constructor(
                                 }
                         MediaDetailState(
                             title = episode.name,
+                            subtitle =
+                                listOfNotNull(
+                                        if (episode.parentIndexNumber > 0) {
+                                            "Season ${episode.parentIndexNumber}"
+                                        } else {
+                                            null
+                                        },
+                                        "Episode ${episode.indexNumber}",
+                                    )
+                                    .joinToString(" "),
+                            logoUri = (episode.images.showLogo ?: episode.images.logo)?.toString(),
                             overview = episode.overview,
                             year = episode.premiereDate?.year,
                             runtimeMinutes = episode.runtimeTicks / 600_000_000,
@@ -82,6 +93,8 @@ constructor(
                         val movie = repository.getMovie(itemId)
                         MediaDetailState(
                             title = movie.name,
+                            subtitle = "Movie",
+                            logoUri = movie.images.logo?.toString(),
                             originalTitle = movie.originalTitle,
                             overview = movie.overview,
                             year = movie.premiereDate?.year,

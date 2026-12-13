@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.models.FindroidEpisode
-import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
@@ -14,7 +14,6 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,50 +34,73 @@ constructor(
 
     lateinit var showId: UUID
 
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(showId: UUID) {
+        ItemPreviewCache.getAs<FindroidShow>(showId)?.let { cached ->
+            _state.value =
+                _state.value.copy(
+                    show = cached,
+                    seasons = cached.seasons,
+                    nextUp = cached.seasons.firstOrNull()?.episodes?.firstOrNull(),
+                )
+        }
+    }
+
     fun loadShow(showId: UUID) {
+        seed(showId)
         this.showId = showId
         viewModelScope.launch {
             _state.emit(_state.value.copy(error = null))
             try {
                 val show = repository.getShow(showId)
-                val nextUp = getNextUp(showId)
-                val seasons = repository.getSeasons(showId)
-                val actors = getActors(show)
-                val guestStars = getGuestStars(show)
-                val director = getDirector(show)
-                val writers = getWriters(show)
-                val showRecommendations =
-                    appPreferences.getValue(appPreferences.showRecommendations)
-                val (recommendations, collections) =
-                    if (showRecommendations) {
-                        coroutineScope {
-                            val recommendations = async {
-                                runCatching { repository.getSimilarItems(showId) }
-                                    .getOrDefault(emptyList())
-                            }
-                            val collections = async {
-                                runCatching { repository.getItemCollections(showId) }
-                                    .getOrDefault(emptyList())
-                            }
-                            recommendations.await() to collections.await()
-                        }
-                    } else {
-                        emptyList<FindroidItem>() to emptyList()
-                    }
+                // Header and cast appear first; the remaining rows stream in independently.
                 _state.emit(
                     _state.value.copy(
                         show = show,
-                        guestStars = guestStars,
-                        nextUp = nextUp,
-                        seasons = seasons,
-                        actors = actors,
-                        director = director,
-                        writers = writers,
-                        recommendations = recommendations,
-                        collections = collections,
-                        showRecommendations = showRecommendations,
+                        seasons = show.seasons,
+                        actors = getActors(show),
+                        guestStars = getGuestStars(show),
+                        director = getDirector(show),
+                        writers = getWriters(show),
                     )
                 )
+                coroutineScope {
+                    launch {
+                        val nextUp = getNextUp(showId)
+                        _state.emit(_state.value.copy(nextUp = nextUp))
+                    }
+                    launch {
+                        val seasons = repository.getSeasons(showId)
+                        _state.emit(_state.value.copy(seasons = seasons))
+                    }
+                }
+                val showRecommendations =
+                    appPreferences.getValue(appPreferences.showRecommendations)
+                if (!showRecommendations) {
+                    _state.emit(_state.value.copy(showRecommendations = false))
+                } else {
+                    coroutineScope {
+                        launch {
+                            val recommendations = runCatching {
+                                repository.getSimilarItems(showId)
+                            }
+                                .getOrDefault(emptyList())
+                            _state.emit(
+                                _state.value.copy(
+                                    recommendations = recommendations,
+                                    showRecommendations = true,
+                                )
+                            )
+                        }
+                        launch {
+                            val collections = runCatching {
+                                repository.getItemCollections(showId)
+                            }
+                                .getOrDefault(emptyList())
+                            _state.emit(_state.value.copy(collections = collections))
+                        }
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -118,10 +140,25 @@ constructor(
 
     fun onAction(action: ShowAction) {
         when (action) {
-            is ShowAction.MarkAsPlayed -> mutate { repository.markAsPlayed(showId) }
-            is ShowAction.UnmarkAsPlayed -> mutate { repository.markAsUnplayed(showId) }
-            is ShowAction.MarkAsFavorite -> mutate { repository.markAsFavorite(showId) }
-            is ShowAction.UnmarkAsFavorite -> mutate { repository.unmarkAsFavorite(showId) }
+            is ShowAction.MarkAsPlayed -> {
+                _state.value =
+                    _state.value.copy(
+                        show = _state.value.show?.copy(played = true, playbackPositionTicks = 0)
+                    )
+                mutate { repository.markAsPlayed(showId) }
+            }
+            is ShowAction.UnmarkAsPlayed -> {
+                _state.value = _state.value.copy(show = _state.value.show?.copy(played = false))
+                mutate { repository.markAsUnplayed(showId) }
+            }
+            is ShowAction.MarkAsFavorite -> {
+                _state.value = _state.value.copy(show = _state.value.show?.copy(favorite = true))
+                mutate { repository.markAsFavorite(showId) }
+            }
+            is ShowAction.UnmarkAsFavorite -> {
+                _state.value = _state.value.copy(show = _state.value.show?.copy(favorite = false))
+                mutate { repository.unmarkAsFavorite(showId) }
+            }
             else -> Unit
         }
     }
@@ -130,7 +167,6 @@ constructor(
         viewModelScope.launch {
             if (runCatching { block() }.isSuccess) {
                 swrStore.invalidateMediaLists()
-                loadShow(showId)
             }
         }
     }

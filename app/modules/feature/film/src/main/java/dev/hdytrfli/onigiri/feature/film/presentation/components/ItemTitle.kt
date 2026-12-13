@@ -9,29 +9,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import coil3.request.transformations
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
-import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
+import dev.hdytrfli.onigiri.ui.utils.titleLogoSize
 
 /**
- * Shows the item's title logo, or plain text when the item has no logo.
+ * The one title-logo slot used everywhere: hero, detail headers, player overlay and sheets.
  *
- * The logo's transparent bounds are measured before it is shown and the slot is sized from that
- * ratio, so only the visible art is displayed and the box never changes after the fact.
+ * The transparent border is cropped from all four sides before display. The slot is sized from the
+ * cropped aspect ratio, with a minimum width and a maximum height, and the art sits at the bottom
+ * of the box (bottom-left in landscape). A title without a logo uses the same box.
+ *
+ * The ratio and the trimmed bitmap are warmed before the logo is drawn, so the crop and the size
+ * are final on the first frame - no jump from an uncropped position, no resize after loading.
+ * [compact] is the slightly smaller player/sheet variant.
  */
 @Composable
 fun ItemTitle(
@@ -40,67 +42,61 @@ fun ItemTitle(
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
     textAlign: TextAlign? = null,
+    compact: Boolean = false,
+    alignStart: Boolean = LocalHeaderWide.current,
+    widthFraction: Float? = null,
+    widthDp: androidx.compose.ui.unit.Dp? = null,
 ) {
-    val wide = LocalHeaderWide.current
-    val resolvedAlign = textAlign ?: if (wide) TextAlign.Start else TextAlign.Center
-    val configuration = LocalConfiguration.current
-    val titleConfig = LocalTitleImageConfig.current
-    val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
-    val widthFraction = if (isTablet) titleConfig.tabletWidth else titleConfig.portraitWidth
-    // The short side of the screen, so the title has the same width in portrait and landscape.
-    val maxWidth =
-        (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * widthFraction).dp
-    val maxSlotHeight = maxWidth * 0.7f
+    val size =
+        titleLogoSize(compact = compact, widthFraction = widthFraction, widthOverride = widthDp)
+    val resolvedAlign = textAlign ?: if (alignStart) TextAlign.Start else TextAlign.Center
+    val boxAlignment = if (alignStart) Alignment.BottomStart else Alignment.BottomCenter
 
-    if (logoUri != null) {
-        val context = LocalContext.current
-        val ratio = LogoAspects.ratio(logoUri)
-        if (ratio == null) {
-            LaunchedEffect(logoUri) { LogoAspects.precompute(context, listOf(logoUri)) }
+    val context = LocalContext.current
+    val model =
+        remember(context, logoUri) { logoUri?.let { TitleLogoPrefetch.request(context, it) } }
+    // A warm cache (from Home, the hero or an earlier visit) means the logo is ready on frame one.
+    var ready by
+        remember(logoUri) { mutableStateOf(logoUri == null || LogoAspects.ratio(logoUri) != null) }
+    LaunchedEffect(logoUri, context) {
+        if (logoUri != null) {
+            TitleLogoPrefetch.warm(context, logoUri)
+            ready = true
         }
-        val slotHeight =
-            ratio?.let { (maxWidth / it).coerceIn(maxWidth / 3f, maxSlotHeight) } ?: maxSlotHeight
-        val model =
-            remember(context, logoUri) {
-                ImageRequest.Builder(context)
-                    .data(logoUri)
-                    .transformations(TrimTransparentTransformation())
-                    .crossfade(false)
-                    // Warmed by the hero's preload, so the first slide has no decode flash.
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .build()
-            }
-        Box(
-            modifier = modifier.width(maxWidth).height(slotHeight),
-            contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
-        ) {
-            if (ratio != null) {
+    }
+
+    val ratio = logoUri?.let { LogoAspects.ratio(it) } ?: DEFAULT_RATIO
+    val width = size.minWidth
+    val height = (width / ratio).coerceAtMost(size.maxHeight)
+    val finalWidth = width.coerceAtMost(height * ratio)
+
+    Box(modifier = modifier.width(finalWidth).height(height), contentAlignment = boxAlignment) {
+        when {
+            logoUri == null ->
+                Text(
+                    text = title,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = maxLines,
+                    style =
+                        MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = FontFamily.Serif,
+                            textAlign = resolvedAlign,
+                        ),
+                    textAlign = resolvedAlign,
+                )
+            ready ->
                 AsyncImage(
                     model = model,
                     contentDescription = title,
                     contentScale = ContentScale.Fit,
+                    alignment = boxAlignment,
                     modifier = Modifier.fillMaxSize(),
                 )
-            }
-        }
-    } else {
-        Box(
-            modifier = modifier.width(maxWidth).height(maxSlotHeight),
-            contentAlignment = if (wide) Alignment.CenterStart else Alignment.Center,
-        ) {
-            Text(
-                text = title,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = maxLines,
-                style =
-                    MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = FontFamily.Serif,
-                        textAlign = resolvedAlign,
-                    ),
-                textAlign = textAlign,
-            )
+            // Nothing is drawn until the crop is known. This lasts one frame on a cold cache and
+            // zero frames when the logo was prefetched with the rest of the list.
+            else -> Unit
         }
     }
 }
 
-private const val TABLET_MIN_WIDTH_DP = 600
+private const val DEFAULT_RATIO = 16f / 9f

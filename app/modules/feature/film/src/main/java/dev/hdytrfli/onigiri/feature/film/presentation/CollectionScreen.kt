@@ -29,19 +29,15 @@ import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionActio
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
@@ -191,48 +187,26 @@ private fun CollectionDetailLayout(
                             item = collection,
                             scrollState = scrollState,
                             content = {
-                                Column(
-                                    modifier = headerContentModifier(paddingStart, paddingEnd),
-                                    horizontalAlignment = headerHorizontalAlignment(),
-                                ) {
-                                    ItemTitle(
-                                        title = collection.name,
-                                        logoUri = collection.images.logo,
-                                    )
-                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                    Text(
-                                        text =
-                                            listOfNotNull(
-                                                    stringResource(
-                                                        CoreR.string.items_count,
-                                                        state.items.size,
-                                                    ),
-                                                    yearRange,
-                                                )
-                                                .joinToString(" • "),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color =
-                                            MaterialTheme.colorScheme.onBackground.copy(
-                                                alpha = 0.85f
-                                            ),
-                                    )
-                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                    DetailBadgeRow(
-                                        labels = collection.genres.take(3),
-                                        ageRating = collection.officialRating,
-                                        rating = collection.communityRating,
-                                    )
-                                    Spacer(Modifier.height(MaterialTheme.spacings.default))
-                                    DetailActionBar(
-                                        item = collection,
-                                        onPlayClick = { onPlayAll(it) },
-                                        onMarkAsPlayedClick = onTogglePlayed,
-                                        onMarkAsFavoriteClick = onToggleFavorite,
-                                        onShuffleClick = onShuffle,
-                                        playLabel = stringResource(CoreR.string.play_all),
-                                        canPlay = state.items.isNotEmpty(),
-                                    )
-                                }
+                                ItemHeaderContent(
+                                    item = collection,
+                                    paddingStart = paddingStart,
+                                    paddingEnd = paddingEnd,
+                                    facts =
+                                        listOfNotNull(
+                                                stringResource(
+                                                    CoreR.string.items_count,
+                                                    state.items.size,
+                                                ),
+                                                yearRange,
+                                            )
+                                            .joinToString(" • "),
+                                    onPlayClick = { onPlayAll(it) },
+                                    onMarkAsPlayedClick = onTogglePlayed,
+                                    onMarkAsFavoriteClick = onToggleFavorite,
+                                    onShuffleClick = onShuffle,
+                                    playLabel = stringResource(CoreR.string.play_all),
+                                    canPlay = state.items.isNotEmpty(),
+                                )
                             },
                         )
                         Column(

@@ -13,7 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -26,26 +26,23 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
-import dev.hdytrfli.onigiri.feature.film.presentation.components.HeroFacts
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
-import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowState
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowViewModel
 import dev.hdytrfli.onigiri.models.FindroidItem
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyShow
@@ -74,6 +71,7 @@ fun ShowScreen(
     val playbackLauncher = LocalPlaybackLauncher.current
     val uriHandler = LocalUriHandler.current
 
+    remember(showId) { viewModel.seed(showId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
@@ -163,39 +161,33 @@ private fun ShowScreenLayout(
                     item = show,
                     scrollState = scrollState,
                     content = {
-                        Column(
-                            modifier = headerContentModifier(paddingStart, paddingEnd),
-                            horizontalAlignment = headerHorizontalAlignment(),
-                        ) {
-                            ItemTitle(
-                                title = show.name,
-                                logoUri = show.images.logo,
-                            )
-                            Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            HeroFacts(item = show, alignStart = false)
-                            Spacer(Modifier.height(MaterialTheme.spacings.default))
-                            DetailActionBar(
-                                item = show,
-                                onPlayClick = { startFromBeginning ->
-                                    onAction(
-                                        ShowAction.Play(startFromBeginning = startFromBeginning)
-                                    )
-                                },
-                                onMarkAsPlayedClick = {
-                                    when (show.played) {
-                                        true -> onAction(ShowAction.UnmarkAsPlayed)
-                                        false -> onAction(ShowAction.MarkAsPlayed)
+                        ItemHeaderContent(
+                            item = show,
+                            paddingStart = paddingStart,
+                            paddingEnd = paddingEnd,
+                            onPlayClick = { startFromBeginning ->
+                                onAction(ShowAction.Play(startFromBeginning = startFromBeginning))
+                            },
+                            onMarkAsPlayedClick = {
+                                onAction(
+                                    if (show.played) {
+                                        ShowAction.UnmarkAsPlayed
+                                    } else {
+                                        ShowAction.MarkAsPlayed
                                     }
-                                },
-                                onMarkAsFavoriteClick = {
-                                    when (show.favorite) {
-                                        true -> onAction(ShowAction.UnmarkAsFavorite)
-                                        false -> onAction(ShowAction.MarkAsFavorite)
+                                )
+                            },
+                            onMarkAsFavoriteClick = {
+                                onAction(
+                                    if (show.favorite) {
+                                        ShowAction.UnmarkAsFavorite
+                                    } else {
+                                        ShowAction.MarkAsFavorite
                                     }
-                                },
-                                canPlay = state.seasons.isNotEmpty(),
-                            )
-                        }
+                                )
+                            },
+                            canPlay = state.seasons.isNotEmpty(),
+                        )
                     },
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
@@ -283,7 +275,7 @@ private fun ShowScreenLayout(
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
-                    AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    DetailSkeleton(SkeletonKind.SHOW)
                 }
             }
     }

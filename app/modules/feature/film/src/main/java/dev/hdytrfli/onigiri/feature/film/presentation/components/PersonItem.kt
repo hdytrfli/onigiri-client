@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.preview.dummyPerson
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
@@ -51,12 +51,18 @@ fun PersonItem(
                     // Small avatars stay in memory: LazyRow recompositions would otherwise
                     // restart the request and leave a blank circle.
                     .memoryCachePolicy(CachePolicy.ENABLED)
-                    .crossfade(false)
                     .build()
             }
+        val blur =
+            rememberBlurHashPainter(
+                hash = person.image.blurHash,
+                width = 96,
+                height = 96,
+            )
         AsyncImage(
             model = avatar,
             contentDescription = null,
+            placeholder = blur ?: ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
             modifier =
                 Modifier.fillMaxWidth()
                     .aspectRatio(1f)

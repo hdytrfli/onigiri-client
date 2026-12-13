@@ -14,6 +14,7 @@ import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
 import dev.hdytrfli.onigiri.models.UiText
 import dev.hdytrfli.onigiri.models.View
+import dev.hdytrfli.onigiri.models.withPlaybackPosition
 import dev.hdytrfli.onigiri.models.withUserData
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
@@ -283,24 +284,31 @@ constructor(
             }
             is HomeAction.TogglePlayed -> {
                 val played = !action.item.played
+                updateCachedItem(action.item.id) {
+                    val resetPosition = if (played) 0L else it.playbackPositionTicks
+                    it.withUserData(played = played).withPlaybackPosition(resetPosition)
+                }
                 viewModelScope.launch {
-                    if (played) {
-                        repository.markAsPlayed(action.item.id)
-                    } else {
-                        repository.markAsUnplayed(action.item.id)
+                    runCatching {
+                        if (played) {
+                            repository.markAsPlayed(action.item.id)
+                        } else {
+                            repository.markAsUnplayed(action.item.id)
+                        }
                     }
-                    updateCachedItem(action.item.id) { it.withUserData(played = played) }
                 }
             }
             is HomeAction.ToggleFavorite -> {
                 val favorite = !action.item.favorite
+                updateCachedItem(action.item.id) { it.withUserData(favorite = favorite) }
                 viewModelScope.launch {
-                    if (favorite) {
-                        repository.markAsFavorite(action.item.id)
-                    } else {
-                        repository.unmarkAsFavorite(action.item.id)
+                    runCatching {
+                        if (favorite) {
+                            repository.markAsFavorite(action.item.id)
+                        } else {
+                            repository.unmarkAsFavorite(action.item.id)
+                        }
                     }
-                    updateCachedItem(action.item.id) { it.withUserData(favorite = favorite) }
                 }
             }
             else -> Unit
