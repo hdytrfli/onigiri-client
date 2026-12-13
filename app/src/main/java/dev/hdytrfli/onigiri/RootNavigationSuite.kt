@@ -58,9 +58,9 @@ val LocalSuiteBottomInset = compositionLocalOf { 0.dp }
 val LocalTabletUiMode = compositionLocalOf { TabletUiMode.AUTOMATIC }
 
 /**
- * Pages that keep the navigation suite drawn over them: the five tab roots and every
- * settings-related page. Immersive content - item details, the player - hides it, because the bar
- * would only cover material the page already wants edge-to-edge.
+ * Pages that keep the bottom bar drawn over them: the five tab roots and every settings-related
+ * page. Immersive content - item details, the player - hides the bar, because it would only cover
+ * material the page wants edge-to-edge. The tablet rail is permanent and ignores this rule.
  */
 fun NavKey.drawsNavigationSuite(tabRoutes: Collection<NavKey>): Boolean =
     this is SettingsRoute ||

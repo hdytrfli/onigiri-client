@@ -385,7 +385,11 @@ private fun MainNavigation(
                     startPlayer(itemId, itemKind, startFromBeginning = false, shuffle = true)
             },
     ) {
-        val suiteVisible = currentRoute.drawsNavigationSuite(tabRoutes)
+        // A tablet rail is permanent: immersive pages may hide the bottom bar, but the rail always
+        // stays put so navigation never appears or disappears while moving between pages.
+        val suiteVisible =
+            suiteType == NavigationSuiteType.NavigationRail ||
+                currentRoute.drawsNavigationSuite(tabRoutes)
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
                 NavDisplay(
