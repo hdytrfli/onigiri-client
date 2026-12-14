@@ -42,6 +42,7 @@ fun DetailActionBar(
     playLabel: String? = null,
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
+    downloadButton: (@Composable () -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
@@ -94,6 +95,7 @@ fun DetailActionBar(
                         }
                     },
                 )
+                downloadButton?.invoke()
                 onShuffleClick?.let { shuffle ->
                     AppIconButton(
                         onClick = shuffle,

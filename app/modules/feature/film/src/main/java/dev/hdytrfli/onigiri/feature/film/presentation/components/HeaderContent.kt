@@ -179,6 +179,7 @@ fun BoxScope.ItemHeaderContent(
     playLabel: String? = null,
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
+    downloadButton: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.then(headerContentModifier(paddingStart, paddingEnd)),
@@ -208,6 +209,7 @@ fun BoxScope.ItemHeaderContent(
             playLabel = playLabel,
             playIconRes = playIconRes,
             canPlay = canPlay,
+            downloadButton = downloadButton,
         )
     }
 }

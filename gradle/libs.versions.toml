@@ -8,6 +8,8 @@ java = "17"
 min-sdk = "28"
 target-sdk = "36"
 android-plugin = "9.4.1"
+compose-hot-reload = "1.4.0-alpha01"
+compose-multiplatform = "1.11.1"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.8.0"
 androidx-compose = "1.12.1"
@@ -100,8 +102,11 @@ slf4j-android = { group = "uk.uuid.slf4j", name = "slf4j-android", version.ref =
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-plugin" }
 android-library = { id = "com.android.library", version.ref = "android-plugin" }
+compose-hot-reload = { id = "org.jetbrains.compose.hot-reload", version.ref = "compose-hot-reload" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 androidx-room3 = { id = "androidx.room3", version.ref = "androidx-room3" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

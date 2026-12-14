@@ -173,7 +173,10 @@ fun RootNavigationSuite(
         // Like Google Play on tablets: on wide windows the bottom bar puts the icon and the label
         // in one row inside the selection pill; compact windows keep the stacked phone item.
         val wideBottomBar = rememberWideBottomBar()
-        NavigationBar(modifier = Modifier.fillMaxWidth().height(80.dp)) {
+        // Let Material3 size the bar itself: forcing an 80dp height makes its indicator and
+        // labels measure against different heights, which pushed the selected pill over the top
+        // edge and flush with the screen side on narrower phones.
+        NavigationBar(modifier = Modifier.fillMaxWidth()) {
             items.forEach { item ->
                 if (wideBottomBar) {
                     WideNavigationBarItem(

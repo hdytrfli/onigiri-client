@@ -188,22 +188,6 @@ private fun MovieScreenLayout(
                 trailingContent = {
                     state.movie?.let { movie ->
                         AppButtonGroup {
-                            DownloadButton(
-                                item = movie,
-                                downloaderState = downloaderState,
-                                onDownloadClick = { storageIndex ->
-                                    onDownloaderAction(
-                                        DownloaderAction.Download(movie, storageIndex)
-                                    )
-                                },
-                                onCancelDownloadClick = {
-                                    onDownloaderAction(DownloaderAction.CancelDownload(movie))
-                                },
-                                onDeleteDownloadClick = {
-                                    onDownloaderAction(DownloaderAction.DeleteDownload(movie))
-                                },
-                                onNavigateToDownloads = onNavigateToDownloads,
-                            )
                             DetailActionsMenu(
                                 itemId = movie.id,
                                 actions =
@@ -254,6 +238,23 @@ private fun MovieScreenLayout(
                                     } else {
                                         MovieAction.MarkAsFavorite
                                     }
+                                )
+                            },
+                            downloadButton = {
+                                DownloadButton(
+                                    item = movie,
+                                    downloaderState = downloaderState,
+                                    onDownloadClick = { storageIndex ->
+                                        onDownloaderAction(
+                                            DownloaderAction.Download(movie, storageIndex)
+                                        )
+                                    },
+                                    onCancelDownloadClick = {
+                                        onDownloaderAction(DownloaderAction.CancelDownload(movie))
+                                    },
+                                    onDeleteDownloadClick = {
+                                        onDownloaderAction(DownloaderAction.DeleteDownload(movie))
+                                    },
                                 )
                             },
                         )

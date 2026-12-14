@@ -2,6 +2,8 @@ import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.compose.hot.reload)
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
@@ -96,10 +98,19 @@ android {
     }
 
     compileOptions {
-        // Required by the Readium toolkit.
-        isCoreLibraryDesugaringEnabled = true
+        // Required by the Readium toolkit. Compose Hot Reload cannot run with desugaring, so the
+        // hot-run/reload tasks opt out; staging and release keep it enabled.
+        isCoreLibraryDesugaringEnabled =
+            gradle.startParameter.taskNames.none { task ->
+                task.contains("hot", ignoreCase = true) ||
+                    task.contains("reload", ignoreCase = true)
+            }
     }
 }
+
+// Readium's AAR metadata asks for desugaring, which Compose Hot Reload cannot use. On the API 28+
+// hot variant the JDK APIs are native, so skip only that metadata check for the hot build.
+tasks.matching { it.name.contains("ComposeHotReloadAarMetadata") }.configureEach { enabled = false }
 
 tasks.register("verifyReleaseTag") {
     val expectedVersion = providers.provider { libs.versions.app.name.get() }

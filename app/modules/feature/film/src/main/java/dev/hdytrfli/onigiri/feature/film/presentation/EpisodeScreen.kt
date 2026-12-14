@@ -200,22 +200,6 @@ private fun EpisodeScreenLayout(
                 trailingContent = {
                     state.episode?.let { episode ->
                         AppButtonGroup {
-                            DownloadButton(
-                                item = episode,
-                                downloaderState = downloaderState,
-                                onDownloadClick = { storageIndex ->
-                                    onDownloaderAction(
-                                        DownloaderAction.Download(episode, storageIndex)
-                                    )
-                                },
-                                onCancelDownloadClick = {
-                                    onDownloaderAction(DownloaderAction.CancelDownload(episode))
-                                },
-                                onDeleteDownloadClick = {
-                                    onDownloaderAction(DownloaderAction.DeleteDownload(episode))
-                                },
-                                onNavigateToDownloads = onNavigateToDownloads,
-                            )
                             DetailActionsMenu(
                                 itemId = episode.id,
                                 actions =
@@ -265,6 +249,23 @@ private fun EpisodeScreenLayout(
                                     } else {
                                         EpisodeAction.MarkAsFavorite
                                     }
+                                )
+                            },
+                            downloadButton = {
+                                DownloadButton(
+                                    item = episode,
+                                    downloaderState = downloaderState,
+                                    onDownloadClick = { storageIndex ->
+                                        onDownloaderAction(
+                                            DownloaderAction.Download(episode, storageIndex)
+                                        )
+                                    },
+                                    onCancelDownloadClick = {
+                                        onDownloaderAction(DownloaderAction.CancelDownload(episode))
+                                    },
+                                    onDeleteDownloadClick = {
+                                        onDownloaderAction(DownloaderAction.DeleteDownload(episode))
+                                    },
                                 )
                             },
                         )

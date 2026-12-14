@@ -95,27 +95,6 @@ fun BookDetailScreen(
                     onBackClick = navigateBack,
                     trailingContent = {
                         AppButtonGroup {
-                            DownloadButton(
-                                item = item,
-                                downloaderState = downloaderState,
-                                onDownloadClick = { storageIndex ->
-                                    downloaderViewModel.onAction(
-                                        DownloaderAction.Download(item, storageIndex)
-                                    )
-                                },
-                                onCancelDownloadClick = {
-                                    downloaderViewModel.onAction(
-                                        DownloaderAction.CancelDownload(item)
-                                    )
-                                },
-                                onDeleteDownloadClick = {
-                                    downloaderViewModel.onAction(
-                                        DownloaderAction.DeleteDownload(item)
-                                    )
-                                },
-                                onNavigateToDownloads = navigateToDownloads,
-                                downloadAvailable = true,
-                            )
                             if (deleteController.canDelete) {
                                 Box {
                                     AppIconButton(
@@ -220,6 +199,28 @@ fun BookDetailScreen(
                                     CoreR.drawable.ic_book_open
                                 },
                             canPlay = readable || audiobook,
+                            downloadButton = {
+                                DownloadButton(
+                                    item = item,
+                                    downloaderState = downloaderState,
+                                    onDownloadClick = { storageIndex ->
+                                        downloaderViewModel.onAction(
+                                            DownloaderAction.Download(item, storageIndex)
+                                        )
+                                    },
+                                    onCancelDownloadClick = {
+                                        downloaderViewModel.onAction(
+                                            DownloaderAction.CancelDownload(item)
+                                        )
+                                    },
+                                    onDeleteDownloadClick = {
+                                        downloaderViewModel.onAction(
+                                            DownloaderAction.DeleteDownload(item)
+                                        )
+                                    },
+                                    downloadAvailable = true,
+                                )
+                            },
                         )
                     }
                     Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
