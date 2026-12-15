@@ -65,6 +65,8 @@ class PlayerGestureHelper(
     private var swipeGestureVolumeOpen = false
     private var swipeGestureBrightnessOpen = false
     private var swipeGestureProgressOpen = false
+    private var volumeHudShown = false
+    private var brightnessHudShown = false
 
     private var lastScaleEvent: Long = 0
 
@@ -382,7 +384,10 @@ class PlayerGestureHelper(
                             0,
                         )
 
-                        activity.binding.gestureVolumeLayout.visibility = View.VISIBLE
+                        if (!volumeHudShown) {
+                            volumeHudShown = true
+                            showGestureHud(activity.binding.gestureVolumeLayout, fromLeft = true)
+                        }
                         activity.binding.gestureVolumeProgressBar.max = maxVolume.times(100)
                         activity.binding.gestureVolumeProgressBar.progress =
                             swipeGestureValueTrackerVolume.times(100).toInt()
@@ -424,7 +429,10 @@ class PlayerGestureHelper(
                             )
                         applyBrightness(swipeGestureValueTrackerBrightness)
 
-                        activity.binding.gestureBrightnessLayout.visibility = View.VISIBLE
+                        if (!brightnessHudShown) {
+                            brightnessHudShown = true
+                            showGestureHud(activity.binding.gestureBrightnessLayout, fromLeft = false)
+                        }
                         activity.binding.gestureBrightnessProgressBar.max =
                             BRIGHTNESS_OVERRIDE_FULL.times(100).toInt()
                         activity.binding.gestureBrightnessProgressBar.progress =
@@ -443,12 +451,52 @@ class PlayerGestureHelper(
             },
         )
 
+    /** Pops the pill in from its edge with a short springy ease while the gesture updates it. */
+    private fun showGestureHud(layout: View, fromLeft: Boolean) {
+        val density = activity.resources.displayMetrics.density
+        layout.animate().cancel()
+        layout.visibility = View.VISIBLE
+        layout.alpha = 0f
+        layout.scaleX = 0.86f
+        layout.scaleY = 0.86f
+        layout.translationX = (if (fromLeft) -1f else 1f) * 12f * density
+        layout
+            .animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .translationX(0f)
+            .setDuration(170L)
+            .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+            .start()
+    }
+
+    private fun hideGestureHud(layout: View, fromLeft: Boolean, onHidden: () -> Unit) {
+        val density = activity.resources.displayMetrics.density
+        layout.animate().cancel()
+        layout
+            .animate()
+            .alpha(0f)
+            .scaleX(0.9f)
+            .scaleY(0.9f)
+            .translationX((if (fromLeft) -1f else 1f) * 8f * density)
+            .setDuration(140L)
+            .setInterpolator(android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f))
+            .withEndAction {
+                layout.visibility = View.GONE
+                onHidden()
+            }
+            .start()
+    }
+
     private val hideGestureVolumeIndicatorOverlayAction = Runnable {
-        activity.binding.gestureVolumeLayout.visibility = View.GONE
+        volumeHudShown = false
+        hideGestureHud(activity.binding.gestureVolumeLayout, fromLeft = true) {}
     }
 
     private val hideGestureBrightnessIndicatorOverlayAction = Runnable {
-        activity.binding.gestureBrightnessLayout.visibility = View.GONE
+        brightnessHudShown = false
+        hideGestureHud(activity.binding.gestureBrightnessLayout, fromLeft = false) {}
     }
 
     private val hideGestureProgressOverlayAction = Runnable {
