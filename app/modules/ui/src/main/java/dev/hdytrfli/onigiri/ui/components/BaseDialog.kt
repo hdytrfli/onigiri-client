@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -159,17 +158,21 @@ private fun BaseDialogImpl(
         Column(modifier = Modifier.widthIn(max = Dimens.dialogMaxWidth).fillMaxWidth()) {
             Card(
                 modifier = Modifier.fillMaxWidth().heightIn(max = Dimens.dialogCompactMaxHeight),
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = RoundedCornerShape(28.dp),
                 colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
+                    CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
             ) {
                 Column {
-                    DialogHeader(title = title, description = description)
+                    DialogHeader(title = title, description = description, sheet = true)
                     if (content != null) {
-                        HorizontalDivider()
-                        content(PaddingValues(MaterialTheme.spacings.medium))
+                        CompositionLocalProvider(LocalSheetOptionRow provides true) {
+                            content(
+                                PaddingValues(
+                                    horizontal = 24.dp,
+                                    vertical = MaterialTheme.spacings.medium,
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -195,7 +198,12 @@ private fun SheetDialogContent(
             DialogHeader(title = title, description = description, sheet = true)
             if (content != null) {
                 CompositionLocalProvider(LocalSheetOptionRow provides true) {
-                    content(PaddingValues(MaterialTheme.spacings.medium))
+                    content(
+                        PaddingValues(
+                            horizontal = 24.dp,
+                            vertical = MaterialTheme.spacings.medium,
+                        )
+                    )
                 }
             }
         }
@@ -255,10 +263,15 @@ internal fun DialogHeader(title: String, description: String?, sheet: Boolean = 
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodySmall,
+                style =
+                    if (sheet) {
+                        MaterialTheme.typography.bodyMedium
+                    } else {
+                        MaterialTheme.typography.bodySmall
+                    },
                 color =
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (sheet) 0.8f else 1f
+                        alpha = if (sheet) 0.85f else 1f
                     ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -303,7 +316,7 @@ private fun BaseDialogButtonsPreview() {
             description = "A short explanation that stays on one or two lines.",
             onDismiss = {},
             negativeButton = {
-                AppButton(onClick = {}, variant = AppButtonVariant.Ghost) { Text("Cancel") }
+                AppButton(onClick = {}, variant = AppButtonVariant.Secondary) { Text("Cancel") }
             },
             positiveButton = { AppButton(onClick = {}) { Text("Confirm") } },
         ) {

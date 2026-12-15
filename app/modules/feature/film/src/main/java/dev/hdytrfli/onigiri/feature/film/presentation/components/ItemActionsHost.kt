@@ -5,7 +5,9 @@ import android.os.StatFs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
@@ -216,6 +219,7 @@ private fun ItemActionsDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
         ) {
+            ActionGroupLabel(text = stringResource(CoreR.string.item_actions_group))
             SheetOptionGroup {
                 if (canPlay) {
                     AppOptionRow(
@@ -261,6 +265,7 @@ private fun ItemActionsDialog(
                 }
             }
             if (hasNavigation) {
+                ActionGroupLabel(text = stringResource(CoreR.string.item_navigation_group))
                 SheetOptionGroup {
                     showId?.let { id ->
                         AppOptionRow(
@@ -288,6 +293,16 @@ private fun ItemActionsDialog(
             }
         }
     }
+}
+
+@Composable
+private fun ActionGroupLabel(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 private fun FindroidItem.playbackKind(): BaseItemKind? =

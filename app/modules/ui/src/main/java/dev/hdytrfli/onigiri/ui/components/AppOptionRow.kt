@@ -92,16 +92,6 @@ fun AppOptionRow(
             modifier = Modifier.weight(1f),
         )
 
-        if (iconDrawableId != null) {
-            Spacer(modifier = Modifier.width(16.dp))
-            Icon(
-                painter = painterResource(iconDrawableId),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            )
-        }
-
         if (trailingContent != null) {
             Spacer(modifier = Modifier.width(16.dp))
             trailingContent()
@@ -112,6 +102,16 @@ fun AppOptionRow(
                 contentDescription = null,
                 modifier = Modifier.size(24.dp).alpha(if (selected) 1f else 0f),
                 tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (iconDrawableId != null) {
+            Spacer(modifier = Modifier.width(16.dp))
+            Icon(
+                painter = painterResource(iconDrawableId),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             )
         }
     }

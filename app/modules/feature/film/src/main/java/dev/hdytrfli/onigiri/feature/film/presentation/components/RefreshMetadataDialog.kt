@@ -70,7 +70,7 @@ fun RefreshMetadataDialog(
         description = stringResource(CoreR.string.refresh_metadata_summary),
         onDismiss = onDismiss,
         negativeButton = {
-            AppButton(onClick = onDismiss, variant = AppButtonVariant.Ghost) {
+            AppButton(onClick = onDismiss, variant = AppButtonVariant.Secondary) {
                 Text(stringResource(CoreR.string.cancel))
             }
         },

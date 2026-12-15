@@ -1,12 +1,14 @@
 package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,25 +51,22 @@ fun LanguagePickerDialog(
         description = description,
         onDismiss = onDismiss,
     ) { _ ->
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().sheetOptionGroup(),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (suggested.isNotEmpty()) {
-                item(key = "suggested-header") { LanguageHeader(suggestedLabel) }
-                items(suggested, key = { "suggested-${it.code}" }) { option ->
-                    LanguageRow(
-                        option = option,
-                        selected = option.code == selectedCode,
-                        icon = optionIcon,
-                        onSelect = onSelect,
-                    )
+                LanguageGroup(label = suggestedLabel) {
+                    suggested.forEach { option ->
+                        LanguageRow(
+                            option = option,
+                            selected = option.code == selectedCode,
+                            icon = optionIcon,
+                            onSelect = onSelect,
+                        )
+                    }
                 }
             }
 
-            item(key = "available-header") { LanguageHeader(availableLabel) }
-            if (notSetLabel != null) {
-                item(key = "not-set") {
+            LanguageGroup(label = availableLabel) {
+                if (notSetLabel != null) {
                     AppOptionRow(
                         text = notSetLabel,
                         onClick = { onSelect(null) },
@@ -76,42 +75,40 @@ fun LanguagePickerDialog(
                         role = Role.RadioButton,
                     )
                 }
+                remaining.forEach { option ->
+                    LanguageRow(
+                        option = option,
+                        selected = option.code == selectedCode,
+                        icon = optionIcon,
+                        onSelect = onSelect,
+                    )
+                }
             }
-            items(remaining, key = { it.code }) { option ->
-                LanguageRow(
-                    option = option,
-                    selected = option.code == selectedCode,
-                    icon = optionIcon,
-                    onSelect = onSelect,
-                )
-            }
+            Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
         }
     }
 }
 
 @Composable
-private fun LanguageHeader(label: String) {
-    val sheet = LocalSheetOptionRow.current
-    Text(
-        text = label,
-        modifier =
-            Modifier.fillMaxWidth()
-                .then(
-                    if (sheet) {
-                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-                    } else {
-                        Modifier
-                    }
-                )
-                .padding(
-                    start = if (sheet) 12.dp else 24.dp,
-                    end = if (sheet) 12.dp else 24.dp,
+private fun LanguageGroup(
+    label: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            modifier =
+                Modifier.padding(
+                    start = 24.dp,
+                    end = 24.dp,
                     top = MaterialTheme.spacings.small,
                     bottom = MaterialTheme.spacings.extraSmall,
                 ),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-    )
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        SheetOptionGroup(content = content)
+    }
 }
 
 @Composable

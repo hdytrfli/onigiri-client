@@ -132,6 +132,7 @@ fun MenuActionItem(
         text = {
             Text(
                 text = label,
+                style = MaterialTheme.typography.bodyLarge,
                 color =
                     if (selected) {
                         MaterialTheme.colorScheme.primary
