@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -28,11 +25,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
-import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 /**
- * A selectable option row for settings dialogs, matching the shared option row's layout but with a
- * springy check indicator and press feedback in the app's motion language.
+ * A selectable option row for settings dialogs, matching the shared option row's layout with a
+ * springy check indicator in the app's motion language.
  */
 @Composable
 internal fun SettingsOptionRow(
@@ -43,19 +39,11 @@ internal fun SettingsOptionRow(
     @DrawableRes iconDrawableId: Int? = null,
     role: Role? = null,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .pressScale(interactionSource, pressedScale = 0.985f)
-                .selectable(
-                    selected = selected,
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    role = role,
-                    onClick = onClick,
-                )
+                .selectable(selected = selected, role = role, onClick = onClick)
                 .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

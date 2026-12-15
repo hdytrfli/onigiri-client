@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +20,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.settings.presentation.models.Preference
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
-import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 /** Maximum fraction of a row's width its trailing value may take before it ellipsises. */
 private val TRAILING_VALUE_MAX_WIDTH = 180.dp
@@ -62,16 +59,14 @@ fun SettingsBaseCard(
     val contentColor =
         contentColorFor(MaterialTheme.colorScheme.surface)
             .copy(alpha = if (preference.enabled) 1.0f else DISABLED_ALPHA)
-    val interactionSource = remember { MutableInteractionSource() }
 
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier.pressScale(interactionSource, enabled = preference.enabled),
+            modifier = modifier,
             enabled = preference.enabled,
             color = Color.Transparent,
             contentColor = contentColor,
-            interactionSource = interactionSource,
         ) {
             SettingsCardRow(
                 preference = preference,
