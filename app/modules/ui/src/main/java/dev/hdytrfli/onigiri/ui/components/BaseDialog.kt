@@ -25,6 +25,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -190,39 +192,37 @@ private fun SheetDialogContent(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().heightIn(max = Dimens.dialogCompactMaxHeight)) {
-            DialogHeader(title = title, description = description)
+            DialogHeader(title = title, description = description, sheet = true)
             if (content != null) {
-                HorizontalDivider()
-                content(PaddingValues(MaterialTheme.spacings.medium))
+                CompositionLocalProvider(LocalSheetOptionRow provides true) {
+                    content(PaddingValues(MaterialTheme.spacings.medium))
+                }
             }
         }
         if (negativeButton != null || positiveButton != null) {
-            HorizontalDivider()
-            Column(
+            Row(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = MaterialTheme.spacings.medium,
-                        ),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                        .padding(horizontal = 24.dp, vertical = MaterialTheme.spacings.medium),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                positiveButton?.let { action ->
+                if (negativeButton != null) {
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.weight(1f),
                         propagateMinConstraints = true,
                         contentAlignment = Alignment.Center,
                     ) {
-                        action()
+                        negativeButton()
                     }
                 }
-                negativeButton?.let { action ->
+                if (positiveButton != null) {
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.weight(1f),
                         propagateMinConstraints = true,
                         contentAlignment = Alignment.Center,
                     ) {
-                        action()
+                        positiveButton()
                     }
                 }
             }
@@ -231,15 +231,31 @@ private fun SheetDialogContent(
 }
 
 @Composable
-internal fun DialogHeader(title: String, description: String?) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
+internal fun DialogHeader(title: String, description: String?, sheet: Boolean = false) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = 24.dp,
+                    end = 24.dp,
+                    top = if (sheet) 24.dp else 20.dp,
+                    bottom = if (sheet) 16.dp else 20.dp,
+                )
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (sheet) FontWeight.SemiBold else null,
+        )
         if (!description.isNullOrBlank() && description != title) {
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color =
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                        alpha = if (sheet) 0.8f else 1f
+                    ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

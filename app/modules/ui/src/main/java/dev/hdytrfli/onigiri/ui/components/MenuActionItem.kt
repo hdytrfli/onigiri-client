@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,10 +69,13 @@ fun AppDropdownMenu(
             ) {
                 CompositionLocalProvider(LocalMenuSheetItem provides true) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        DialogHeader(title = sheetTitle, description = sheetDescription)
-                        HorizontalDivider()
+                        DialogHeader(
+                            title = sheetTitle,
+                            description = sheetDescription,
+                            sheet = true,
+                        )
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             content = content,
                         )
                     }
@@ -103,10 +107,20 @@ fun MenuActionItem(
     selected: Boolean = false,
     iconTint: Color? = null,
 ) {
+    val sheet = LocalMenuSheetItem.current
     DropdownMenuItem(
+        modifier =
+            if (sheet) {
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+            } else {
+                Modifier
+            },
         contentPadding =
-            if (LocalMenuSheetItem.current) {
-                PaddingValues(horizontal = 24.dp)
+            if (sheet) {
+                PaddingValues(horizontal = 12.dp)
             } else {
                 MenuDefaults.DropdownMenuItemContentPadding
             },

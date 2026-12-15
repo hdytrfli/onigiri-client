@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,13 +13,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
+
+/** Phone-portrait bottom sheets draw option rows as individual cards. */
+internal val LocalSheetOptionRow = compositionLocalOf { false }
 
 /**
  * One row in a dialog that offers options, styled like the player sheet's track list: an optional
@@ -38,12 +44,22 @@ fun AppOptionRow(
     role: Role? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    val sheet = LocalSheetOptionRow.current
     Row(
         modifier =
             modifier
+                .then(
+                    if (sheet) {
+                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    } else {
+                        Modifier
+                    }
+                )
                 .fillMaxWidth()
                 .selectable(selected = selected, role = role, onClick = onClick)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = if (sheet) 12.dp else 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconDrawableId != null) {
