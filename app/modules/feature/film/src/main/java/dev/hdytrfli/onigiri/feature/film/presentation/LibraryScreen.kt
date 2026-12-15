@@ -74,7 +74,7 @@ import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
-import dev.hdytrfli.onigiri.ui.components.SheetOptionGroup
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
@@ -426,7 +426,7 @@ fun DisplayInfoDialog(
         description = stringResource(CoreR.string.display_info_summary),
         onDismiss = onDismiss,
     ) {
-        SheetOptionGroup {
+        SheetGroup(label = stringResource(CoreR.string.display_fields_group)) {
             if (ListDisplayField.Year in availableFields) {
                 AppOptionRow(
                     text = stringResource(CoreR.string.display_year),

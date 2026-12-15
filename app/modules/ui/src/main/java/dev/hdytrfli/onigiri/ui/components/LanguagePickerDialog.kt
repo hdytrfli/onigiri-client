@@ -2,19 +2,15 @@ package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 /** One selectable language code/display-name pair. */
@@ -25,7 +21,7 @@ val DefaultSuggestedLanguageCodes = listOf("eng", "spa", "fra", "deu", "jpn")
 
 /**
  * Shared language picker used by settings and subtitle search: a suggested section followed by the
- * complete catalog. An optional "not set" row is kept above the suggestions.
+ * complete catalog. An optional "not set" row is the first row of the available group.
  */
 @Composable
 fun LanguagePickerDialog(
@@ -53,7 +49,7 @@ fun LanguagePickerDialog(
     ) { _ ->
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (suggested.isNotEmpty()) {
-                LanguageGroup(label = suggestedLabel) {
+                SheetGroup(label = suggestedLabel) {
                     suggested.forEach { option ->
                         LanguageRow(
                             option = option,
@@ -65,7 +61,7 @@ fun LanguagePickerDialog(
                 }
             }
 
-            LanguageGroup(label = availableLabel) {
+            SheetGroup(label = availableLabel) {
                 if (notSetLabel != null) {
                     AppOptionRow(
                         text = notSetLabel,
@@ -86,28 +82,6 @@ fun LanguagePickerDialog(
             }
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
         }
-    }
-}
-
-@Composable
-private fun LanguageGroup(
-    label: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            modifier =
-                Modifier.padding(
-                    start = 24.dp,
-                    end = 24.dp,
-                    top = MaterialTheme.spacings.small,
-                    bottom = MaterialTheme.spacings.extraSmall,
-                ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        SheetOptionGroup(content = content)
     }
 }
 

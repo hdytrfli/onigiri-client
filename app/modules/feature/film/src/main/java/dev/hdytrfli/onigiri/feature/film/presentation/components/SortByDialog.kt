@@ -25,6 +25,7 @@ import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
+import dev.hdytrfli.onigiri.ui.components.SheetGroupLabel
 import dev.hdytrfli.onigiri.ui.components.sheetOptionGroup
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 
@@ -53,6 +54,7 @@ fun SortByDialog(
         description = stringResource(CoreR.string.sort_by_summary),
         onDismiss = onDismissRequest,
     ) {
+        SheetGroupLabel(text = stringResource(CoreR.string.sort_by))
         LazyColumn(
             modifier = Modifier.fillMaxWidth().sheetOptionGroup(),
             state = lazyListState,

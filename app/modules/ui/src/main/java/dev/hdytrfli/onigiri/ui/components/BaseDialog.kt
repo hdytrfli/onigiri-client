@@ -166,12 +166,7 @@ private fun BaseDialogImpl(
                     DialogHeader(title = title, description = description, sheet = true)
                     if (content != null) {
                         CompositionLocalProvider(LocalSheetOptionRow provides true) {
-                            content(
-                                PaddingValues(
-                                    horizontal = 24.dp,
-                                    vertical = MaterialTheme.spacings.medium,
-                                )
-                            )
+                            content(PaddingValues(24.dp))
                         }
                     }
                 }
@@ -193,21 +188,17 @@ private fun SheetDialogContent(
     positiveButton: (@Composable () -> Unit)?,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().heightIn(max = Dimens.dialogCompactMaxHeight)) {
-            DialogHeader(title = title, description = description, sheet = true)
-            if (content != null) {
+    val hasActions = negativeButton != null || positiveButton != null
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = if (hasActions) 0.dp else 24.dp)) {
+        DialogHeader(title = title, description = description, sheet = true)
+        if (content != null) {
+            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 CompositionLocalProvider(LocalSheetOptionRow provides true) {
-                    content(
-                        PaddingValues(
-                            horizontal = 24.dp,
-                            vertical = MaterialTheme.spacings.medium,
-                        )
-                    )
+                    content(PaddingValues(24.dp))
                 }
             }
         }
-        if (negativeButton != null || positiveButton != null) {
+        if (hasActions) {
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -215,6 +206,7 @@ private fun SheetDialogContent(
                             start = 24.dp,
                             end = 24.dp,
                             top = MaterialTheme.spacings.medium,
+                            bottom = 24.dp,
                         ),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
                 verticalAlignment = Alignment.CenterVertically,
@@ -260,7 +252,7 @@ internal fun DialogHeader(title: String, description: String?, sheet: Boolean = 
             fontWeight = if (sheet) FontWeight.SemiBold else null,
         )
         if (!description.isNullOrBlank() && description != title) {
-            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = description,
                 style =

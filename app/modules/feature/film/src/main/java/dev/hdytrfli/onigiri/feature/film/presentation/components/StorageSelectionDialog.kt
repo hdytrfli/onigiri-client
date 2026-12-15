@@ -7,7 +7,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.settings.presentation.models.OptionIcon
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
-import dev.hdytrfli.onigiri.ui.components.SheetOptionGroup
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
 import dev.hdytrfli.onigiri.ui.components.drawableRes
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 
@@ -22,7 +22,7 @@ fun StorageSelectionDialog(
         description = stringResource(CoreR.string.select_storage_location_summary),
         onDismiss = onDismiss,
     ) {
-        SheetOptionGroup {
+        SheetGroup(label = stringResource(CoreR.string.storage_locations_group)) {
             storageLocations.forEachIndexed { index, storageLocation ->
                 AppOptionRow(
                     text = storageLocation,

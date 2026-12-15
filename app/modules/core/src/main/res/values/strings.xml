@@ -28,6 +28,7 @@
     <string name="all_languages_summary">Include images in every language</string>
     <string name="refresh_metadata">Refresh metadata</string>
     <string name="refresh_mode">Refresh mode</string>
+    <string name="refresh_options_group">Refresh options</string>
     <string name="refresh_mode_scan">Scan for new and updated files</string>
     <string name="refresh_mode_missing">Search for missing metadata</string>
     <string name="refresh_mode_all">Replace all metadata</string>
@@ -110,6 +111,7 @@
     <string name="unrated">Unrated</string>
     <string name="display_info">Display info</string>
     <string name="display_info_summary">Tap a field to show or hide it on every item</string>
+    <string name="display_fields_group">Display fields</string>
     <string name="display_year">Release year</string>
     <string name="display_rating">Community rating</string>
     <string name="display_age_rating">Age rating</string>
@@ -175,6 +177,7 @@
     <string name="not_enough_storage">This item requires %1$s of free storage but only %2$s is available</string>
     <string name="no_server_connection">No connection to the Jellyfin server, to watch offline enable Offline Mode</string>
     <string name="select_storage_location">Select storage location</string>
+    <string name="storage_locations_group">Storage locations</string>
     <string name="select_storage_location_summary">Choose where this download is saved</string>
     <string name="storage_unavailable">Storage location is unavailable</string>
     <string name="internal">Internal</string>
@@ -260,6 +263,7 @@
     <string name="menu_options_summary">Choose an action</string>
     <string name="item_actions_group">Actions</string>
     <string name="item_navigation_group">Navigation</string>
+    <string name="settings_options_group">Options</string>
     <string name="replace">Replace</string>
     <string name="make_primary">Primary</string>
     <string name="no_image">No image</string>

@@ -41,7 +41,11 @@ fun ParentNavMenu(
                 )
             },
         )
-        AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        AppDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            groupLabel = stringResource(CoreR.string.item_navigation_group),
+        ) {
             MenuActionItem(
                 label = stringResource(CoreR.string.show_detail),
                 icon = CoreR.drawable.ic_tv,
