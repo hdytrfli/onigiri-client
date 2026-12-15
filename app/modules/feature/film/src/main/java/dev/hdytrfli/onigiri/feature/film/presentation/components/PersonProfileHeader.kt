@@ -41,9 +41,6 @@ import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
 import dev.hdytrfli.onigiri.ui.utils.pullOverscrollHeight
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 private const val WideLayoutBreakpointDp = 600
 
@@ -52,6 +49,8 @@ data class PersonCreditStats(
     val movies: Int? = null,
     val shows: Int? = null,
     val episodes: Int? = null,
+    val books: Int? = null,
+    val audiobooks: Int? = null,
 )
 
 /**
@@ -67,6 +66,7 @@ fun PersonProfileHeader(
     topPadding: Dp = 0.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = MaterialTheme.spacings.gutter),
     creditStats: PersonCreditStats? = null,
+    isAuthor: Boolean = false,
     scrollState: ScrollState? = null,
     wideLayout: Boolean? = null,
 ) {
@@ -83,7 +83,7 @@ fun PersonProfileHeader(
             person.images.primaryBlurHash
         }
     val facts = personFactsLine(person)
-    val factBadges = creditBadges(creditStats)
+    val factBadges = creditBadges(creditStats, isAuthor)
 
     Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(headerHeight).clipToBounds()) {
         Box(modifier = Modifier.fillMaxSize().backdropScrim(backgroundColor, wide)) {
@@ -213,37 +213,58 @@ private fun PersonBackdropImage(uri: Uri?, blurHash: String?, scrollState: Scrol
 
 @Composable
 private fun personFactsLine(person: FindroidPerson): String {
-    val formatter = remember {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
-    }
-    val born = person.birthDate?.toLocalDate()
-    val died = person.deathDate?.toLocalDate()
+    val bornYear = person.birthDate?.year
+    val diedYear = person.deathDate?.year
     val bornLabel = stringResource(CoreR.string.person_fact_born)
     val diedLabel = stringResource(CoreR.string.person_fact_died)
-    return listOfNotNull(
-            born?.let { "$bornLabel ${it.format(formatter)}" },
-            died?.let { "$diedLabel ${it.format(formatter)}" },
-            person.birthPlace?.takeIf { it.isNotBlank() },
-        )
+    val lifeYears =
+        when {
+            bornYear != null && diedYear != null -> "$bornYear – $diedYear"
+            bornYear != null -> "$bornLabel $bornYear"
+            diedYear != null -> "$diedLabel $diedYear"
+            else -> null
+        }
+    return listOfNotNull(lifeYears, person.birthPlace?.takeIf { it.isNotBlank() })
         .joinToString(" • ")
 }
 
 @Composable
-private fun creditBadges(stats: PersonCreditStats?): List<String> {
+private fun creditBadges(stats: PersonCreditStats?, isAuthor: Boolean): List<String> {
     if (stats == null) return emptyList()
-    return listOfNotNull(
+    val entries =
+        listOfNotNull(
             stats.movies
                 ?.takeIf { it > 0 }
-                ?.let { "$it ${stringResource(CoreR.string.person_credits_movies)}" },
+                ?.let { count -> count to stringResource(CoreR.string.person_credits_movies) },
             stats.shows
                 ?.takeIf { it > 0 }
-                ?.let { "$it ${stringResource(CoreR.string.person_credits_shows)}" },
+                ?.let { count -> count to stringResource(CoreR.string.person_credits_shows) },
             stats.episodes
                 ?.takeIf { it > 0 }
-                ?.let { "$it ${stringResource(CoreR.string.person_credits_episodes)}" },
+                ?.let { count -> count to stringResource(CoreR.string.person_credits_episodes) },
+            stats.books
+                ?.takeIf { it > 0 }
+                ?.let { count -> count to stringResource(CoreR.string.person_credits_books) },
+            stats.audiobooks
+                ?.takeIf { it > 0 }
+                ?.let { count -> count to stringResource(CoreR.string.person_credits_audiobooks) },
         )
-        .take(3)
+    val ordered =
+        if (isAuthor) {
+            entries.filter { it.second in literatureLabels() } +
+                entries.filterNot { it.second in literatureLabels() }
+        } else {
+            entries
+        }
+    return ordered.take(3).map { (count, label) -> "$count $label" }
 }
+
+@Composable
+private fun literatureLabels(): Set<String> =
+    setOf(
+        stringResource(CoreR.string.person_credits_books),
+        stringResource(CoreR.string.person_credits_audiobooks),
+    )
 
 private fun resolvePersonImageUri(context: Context, uri: Uri): Uri =
     if (uri.scheme == null) {

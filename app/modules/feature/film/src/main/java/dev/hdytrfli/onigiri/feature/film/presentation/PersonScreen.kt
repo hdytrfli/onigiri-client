@@ -167,7 +167,10 @@ private fun PersonScreenLayout(
                                     movies = state.starredInMovies.size,
                                     shows = state.starredInShows.size,
                                     episodes = state.starredInEpisodes.size,
+                                    books = state.books.size,
+                                    audiobooks = state.audiobooks.size,
                                 ),
+                            isAuthor = isAuthor,
                             scrollState = scrollState,
                             wideLayout = wide,
                         )

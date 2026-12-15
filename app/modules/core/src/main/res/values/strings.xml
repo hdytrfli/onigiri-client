@@ -137,6 +137,8 @@
     <string name="person_credits_movies">Movies</string>
     <string name="person_credits_shows">Shows</string>
     <string name="person_credits_episodes">Episodes</string>
+    <string name="person_credits_books">Books</string>
+    <string name="person_credits_audiobooks">Audiobooks</string>
     <string name="person_portrait_description">%1$s portrait</string>
     <string name="hide">Hide</string>
     <string name="sort_by">Sort by</string>
