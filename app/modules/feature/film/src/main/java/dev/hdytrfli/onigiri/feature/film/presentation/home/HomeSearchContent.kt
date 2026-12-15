@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -129,7 +129,10 @@ fun HomeSearchContent(
                         contentPadding = contentPadding,
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
                     ) {
-                        items(items = groups, key = { it.type }) { group ->
+                        itemsIndexed(
+                            items = groups,
+                            key = { index, group -> "${group.type}-$index" },
+                        ) { _, group ->
                             SearchGroup(
                                 group = group,
                                 onResultClick = onResultClick,
@@ -187,7 +190,10 @@ private fun SearchGroup(
                     contentPadding = PaddingValues(horizontal = gutter),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    items(items = group.results, key = { "${it.kind}-${it.id}" }) { result ->
+                    itemsIndexed(
+                        items = group.results,
+                        key = { index, result -> "${result.kind}-${result.id}-$index" },
+                    ) { _, result ->
                         SearchResultCard(
                             result = result,
                             width = itemWidth,

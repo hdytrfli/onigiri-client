@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -390,7 +390,10 @@ private fun SongsGrid(
                                 },
                             )
                         }
-                        itemsIndexed(items = songs, key = { _, song -> song.id }) { _, song ->
+                        itemsIndexed(
+                            items = songs,
+                            key = { index, song -> "${song.id}-$index" },
+                        ) { _, song ->
                             SongListRow(
                                 song = song,
                                 isCurrent = song.id == currentSongId,
@@ -555,7 +558,10 @@ private fun ArtistsGrid(
                                     )
                                 },
                             ) {
-                                items(items = artists, key = { it.id }) { artist ->
+                                gridItemsIndexed(
+                                    items = artists,
+                                    key = { index, artist -> "${artist.id}-$index" },
+                                ) { _, artist ->
                                     MusicCard(
                                         title = artist.name,
                                         subtitle =
@@ -641,7 +647,10 @@ private fun AlbumsGrid(
                                     )
                                 },
                             ) {
-                                items(items = albums, key = { it.id }) { album ->
+                                gridItemsIndexed(
+                                    items = albums,
+                                    key = { index, album -> "${album.id}-$index" },
+                                ) { _, album ->
                                     MusicCard(
                                         title = album.name,
                                         subtitle =

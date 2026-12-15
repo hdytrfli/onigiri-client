@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -227,7 +227,10 @@ fun MediaSearchBar(
             horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
             verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
         ) {
-            items(items = state.items, key = { it.id }) { item ->
+            itemsIndexed(
+                items = state.items,
+                key = { index, item -> "${item.id}-$index" },
+            ) { _, item ->
                 ItemCard(
                     item = item,
                     direction = Direction.VERTICAL,

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -77,7 +77,10 @@ fun MediaSectionRow(
                 contentPadding = PaddingValues(horizontal = horizontalPadding),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                items(items = section.items, key = { it.id }) { item ->
+                itemsIndexed(
+                    items = section.items,
+                    key = { index, item -> "${item.id}-$index" },
+                ) { _, item ->
                     ItemCard(
                         item = item,
                         direction =

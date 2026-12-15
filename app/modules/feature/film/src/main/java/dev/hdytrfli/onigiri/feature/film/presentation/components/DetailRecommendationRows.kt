@@ -169,7 +169,9 @@ private fun <T> GridWidthRow(
                 contentPadding = PaddingValues(start = start, end = end),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                itemsIndexed(items = items, key = { _, item -> key(item) }) { index, item ->
+                itemsIndexed(items = items, key = { index, item -> "${key(item)}-$index" }) {
+                    index,
+                    item ->
                     Box(
                         modifier = Modifier.animateItem().appearOnLoad(index = index, lift = 8.dp)
                     ) {

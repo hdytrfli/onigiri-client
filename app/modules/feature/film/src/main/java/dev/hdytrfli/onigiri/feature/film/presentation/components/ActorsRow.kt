@@ -62,7 +62,7 @@ fun ActorsRow(
             ) {
                 itemsIndexed(
                     items = actors,
-                    key = { _, person -> person.id.toString() },
+                    key = { index, person -> "${person.id}-$index" },
                 ) { index, person ->
                     PersonItem(
                         person = person,

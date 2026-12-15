@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -404,7 +404,10 @@ private fun HomeScreenLayout(
                                 )
                             }
                         }
-                        items(state.views, key = { it.id }) { view ->
+                        itemsIndexed(
+                            items = state.views,
+                            key = { index, view -> "${view.id}-$index" },
+                        ) { _, view ->
                             HomeView(
                                 view = view,
                                 itemsPadding = itemsPadding,

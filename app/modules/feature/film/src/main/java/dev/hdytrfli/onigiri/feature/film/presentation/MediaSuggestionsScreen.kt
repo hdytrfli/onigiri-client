@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -373,7 +373,10 @@ private fun CollectionsTab(
                         ) {
                             if (items.isNotEmpty()) {
                                 section(title = title) {
-                                    gridItems(items = items, key = { it.id }) { item ->
+                                    gridItemsIndexed(
+                                        items = items,
+                                        key = { index, item -> "${item.id}-$index" },
+                                    ) { _, item ->
                                         ItemCard(
                                             item = item,
                                             direction = Direction.VERTICAL,
@@ -464,7 +467,10 @@ private fun MediaSuggestionsContent(
                             verticalArrangement =
                                 Arrangement.spacedBy(MaterialTheme.spacings.medium),
                         ) {
-                            items(items = state.sections, key = { it.id }) { section ->
+                            itemsIndexed(
+                                items = state.sections,
+                                key = { index, section -> "${section.id}-$index" },
+                            ) { _, section ->
                                 MediaSectionRow(
                                     section = section,
                                     displayFields = displayFields,
@@ -542,7 +548,10 @@ private fun GenresContent(
                             verticalArrangement =
                                 Arrangement.spacedBy(MaterialTheme.spacings.medium),
                         ) {
-                            items(items = state.sections, key = { it.id }) { section ->
+                            itemsIndexed(
+                                items = state.sections,
+                                key = { index, section -> "${section.id}-$index" },
+                            ) { _, section ->
                                 MediaSectionRow(
                                     section =
                                         MediaSection(
