@@ -13,26 +13,10 @@ val LocalUseOriginalTitles = compositionLocalOf { false }
 @Immutable data class ResolvedTitle(val text: String, val logoUri: Uri?)
 
 /**
- * Resolves a title using the current preference:
- * - Localized (default): if the server provided a different original title, show the localized name
- *   as readable text and suppress the title logo (whose language cannot be detected); titles
- *   without a differing original keep their logo.
- * - Original: show the original title or keep the title logo.
+ * Resolves the title slot: always keep the single title logo as-is. The localized/original
+ * preference only switches the secondary title text below the logo in detail headers.
  */
 @Composable
-fun rememberResolvedTitle(
-    name: String,
-    originalTitle: String?,
-    logoUri: Uri?,
-): ResolvedTitle {
-    val useOriginal = LocalUseOriginalTitles.current
-    return remember(name, originalTitle, logoUri, useOriginal) {
-        val original = originalTitle?.trim()?.takeIf { it.isNotEmpty() }
-        val localizedDiffers = original != null && original != name
-        when {
-            useOriginal -> ResolvedTitle(text = original ?: name, logoUri = logoUri)
-            localizedDiffers -> ResolvedTitle(text = name, logoUri = null)
-            else -> ResolvedTitle(text = name, logoUri = logoUri)
-        }
-    }
+fun rememberResolvedTitle(name: String, logoUri: Uri?): ResolvedTitle {
+    return remember(name, logoUri) { ResolvedTitle(text = name, logoUri = logoUri) }
 }

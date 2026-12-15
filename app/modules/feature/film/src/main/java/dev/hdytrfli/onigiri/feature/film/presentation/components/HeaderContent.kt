@@ -132,9 +132,9 @@ fun HeaderFacts(
         } ?: duration
     val alternateTitle =
         if (LocalUseOriginalTitles.current) {
-            item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
-        } else {
             item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
+        } else {
+            item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
         }
     val facts =
         factsOverride
@@ -262,7 +262,7 @@ fun BoxScope.ItemHeaderContent(
     downloadButton: (@Composable () -> Unit)? = null,
     animateEntrance: Boolean = false,
 ) {
-    val resolvedTitle = rememberResolvedTitle(title, item.originalTitle, logoUri)
+    val resolvedTitle = rememberResolvedTitle(title, logoUri)
     Column(
         modifier = modifier.then(headerContentModifier(paddingStart, paddingEnd)),
         horizontalAlignment = headerHorizontalAlignment(),

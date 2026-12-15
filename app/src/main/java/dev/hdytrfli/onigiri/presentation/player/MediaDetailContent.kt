@@ -69,7 +69,6 @@ fun MediaDetailHeader(detail: MediaDetailState) {
     val resolvedTitle =
         rememberResolvedTitle(
             name = detail.title.orEmpty(),
-            originalTitle = detail.originalTitle,
             logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
         )
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -408,7 +407,6 @@ private fun BackdropHeader(
                 val resolvedTitle =
                     rememberResolvedTitle(
                         name = detail.title.orEmpty(),
-                        originalTitle = detail.originalTitle,
                         logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
                     )
                 ItemTitle(
