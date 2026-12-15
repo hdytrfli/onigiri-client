@@ -1,5 +1,7 @@
 package dev.hdytrfli.onigiri.presentation.onboarding
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
@@ -35,6 +37,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -43,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 /**
  * A single hidden text field rendered as a row of boxes. Keeping one field rather than one field
@@ -62,12 +66,17 @@ fun PinCodeField(
     val focusRequester = remember { FocusRequester() }
     val gap = 8.dp
     val cellColor = MaterialTheme.colorScheme.surfaceContainerLow
-    val borderColor =
-        if (isError) {
-            MaterialTheme.colorScheme.error
-        } else {
-            Color.Transparent
-        }
+    val borderColor by
+        animateColorAsState(
+            targetValue =
+                if (isError) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    Color.Transparent
+                },
+            animationSpec = AppMotion.defaultEffects(),
+            label = "pin-border-color",
+        )
 
     LaunchedEffect(readOnly) { if (!readOnly) focusRequester.requestFocus() }
 
@@ -82,6 +91,13 @@ fun PinCodeField(
         ) {
             repeat(length) { index ->
                 val character = value.getOrNull(index)
+                val contentScale = remember { Animatable(1f) }
+                LaunchedEffect(character) {
+                    if (character != null) {
+                        contentScale.snapTo(0.55f)
+                        contentScale.animateTo(1f, animationSpec = AppMotion.fastSpatial())
+                    }
+                }
                 Box(
                     modifier =
                         Modifier.width(cellWidth)
@@ -119,20 +135,28 @@ fun PinCodeField(
                                     .background(MaterialTheme.colorScheme.onSurface, CircleShape)
                         )
                     } else if (character != null) {
-                        if (masked) {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_asterisk),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        } else {
-                            Text(
-                                text = character.toString(),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                            )
+                        Box(
+                            modifier =
+                                Modifier.graphicsLayer {
+                                    scaleX = contentScale.value
+                                    scaleY = contentScale.value
+                                }
+                        ) {
+                            if (masked) {
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_asterisk),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            } else {
+                                Text(
+                                    text = character.toString(),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }

@@ -23,6 +23,7 @@ import org.json.JSONObject
 data class BookDetailState(
     val item: FindroidBook? = null,
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val error: Exception? = null,
     /** 0..1 progression stored by the in-app reader. */
     val readingProgress: Float = 0f,
@@ -51,12 +52,17 @@ constructor(
         }
     }
 
-    fun load(bookId: UUID, force: Boolean = false) {
+    fun load(bookId: UUID, force: Boolean = false, fromPull: Boolean = false) {
         seed(bookId)
         if (!force && loadedId == bookId) return
         loadedId = bookId
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = _state.value.item == null, error = null)
+            _state.value =
+                _state.value.copy(
+                    isLoading = _state.value.item == null,
+                    isRefreshing = fromPull && _state.value.item != null,
+                    error = null,
+                )
             val result = withContext(Dispatchers.IO) { runCatching { repository.getItem(bookId) } }
             val book = result.getOrNull() as? FindroidBook
             _state.value =
@@ -65,12 +71,14 @@ constructor(
                     BookDetailState(
                         item = book,
                         isLoading = false,
+                        isRefreshing = false,
                         readingProgress = progress,
                         pagesLeft = readerPagesLeft(bookId, progress),
                     )
                 } else {
                     BookDetailState(
                         isLoading = false,
+                        isRefreshing = false,
                         error = result.exceptionOrNull() as? Exception ?: Exception("Not a book"),
                     )
                 }

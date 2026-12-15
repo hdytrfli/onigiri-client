@@ -26,6 +26,7 @@ data class ArtistDetailState(
     val showRecommendations: Boolean = true,
     val isLoading: Boolean = false,
     val error: Exception? = null,
+    val isRefreshing: Boolean = false,
 )
 
 @HiltViewModel
@@ -43,11 +44,17 @@ constructor(
     private var loadJob: Job? = null
     private var loadedId: UUID? = null
 
-    fun load(artistId: UUID, force: Boolean = false) {
+    fun load(artistId: UUID, force: Boolean = false, fromPull: Boolean = false) {
         if (!force && loadedId == artistId) return
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update {
+                it.copy(
+                    isLoading = it.artist == null,
+                    isRefreshing = fromPull && it.artist != null,
+                    error = null,
+                )
+            }
 
             try {
                 val (artist, albums) =
@@ -77,7 +84,7 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, error = e) }
+                _state.update { it.copy(isLoading = false, isRefreshing = false, error = e) }
             }
         }
     }

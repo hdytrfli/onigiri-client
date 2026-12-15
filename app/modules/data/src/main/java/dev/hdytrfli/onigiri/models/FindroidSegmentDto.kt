@@ -10,12 +10,3 @@ data class FindroidSegmentDto(
     val startTicks: Long,
     val endTicks: Long,
 )
-
-fun FindroidSegment.toFindroidSegmentsDto(itemId: UUID): FindroidSegmentDto {
-    return FindroidSegmentDto(
-        itemId = itemId,
-        type = type,
-        startTicks = startTicks,
-        endTicks = endTicks,
-    )
-}

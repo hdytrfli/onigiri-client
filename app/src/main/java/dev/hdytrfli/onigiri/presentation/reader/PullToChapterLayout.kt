@@ -1,5 +1,7 @@
 package dev.hdytrfli.onigiri.presentation.reader
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -9,10 +11,16 @@ import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import dev.hdytrfli.onigiri.core.R as CoreR
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Sits between Readium's navigator and the reader chrome. Readium owns all normal scrolling and
@@ -208,13 +216,13 @@ constructor(
                         Direction.PREVIOUS -> onPullPrevious?.invoke()
                     }
                 }
-                animateReset()
+                animateReset(triggered = triggered)
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 pulling = false
-                animateReset()
+                animateReset(triggered = false)
                 return true
             }
         }
@@ -226,19 +234,24 @@ constructor(
 
         if (!pullEnabled || pullDistance <= 0f) return
 
-        val progress =
+        val rawProgress =
             if (triggerDistance > 0f) {
-                (pullDistance / triggerDistance).coerceIn(0f, 1f)
+                pullDistance / triggerDistance
             } else {
                 0f
             }
+        val progress = rawProgress.coerceIn(0f, 1f)
         val centerX = width / 2f
         val centerY =
             when (direction) {
                 Direction.NEXT -> height - pullDistance / 2f
                 Direction.PREVIOUS -> pullDistance / 2f
             }
-        val ringRadius = circleRadius - ringWidth / 2f
+        // A gentle pop once the finger passes the trigger distance, echoing the app's expressive
+        // spring motion without moving the layout.
+        val pastTrigger = ((rawProgress - 1f).coerceIn(0f, 0.15f) / 0.15f)
+        val ringScale = 0.82f + 0.18f * progress + 0.08f * pastTrigger
+        val ringRadius = (circleRadius - ringWidth / 2f) * ringScale
         ringRect.set(
             centerX - ringRadius,
             centerY - ringRadius,
@@ -246,13 +259,15 @@ constructor(
             centerY + ringRadius,
         )
 
+        ringPaint.alpha = if (ringColor ushr 24 == 0) 255 else (ringColor ushr 24)
         canvas.drawArc(ringRect, -90f, 360f, false, trackPaint)
         canvas.drawArc(ringRect, -90f, 360f * progress, false, ringPaint)
 
         val icon = if (direction == Direction.NEXT) nextIcon else previousIcon
         if (icon != null) {
-            val iconSize = (24f * density).toInt()
+            val iconSize = ((24f * density) * (0.85f + 0.15f * progress)).toInt()
             val half = iconSize / 2
+            icon.alpha = (255f * progress).toInt()
             icon.setBounds(
                 centerX.toInt() - half,
                 centerY.toInt() - half,
@@ -263,30 +278,66 @@ constructor(
         }
     }
 
-    private fun animateReset() {
-        resetAnimator?.cancel()
+    /**
+     * Settles the pull back to rest with a damped spring, matching the Material 3 Expressive motion
+     * used elsewhere. Triggered pulls are slightly under-damped so the content overshoots and
+     * rebounds before settling; cancelled pulls settle more critically.
+     */
+    private fun animateReset(triggered: Boolean = false) {
+        val previous = resetAnimator
+        resetAnimator = null
+        previous?.cancel()
         if (pullDistance <= 0f) {
+            pullDistance = 0f
             applyContentTranslation()
             invalidate()
             return
         }
-        resetAnimator =
-            ValueAnimator.ofFloat(pullDistance, 0f).apply {
-                duration = 160L
-                addUpdateListener { animator ->
-                    pullDistance = animator.animatedValue as Float
+        val start = pullDistance
+        val dampingRatio = if (triggered) 0.62f else 0.82f
+        val stiffness = if (triggered) 520f else 380f
+        val omega = sqrt(stiffness)
+        val settleTime = (-ln(0.001) / (dampingRatio * omega)).toFloat()
+        val durationMs = (settleTime * 1000f).toLong().coerceIn(220L, 650L)
+        val sqrtTerm = sqrt(1f - dampingRatio * dampingRatio)
+        val omegaDamped = omega * sqrtTerm
+        val animator =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = durationMs
+                interpolator = LinearInterpolator()
+                addUpdateListener { valueAnimator ->
+                    val fraction = valueAnimator.animatedValue as Float
+                    val time = fraction * settleTime
+                    val displacement =
+                        exp(-dampingRatio * omega * time) *
+                            (cos(omegaDamped * time) +
+                                (dampingRatio / sqrtTerm) * sin(omegaDamped * time))
+                    pullDistance = start * displacement
                     applyContentTranslation()
                     invalidate()
                 }
-                start()
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            if (resetAnimator === animation) {
+                                resetAnimator = null
+                                pullDistance = 0f
+                                applyContentTranslation()
+                                invalidate()
+                            }
+                        }
+                    }
+                )
             }
+        resetAnimator = animator
+        animator.start()
     }
 
     private fun applyContentTranslation() {
         val content = getChildAt(0) ?: return
         content.translationY =
             when {
-                !pullEnabled || pullDistance <= 0f -> 0f
+                !pullEnabled || pullDistance == 0f -> 0f
                 direction == Direction.NEXT -> -pullDistance
                 else -> pullDistance
             }

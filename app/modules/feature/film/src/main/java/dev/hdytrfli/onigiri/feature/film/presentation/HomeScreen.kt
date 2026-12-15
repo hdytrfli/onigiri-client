@@ -40,9 +40,11 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeHeroCarousel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeSection
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeView
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaSectionRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.TitleLogoPrefetch
 import dev.hdytrfli.onigiri.feature.film.presentation.downloads.DownloadsViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.favorites.FavoritesViewModel
@@ -61,7 +63,6 @@ import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageSearchField
 import dev.hdytrfli.onigiri.ui.components.PageToolbar
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.TabContent
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyHomeSection
@@ -178,11 +179,6 @@ fun HomeScreen(
                         onSelect = { selectedTab = it },
                         dropdownOnCompact = true,
                         actions = {
-                            PullToRefreshButton(
-                                state = pullToRefreshState,
-                                isRefreshing = activeRefreshing,
-                                onRefresh = activeRefresh,
-                            )
                             AppIconButton(
                                 onClick = { searchExpanded = true },
                                 content = {
@@ -232,14 +228,12 @@ fun HomeScreen(
                             onItemClick = onItemClick,
                             viewModel = favoritesViewModel,
                             pullToRefreshState = pullToRefreshState,
-                            showPullIndicator = false,
                         )
                     else ->
                         DownloadsContent(
                             onItemClick = onItemClick,
                             viewModel = downloadsViewModel,
                             pullToRefreshState = pullToRefreshState,
-                            showPullIndicator = false,
                         )
                 }
             }
@@ -326,112 +320,130 @@ private fun HomeScreenLayout(
         return
     }
 
+    val heroItems =
+        state.suggestionsSection?.takeUnless { offlineMode }?.items?.takeIf { it.isNotEmpty() }
+    // Only an initial load (no rows and no error) shows the silhouette; a refresh with content
+    // keeps the page and uses the pull indicator instead.
+    val showSkeleton = state.isLoading && !hasContent && state.error == null
+
     Box(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         AppPullToRefreshBox(
-            isRefreshing = state.isLoading,
+            isRefreshing = state.isLoading && hasContent,
             onRefresh = { onAction(HomeAction.OnRetryClick) },
             state = pullToRefreshState,
-            showIndicator = false,
+            // With a hero the artwork itself grows with the pull; without one the list moves.
+            translateContent = heroItems == null && !showSkeleton,
         ) {
-            val heroItems =
-                state.suggestionsSection
-                    ?.takeUnless { offlineMode }
-                    ?.items
-                    ?.takeIf { it.isNotEmpty() }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
-                contentPadding = PaddingValues(bottom = paddingBottom),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-            ) {
-                if (!hasContent && !state.isLoading) {
-                    item(key = "empty-state") {
-                        EmptyState(
-                            context = stringResource(CoreR.string.empty_context_media),
-                            onRefresh = { onAction(HomeAction.OnRetryClick) },
-                            modifier = Modifier.fillParentMaxSize(),
-                        )
-                    }
-                }
-                if (heroItems != null) {
-                    // Full-bleed backdrop carousel: the artwork starts at the top edge, under the
-                    // floating toolbar, instead of below it.
-                    item(key = "home-hero") {
-                        HomeHeroCarousel(
-                            items = heroItems,
-                            onAction = onAction,
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                } else {
-                    item(key = "home-top-inset") { Spacer(Modifier.height(contentPaddingTop)) }
-                }
-                state.resumeSection?.let { section ->
-                    item(key = section.id) {
-                        MediaSectionRow(
-                            section =
-                                MediaSection(
-                                    id = section.id.toString(),
-                                    title = section.homeSection.name,
-                                    items = section.homeSection.items,
-                                    useThumbnails = true,
-                                    showRemainingTime = true,
-                                ),
-                            displayFields = state.displayFields,
-                            onItemClick = { item -> onAction(HomeAction.OnItemClick(item)) },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                }
-                state.nextUpSection?.let { section ->
-                    item(key = section.id) {
-                        HomeSection(
-                            section = section.homeSection,
-                            itemsPadding = itemsPadding,
-                            onAction = onAction,
-                            modifier = Modifier.animateItem(),
-                            displayFields = state.displayFields,
-                        )
-                    }
-                }
-                items(state.views, key = { it.id }) { view ->
-                    HomeView(
-                        view = view,
-                        itemsPadding = itemsPadding,
-                        onAction = onAction,
-                        modifier = Modifier.animateItem(),
-                        displayFields = state.displayFields,
+            SkeletonCrossfade(
+                contentReady = !showSkeleton,
+                modifier = Modifier.fillMaxSize(),
+                placeholder = {
+                    HomeSkeleton(
+                        bottomPadding = paddingBottom,
+                        topInset = contentPaddingTop,
+                        showHero = !offlineMode,
                     )
-                }
-                state.latestBooksSection?.let { section ->
-                    item(key = section.id) {
-                        HomeSection(
-                            section = section.homeSection,
-                            itemsPadding = itemsPadding,
-                            onAction = onAction,
-                            modifier = Modifier.animateItem(),
-                            displayFields = state.displayFields,
-                            gridSize = GridSize.POSTER,
-                            vertical = true,
-                            onMoreClick = { onBooksClick(false) },
-                        )
+                },
+                content = {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
+                        contentPadding = PaddingValues(bottom = paddingBottom),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                    ) {
+                        if (!hasContent && !state.isLoading) {
+                            item(key = "empty-state") {
+                                EmptyState(
+                                    context = stringResource(CoreR.string.empty_context_media),
+                                    onRefresh = { onAction(HomeAction.OnRetryClick) },
+                                    modifier = Modifier.fillParentMaxSize(),
+                                )
+                            }
+                        }
+                        if (heroItems != null) {
+                            // Full-bleed backdrop carousel: the artwork starts at the top edge,
+                            // under the floating toolbar, instead of below it.
+                            item(key = "home-hero") {
+                                HomeHeroCarousel(
+                                    items = heroItems,
+                                    onAction = onAction,
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        } else {
+                            item(key = "home-top-inset") {
+                                Spacer(Modifier.height(contentPaddingTop))
+                            }
+                        }
+                        state.resumeSection?.let { section ->
+                            item(key = section.id) {
+                                MediaSectionRow(
+                                    section =
+                                        MediaSection(
+                                            id = section.id.toString(),
+                                            title = section.homeSection.name,
+                                            items = section.homeSection.items,
+                                            useThumbnails = true,
+                                            showRemainingTime = true,
+                                        ),
+                                    displayFields = state.displayFields,
+                                    onItemClick = { item ->
+                                        onAction(HomeAction.OnItemClick(item))
+                                    },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        }
+                        state.nextUpSection?.let { section ->
+                            item(key = section.id) {
+                                HomeSection(
+                                    section = section.homeSection,
+                                    itemsPadding = itemsPadding,
+                                    onAction = onAction,
+                                    modifier = Modifier.animateItem(),
+                                    displayFields = state.displayFields,
+                                )
+                            }
+                        }
+                        items(state.views, key = { it.id }) { view ->
+                            HomeView(
+                                view = view,
+                                itemsPadding = itemsPadding,
+                                onAction = onAction,
+                                modifier = Modifier.animateItem(),
+                                displayFields = state.displayFields,
+                            )
+                        }
+                        state.latestBooksSection?.let { section ->
+                            item(key = section.id) {
+                                HomeSection(
+                                    section = section.homeSection,
+                                    itemsPadding = itemsPadding,
+                                    onAction = onAction,
+                                    modifier = Modifier.animateItem(),
+                                    displayFields = state.displayFields,
+                                    gridSize = GridSize.POSTER,
+                                    vertical = true,
+                                    onMoreClick = { onBooksClick(false) },
+                                )
+                            }
+                        }
+                        state.latestAudiobooksSection?.let { section ->
+                            item(key = section.id) {
+                                HomeSection(
+                                    section = section.homeSection,
+                                    itemsPadding = itemsPadding,
+                                    onAction = onAction,
+                                    modifier = Modifier.animateItem(),
+                                    displayFields = state.displayFields,
+                                    gridSize = GridSize.POSTER,
+                                    vertical = true,
+                                    onMoreClick = { onBooksClick(true) },
+                                )
+                            }
+                        }
                     }
-                }
-                state.latestAudiobooksSection?.let { section ->
-                    item(key = section.id) {
-                        HomeSection(
-                            section = section.homeSection,
-                            itemsPadding = itemsPadding,
-                            onAction = onAction,
-                            modifier = Modifier.animateItem(),
-                            displayFields = state.displayFields,
-                            gridSize = GridSize.POSTER,
-                            vertical = true,
-                            onMoreClick = { onBooksClick(true) },
-                        )
-                    }
-                }
-            }
+                },
+            )
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -43,9 +45,14 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberBlurHashPainter
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
+import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
+import dev.hdytrfli.onigiri.ui.utils.rememberResolvedTitle
 
 /**
  * Everything shared by the media-detail, episodes and playback-options sheets: backdrop, title,
@@ -53,14 +60,27 @@ import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
  */
 @Composable
 fun MediaDetailHeader(detail: MediaDetailState) {
-    if (detail.isLoading) return
+    if (detail.isLoading) {
+        MediaDetailSkeleton(includeCast = false, modifier = Modifier.fillMaxWidth())
+        return
+    }
 
     val backdropUri = detail.backdropUri
+    val resolvedTitle =
+        rememberResolvedTitle(
+            name = detail.title.orEmpty(),
+            originalTitle = detail.originalTitle,
+            logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
+        )
     Column(modifier = Modifier.fillMaxWidth()) {
         // One gap size between every item - title, subtitle, metadata, overview and info - so
         // the sheet never mixes tight and loose spacing.
         if (backdropUri != null) {
-            BackdropHeader(backdropUri = backdropUri, detail = detail)
+            BackdropHeader(
+                backdropUri = backdropUri,
+                detail = detail,
+                modifier = Modifier.appearOnLoad(index = 0, lift = 10.dp),
+            )
         }
         Column(
             modifier =
@@ -70,8 +90,12 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                 )
         ) {
             if (backdropUri == null) {
-                detail.title?.let { title ->
-                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                detail.title?.let {
+                    Text(
+                        text = resolvedTitle.text,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.appearOnLoad(index = 1, lift = 10.dp),
+                    )
                     Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
                 detail.subtitle?.let { subtitle ->
@@ -79,6 +103,7 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                        modifier = Modifier.appearOnLoad(index = 2, lift = 8.dp),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
@@ -86,23 +111,40 @@ fun MediaDetailHeader(detail: MediaDetailState) {
             MetadataRow(detail)
             Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             detail.videoMetadata?.let { videoMetadata ->
-                VideoMetadataBar(videoMetadata)
+                Box(modifier = Modifier.appearOnLoad(index = 4, lift = 8.dp)) {
+                    VideoMetadataBar(videoMetadata)
+                }
                 Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             }
             detail.overview
                 ?.takeIf { it.isNotBlank() }
                 ?.let { overview ->
-                    OverviewText(text = overview, maxCollapsedLines = 4)
+                    OverviewText(
+                        text = overview,
+                        maxCollapsedLines = 4,
+                        maxExpandedLines =
+                            if (
+                                androidx.compose.ui.platform.LocalConfiguration.current
+                                    .smallestScreenWidthDp >= 600
+                            ) {
+                                8
+                            } else {
+                                6
+                            },
+                        modifier = Modifier.appearOnLoad(index = 5, lift = 8.dp),
+                    )
                     Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
             if (
                 detail.genres.isNotEmpty() || detail.director != null || detail.writers.isNotEmpty()
             ) {
-                InfoText(
-                    genres = detail.genres,
-                    director = detail.director,
-                    writers = detail.writers,
-                )
+                Box(modifier = Modifier.appearOnLoad(index = 6, lift = 8.dp)) {
+                    InfoText(
+                        genres = detail.genres,
+                        director = detail.director,
+                        writers = detail.writers,
+                    )
+                }
                 Spacer(Modifier.height(MaterialTheme.spacings.gutter))
             }
         }
@@ -113,9 +155,7 @@ fun MediaDetailHeader(detail: MediaDetailState) {
 @Composable
 fun MediaDetailContent(detail: MediaDetailState) {
     if (detail.isLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            AppLoadingIndicator()
-        }
+        MediaDetailSkeleton(modifier = Modifier.fillMaxSize())
         return
     }
 
@@ -126,10 +166,11 @@ fun MediaDetailContent(detail: MediaDetailState) {
             Column(
                 modifier =
                     Modifier.padding(
-                        start = MaterialTheme.spacings.default,
-                        end = MaterialTheme.spacings.default,
-                        bottom = MaterialTheme.spacings.default,
-                    ),
+                            start = MaterialTheme.spacings.default,
+                            end = MaterialTheme.spacings.default,
+                            bottom = MaterialTheme.spacings.default,
+                        )
+                        .appearOnLoad(index = 6, lift = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
             ) {
                 Text(
@@ -144,10 +185,11 @@ fun MediaDetailContent(detail: MediaDetailState) {
             Column(
                 modifier =
                     Modifier.padding(
-                        start = MaterialTheme.spacings.default,
-                        end = MaterialTheme.spacings.default,
-                        bottom = MaterialTheme.spacings.default,
-                    ),
+                            start = MaterialTheme.spacings.default,
+                            end = MaterialTheme.spacings.default,
+                            bottom = MaterialTheme.spacings.default,
+                        )
+                        .appearOnLoad(index = 6, lift = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
             ) {
                 Text(
@@ -160,6 +202,121 @@ fun MediaDetailContent(detail: MediaDetailState) {
     }
 }
 
+/** Mirrors the player detail sheet - backdrop, title, facts, overview, info and cast rows. */
+@Composable
+private fun MediaDetailSkeleton(modifier: Modifier = Modifier, includeCast: Boolean = true) {
+    val skeleton = rememberSkeletonStyle()
+    val gutter = MaterialTheme.spacings.default
+    val pill = RoundedCornerShape(percent = 50)
+    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth().aspectRatio(LocalBackdropRatios.current.playerSheet),
+            style = skeleton,
+            shape = RectangleShape,
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = gutter).padding(top = gutter),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.gutter),
+        ) {
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(0.55f).height(24.dp),
+                style = skeleton,
+                shape = SkeletonLineShape,
+            )
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(0.34f).height(14.dp),
+                style = skeleton,
+                shape = SkeletonLineShape,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+                listOf(44.dp, 62.dp, 50.dp).forEach { width ->
+                    SkeletonBox(
+                        modifier = Modifier.width(width).height(20.dp),
+                        style = skeleton,
+                        shape = pill,
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+                listOf(1f, 0.94f, 0.88f, 0.6f).forEach { fraction ->
+                    SkeletonBox(
+                        modifier = Modifier.fillMaxWidth(fraction).height(14.dp),
+                        style = skeleton,
+                        shape = SkeletonLineShape,
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+                repeat(3) { index ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SkeletonBox(
+                            modifier =
+                                Modifier.width(if (index == 1) 72.dp else 58.dp).height(14.dp),
+                            style = skeleton,
+                            shape = SkeletonLineShape,
+                        )
+                        SkeletonBox(
+                            modifier =
+                                Modifier.fillMaxWidth(if (index == 2) 0.45f else 0.36f)
+                                    .height(14.dp),
+                            style = skeleton,
+                            shape = SkeletonLineShape,
+                        )
+                    }
+                }
+            }
+            if (includeCast) {
+                SkeletonBox(
+                    modifier =
+                        Modifier.padding(top = MaterialTheme.spacings.small)
+                            .width(128.dp)
+                            .height(20.dp),
+                    style = skeleton,
+                    shape = SkeletonLineShape,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium)) {
+                    repeat(2) { index ->
+                        MediaDetailPersonSkeleton(
+                            skeleton = skeleton,
+                            nameFraction = if (index == 0) 0.52f else 0.4f,
+                        )
+                    }
+                }
+            } else {
+                Box(modifier = Modifier.height(MaterialTheme.spacings.default))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaDetailPersonSkeleton(skeleton: SkeletonStyle, nameFraction: Float) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+    ) {
+        SkeletonBox(modifier = Modifier.size(56.dp), style = skeleton, shape = CircleShape)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+        ) {
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(nameFraction).height(16.dp),
+                style = skeleton,
+                shape = SkeletonLineShape,
+            )
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(nameFraction * 0.6f).height(12.dp),
+                style = skeleton,
+                shape = SkeletonLineShape,
+            )
+        }
+    }
+}
+
 @Composable
 private fun MetadataRow(detail: MediaDetailState) {
     Row(
@@ -167,25 +324,42 @@ private fun MetadataRow(detail: MediaDetailState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         detail.year?.let { year ->
-            Text(text = year.toString(), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = year.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.appearOnLoad(index = 3, lift = 6.dp),
+            )
         }
         detail.runtimeMinutes?.let { runtime ->
             Text(
                 text = stringResource(CoreR.string.runtime_minutes, runtime),
                 style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.appearOnLoad(index = 4, lift = 6.dp),
             )
         }
         detail.officialRating?.let { rating ->
-            Text(text = rating, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = rating,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.appearOnLoad(index = 5, lift = 6.dp),
+            )
         }
         detail.communityRating?.let { rating ->
-            Text(text = "%.1f".format(rating), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = "%.1f".format(rating),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.appearOnLoad(index = 6, lift = 6.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
+private fun BackdropHeader(
+    backdropUri: String,
+    detail: MediaDetailState,
+    modifier: Modifier = Modifier,
+) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val context = LocalContext.current
     val backdrop =
@@ -198,7 +372,8 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
         }
     Box(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
                 .aspectRatio(LocalBackdropRatios.current.playerSheet)
                 .clipToBounds()
     ) {
@@ -229,10 +404,16 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.gutter),
         ) {
-            BoxWithConstraints {
+            BoxWithConstraints(modifier = Modifier.appearOnLoad(index = 1, lift = 10.dp)) {
+                val resolvedTitle =
+                    rememberResolvedTitle(
+                        name = detail.title.orEmpty(),
+                        originalTitle = detail.originalTitle,
+                        logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
+                    )
                 ItemTitle(
-                    title = detail.title.orEmpty(),
-                    logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
+                    title = resolvedTitle.text,
+                    logoUri = resolvedTitle.logoUri,
                     compact = false,
                     alignStart = true,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start,
@@ -245,6 +426,7 @@ private fun BackdropHeader(backdropUri: String, detail: MediaDetailState) {
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                    modifier = Modifier.appearOnLoad(index = 2, lift = 8.dp),
                 )
             }
         }

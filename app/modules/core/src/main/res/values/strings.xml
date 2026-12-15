@@ -128,6 +128,16 @@
     <string name="person_died">Died: %1$s</string>
     <string name="person_age">%1$d years old</string>
     <string name="person_birth_place">Birth place: %1$s</string>
+    <string name="person_fact_born">Born</string>
+    <string name="person_fact_died">Died</string>
+    <string name="person_fact_birthplace">Birthplace</string>
+    <string name="person_fact_age">Age</string>
+    <string name="person_fact_age_at_death">at death</string>
+    <string name="person_known_for">Known for</string>
+    <string name="person_credits_movies">Movies</string>
+    <string name="person_credits_shows">Shows</string>
+    <string name="person_credits_episodes">Episodes</string>
+    <string name="person_portrait_description">%1$s portrait</string>
     <string name="hide">Hide</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_by_summary">Tap a field to sort; tap the selected field again to reverse</string>

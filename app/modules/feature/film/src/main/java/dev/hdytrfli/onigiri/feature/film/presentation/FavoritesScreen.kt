@@ -1,5 +1,9 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -18,10 +22,12 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionAction
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGrid
+import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGridSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyStateOverlay
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.favorites.FavoritesViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.music.MusicCard
@@ -35,6 +41,7 @@ import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
 @Composable
@@ -42,7 +49,6 @@ fun FavoritesScreen(
     onItemClick: (item: FindroidItem) -> Unit,
     viewModel: FavoritesViewModel = hiltViewModel(),
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
-    showPullIndicator: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentSongId by viewModel.currentSongId.collectAsStateWithLifecycle()
@@ -71,7 +77,6 @@ fun FavoritesScreen(
             },
         onRetryClick = { viewModel.loadItems(force = true) },
         pullToRefreshState = pullToRefreshState,
-        showPullIndicator = showPullIndicator,
     )
 }
 
@@ -87,7 +92,6 @@ private fun FavoritesScreenLayout(
     onDeleteSong: ((FindroidMusicFavorite) -> Unit)? = null,
     onRetryClick: () -> Unit,
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
-    showPullIndicator: Boolean = true,
 ) {
     val safePadding = rememberSafePadding()
 
@@ -102,101 +106,131 @@ private fun FavoritesScreenLayout(
             bottom = paddingBottom,
         )
 
-    if (state.error != null && state.items.isEmpty()) {
-        FullPageError(
-            onRefresh = onRetryClick,
-            isRefreshing = state.isLoading,
-            error = state.error,
-        )
-        return
-    }
-
-    AppPullToRefreshBox(
-        isRefreshing = state.isLoading,
-        onRefresh = onRetryClick,
+    val error = state.error
+    val hasContent = state.sections.isNotEmpty()
+    AnimatedContent(
+        targetState = error != null && state.items.isEmpty(),
+        transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
         modifier = Modifier.fillMaxSize(),
-        state = pullToRefreshState,
-        showIndicator = showPullIndicator,
-    ) {
-        EmptyStateOverlay(
-            visible = state.sections.isEmpty(),
-            loading = state.isLoading,
-            context = stringResource(CoreR.string.empty_context_favorites),
-            onRefresh = onRetryClick,
-            title = stringResource(CoreR.string.title_favorite),
-            contentPadding = contentPadding,
-        ) {
-            CollectionGrid(
-                sections = state.sections,
-                contentPadding = contentPadding,
-                onAction = { action ->
-                    if (action is CollectionAction.OnItemClick) {
-                        onItemClick(action.item)
-                    }
-                },
-                displayFields = state.displayFields,
-                musicFavoriteContent = { item ->
-                    when (item.kind) {
-                        MusicFavoriteKind.Song ->
-                            MusicTrackRow(
-                                title = item.name,
-                                subtitle = item.subtitle.orEmpty(),
-                                imageUri = item.images.primary,
-                                isCurrent = item.id == currentSongId,
-                                actions =
-                                    listOf(
-                                        MusicRowAction(
-                                            label =
-                                                stringResource(CoreR.string.remove_from_favorites),
-                                            icon = CoreR.drawable.ic_heart_filled,
-                                            iconTint = MaterialTheme.colorScheme.error,
-                                            onClick = { onRemoveFavorite(item) },
-                                        ),
-                                        MusicRowAction(
-                                            label = stringResource(FilmR.string.music_play_next),
-                                            icon = CoreR.drawable.ic_skip_forward,
-                                            onClick = { onPlayNext(item) },
-                                        ),
-                                        MusicRowAction(
-                                            label = stringResource(FilmR.string.music_add_to_queue),
-                                            icon = CoreR.drawable.ic_plus,
-                                            onClick = { onAddToQueue(item) },
-                                        ),
-                                    ) +
-                                        if (onDeleteSong != null) {
-                                            listOf(
-                                                MusicRowAction(
-                                                    label =
-                                                        stringResource(
-                                                            FilmR.string.delete_media_action
-                                                        ),
-                                                    icon = CoreR.drawable.ic_lucide_trash,
-                                                    onClick = { onDeleteSong(item) },
-                                                )
-                                            )
-                                        } else {
-                                            emptyList()
-                                        },
-                                onClick = { onPlaySong(item) },
-                            )
-                        MusicFavoriteKind.Album,
-                        MusicFavoriteKind.Artist ->
-                            MusicCard(
-                                title = item.name,
-                                subtitle = item.subtitle,
-                                image = item.images.primary,
-                                circular = item.kind == MusicFavoriteKind.Artist,
-                                placeholderIcon =
-                                    if (item.kind == MusicFavoriteKind.Artist) {
-                                        CoreR.drawable.ic_user
-                                    } else {
-                                        CoreR.drawable.ic_music
-                                    },
-                                onClick = { onItemClick(item) },
-                            )
-                    }
-                },
+        label = "favorites-state",
+    ) { showError ->
+        if (showError && error != null) {
+            FullPageError(
+                onRefresh = onRetryClick,
+                isRefreshing = state.isLoading,
+                error = error,
             )
+        } else {
+            AppPullToRefreshBox(
+                isRefreshing = state.isLoading && hasContent,
+                onRefresh = onRetryClick,
+                modifier = Modifier.fillMaxSize(),
+                state = pullToRefreshState,
+            ) {
+                // Cached favorites stay on screen while refreshing; a first load without any
+                // shows the grid silhouette instead of a blank poster grid.
+                SkeletonCrossfade(
+                    contentReady = hasContent || !state.isLoading,
+                    modifier = Modifier.fillMaxSize(),
+                    placeholder = {
+                        CollectionGridSkeleton(
+                            contentPadding = contentPadding,
+                            sectionTitle = stringResource(CoreR.string.title_favorite),
+                        )
+                    },
+                ) {
+                    EmptyStateOverlay(
+                        visible = state.sections.isEmpty(),
+                        loading = state.isLoading,
+                        context = stringResource(CoreR.string.empty_context_favorites),
+                        onRefresh = onRetryClick,
+                        title = stringResource(CoreR.string.title_favorite),
+                        contentPadding = contentPadding,
+                    ) {
+                        CollectionGrid(
+                            sections = state.sections,
+                            contentPadding = contentPadding,
+                            onAction = { action ->
+                                if (action is CollectionAction.OnItemClick) {
+                                    onItemClick(action.item)
+                                }
+                            },
+                            displayFields = state.displayFields,
+                            musicFavoriteContent = { item ->
+                                when (item.kind) {
+                                    MusicFavoriteKind.Song ->
+                                        MusicTrackRow(
+                                            title = item.name,
+                                            subtitle = item.subtitle.orEmpty(),
+                                            imageUri = item.images.primary,
+                                            isCurrent = item.id == currentSongId,
+                                            actions =
+                                                listOf(
+                                                    MusicRowAction(
+                                                        label =
+                                                            stringResource(
+                                                                CoreR.string.remove_from_favorites
+                                                            ),
+                                                        icon = CoreR.drawable.ic_heart_filled,
+                                                        iconTint = MaterialTheme.colorScheme.error,
+                                                        onClick = { onRemoveFavorite(item) },
+                                                    ),
+                                                    MusicRowAction(
+                                                        label =
+                                                            stringResource(
+                                                                FilmR.string.music_play_next
+                                                            ),
+                                                        icon = CoreR.drawable.ic_skip_forward,
+                                                        onClick = { onPlayNext(item) },
+                                                    ),
+                                                    MusicRowAction(
+                                                        label =
+                                                            stringResource(
+                                                                FilmR.string.music_add_to_queue
+                                                            ),
+                                                        icon = CoreR.drawable.ic_plus,
+                                                        onClick = { onAddToQueue(item) },
+                                                    ),
+                                                ) +
+                                                    if (onDeleteSong != null) {
+                                                        listOf(
+                                                            MusicRowAction(
+                                                                label =
+                                                                    stringResource(
+                                                                        FilmR.string
+                                                                            .delete_media_action
+                                                                    ),
+                                                                icon =
+                                                                    CoreR.drawable.ic_lucide_trash,
+                                                                onClick = { onDeleteSong(item) },
+                                                            )
+                                                        )
+                                                    } else {
+                                                        emptyList()
+                                                    },
+                                            onClick = { onPlaySong(item) },
+                                        )
+                                    MusicFavoriteKind.Album,
+                                    MusicFavoriteKind.Artist ->
+                                        MusicCard(
+                                            title = item.name,
+                                            subtitle = item.subtitle,
+                                            image = item.images.primary,
+                                            circular = item.kind == MusicFavoriteKind.Artist,
+                                            placeholderIcon =
+                                                if (item.kind == MusicFavoriteKind.Artist) {
+                                                    CoreR.drawable.ic_user
+                                                } else {
+                                                    CoreR.drawable.ic_music
+                                                },
+                                            onClick = { onItemClick(item) },
+                                        )
+                                }
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }

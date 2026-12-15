@@ -42,11 +42,16 @@ constructor(
         }
     }
 
-    fun loadMovie(movieId: UUID) {
+    fun loadMovie(movieId: UUID, fromPull: Boolean = false) {
         seed(movieId)
         this.movieId = movieId
         viewModelScope.launch {
-            _state.emit(_state.value.copy(error = null))
+            _state.emit(
+                _state.value.copy(
+                    error = null,
+                    isRefreshing = fromPull && _state.value.movie != null,
+                )
+            )
             try {
                 val movie = repository.getMovie(movieId)
                 val actors = getActors(movie)
@@ -54,6 +59,7 @@ constructor(
                 _state.emit(
                     _state.value.copy(
                         movie = movie,
+                        detailsLoaded = true,
                         guestStars = getGuestStars(movie),
                         actors = actors,
                         director = getDirector(movie),
@@ -92,10 +98,11 @@ constructor(
                         }
                     }
                 }
+                _state.emit(_state.value.copy(isRefreshing = false))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e))
+                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }

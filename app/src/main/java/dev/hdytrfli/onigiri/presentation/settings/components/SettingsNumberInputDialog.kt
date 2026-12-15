@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.presentation.settings.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppTextField
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 @Composable
 fun SettingsIntInputDialog(
@@ -115,7 +117,10 @@ fun SettingsNumberInputDialog(
             }
         },
     ) { contentPadding ->
-        Column(modifier = Modifier.padding(contentPadding)) {
+        Column(
+            modifier =
+                Modifier.animateContentSize(AppMotion.defaultSpatial()).padding(contentPadding)
+        ) {
             AppTextField(
                 value = text,
                 onValueChange = { if (it.isEmpty() || it.matches(pattern)) text = it },

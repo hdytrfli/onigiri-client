@@ -1,7 +1,15 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.EditImagesSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OfflineNotice
 import dev.hdytrfli.onigiri.feature.film.presentation.editimages.EditImagesState
@@ -44,16 +53,19 @@ import dev.hdytrfli.onigiri.models.buildItemImageUrl
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
+import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.ErrorDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageInfo
@@ -101,6 +113,7 @@ fun EditImagesScreen(
         onEditImage = { type -> navigateToImageSearch(type, state.kind == BaseItemKind.EPISODE) },
         onDelete = { type, index -> viewModel.delete(itemId, type, index) },
         onMakePrimary = { type, index -> viewModel.makePrimary(itemId, type, index) },
+        onRefresh = { viewModel.load(itemId, fromPull = true) },
         onDismissError = viewModel::dismissError,
         navigateBack = navigateBack,
     )
@@ -115,6 +128,7 @@ private fun EditImagesScreenLayout(
     onEditImage: (ImageType) -> Unit,
     onDelete: (ImageType, Int?) -> Unit,
     onMakePrimary: (ImageType, Int) -> Unit,
+    onRefresh: () -> Unit,
     onDismissError: () -> Unit,
     navigateBack: () -> Unit,
 ) {
@@ -130,86 +144,100 @@ private fun EditImagesScreenLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        if (state.isLoading && state.images.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(top = LocalRootPageContentInset.current),
-                contentAlignment = Alignment.Center,
-            ) {
-                AppLoadingIndicator()
-            }
-        } else {
-            val isEpisode = state.kind == BaseItemKind.EPISODE
-            // An episode's Primary is a 16:9 still; every other item's is a poster.
-            val primarySize = if (isEpisode) GridSize.THUMBNAIL else GridSize.POSTER
-            val backdropSlots =
-                imageSlots(
-                    type = ImageType.BACKDROP,
-                    images = state.images.filter { it.imageType == ImageType.BACKDROP },
-                    downloading = state.downloadingType == ImageType.BACKDROP,
-                )
-            val backdropBusy = state.busyKey?.startsWith("${ImageType.BACKDROP.name}:") == true
+        val isEpisode = state.kind == BaseItemKind.EPISODE
+        AppPullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize(),
+            // The shared indicator only complements loaded content; the first load is a skeleton.
+        ) {
+            AnimatedContent(
+                targetState = state.isLoading && state.images.isEmpty(),
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "edit-images-state",
+            ) { loading ->
+                if (loading) {
+                    EditImagesSkeleton(isEpisode = isEpisode, music = music)
+                } else {
+                    // An episode's Primary is a 16:9 still; every other item's is a poster.
+                    val primarySize = if (isEpisode) GridSize.THUMBNAIL else GridSize.POSTER
+                    val backdropSlots =
+                        imageSlots(
+                            type = ImageType.BACKDROP,
+                            images = state.images.filter { it.imageType == ImageType.BACKDROP },
+                            downloading = state.downloadingType == ImageType.BACKDROP,
+                        )
+                    val backdropBusy =
+                        state.busyKey?.startsWith("${ImageType.BACKDROP.name}:") == true
 
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .padding(horizontal = MaterialTheme.spacings.gutter)
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            top = LocalRootPageContentInset.current + MaterialTheme.spacings.gutter,
-                            bottom = MaterialTheme.spacings.gutter,
-                        ),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.large),
-            ) {
-                // Labels sit above each tile, the same way the thumb/logo/art row does.
-                GridRows(
-                    items = listOf(ImageType.PRIMARY),
-                    columns = gridColumns(primarySize),
-                ) { type ->
-                    SingleTypeTile(
-                        type = type,
-                        itemId = itemId,
-                        state = state,
-                        isEpisode = isEpisode,
-                        isMusic = music,
-                        onEditImage = onEditImage,
-                        onDelete = onDelete,
-                        onMakePrimary = onMakePrimary,
-                    )
-                }
+                    Column(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .padding(horizontal = MaterialTheme.spacings.gutter)
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    top =
+                                        LocalRootPageContentInset.current +
+                                            MaterialTheme.spacings.gutter,
+                                    bottom = MaterialTheme.spacings.gutter,
+                                ),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.large),
+                    ) {
+                        // Labels sit above each tile, the same way the thumb/logo/art row does.
+                        GridRows(
+                            items = listOf(ImageType.PRIMARY),
+                            columns = gridColumns(primarySize),
+                        ) { type ->
+                            SingleTypeTile(
+                                type = type,
+                                itemId = itemId,
+                                state = state,
+                                isEpisode = isEpisode,
+                                isMusic = music,
+                                onEditImage = onEditImage,
+                                onDelete = onDelete,
+                                onMakePrimary = onMakePrimary,
+                            )
+                        }
 
-                GridRows(
-                    items = backdropSlots,
-                    columns = gridColumns(GridSize.THUMBNAIL),
-                ) { slot ->
-                    ImageSlotTile(
-                        slot = slot,
-                        itemId = itemId,
-                        baseUrl = state.baseUrl,
-                        ratio = imageTypeAspectRatio(ImageType.BACKDROP),
-                        enabled = !backdropBusy,
-                        // Only the first backdrop names the row; the rest stay label-less.
-                        showLabel = slot == backdropSlots.firstOrNull(),
-                        onEditImage = onEditImage,
-                        onDelete = onDelete,
-                        onMakePrimary = onMakePrimary,
-                    )
-                }
+                        GridRows(
+                            items = backdropSlots,
+                            columns = gridColumns(GridSize.THUMBNAIL),
+                        ) { slot ->
+                            ImageSlotTile(
+                                slot = slot,
+                                itemId = itemId,
+                                baseUrl = state.baseUrl,
+                                ratio = imageTypeAspectRatio(ImageType.BACKDROP),
+                                enabled = !backdropBusy,
+                                // Only the first backdrop names the row; the rest stay label-less.
+                                showLabel = slot == backdropSlots.firstOrNull(),
+                                onEditImage = onEditImage,
+                                onDelete = onDelete,
+                                onMakePrimary = onMakePrimary,
+                            )
+                        }
 
-                // No section label here: the Thumb/Logo/Art tiles already carry their own
-                // names.
-                GridRows(
-                    items = if (music) MusicImageTypes else MiscImageTypes,
-                    columns = gridColumns(GridSize.THUMBNAIL),
-                ) { type ->
-                    SingleTypeTile(
-                        type = type,
-                        itemId = itemId,
-                        state = state,
-                        isEpisode = isEpisode,
-                        onEditImage = onEditImage,
-                        onDelete = onDelete,
-                        onMakePrimary = onMakePrimary,
-                    )
+                        // No section label here: the Thumb/Logo/Art tiles already carry their own
+                        // names.
+                        GridRows(
+                            items = if (music) MusicImageTypes else MiscImageTypes,
+                            columns = gridColumns(GridSize.THUMBNAIL),
+                        ) { type ->
+                            SingleTypeTile(
+                                type = type,
+                                itemId = itemId,
+                                state = state,
+                                isEpisode = isEpisode,
+                                onEditImage = onEditImage,
+                                onDelete = onDelete,
+                                onMakePrimary = onMakePrimary,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -302,29 +330,41 @@ private fun ImageSlotTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        when (slot) {
-            is ImageSlot.Existing -> {
-                val index = slot.image.imageIndex
-                ImagePreview(
-                    itemId = itemId,
-                    type = slot.type,
-                    image = slot.image,
-                    baseUrl = baseUrl,
-                    ratio = ratio,
-                    enabled = enabled,
-                    onReplace = { onEditImage(slot.type) },
-                    onDelete = { onDelete(slot.type, index) },
-                    onMakePrimary = index?.let { { onMakePrimary(slot.type, it) } },
-                    makePrimaryEnabled = index != 0,
-                )
+        AnimatedContent(
+            targetState = slot,
+            transitionSpec = {
+                (fadeIn(AppMotion.fadeIn) +
+                    scaleIn(AppMotion.fastSpatial(), initialScale = 0.94f)) togetherWith
+                    (fadeOut(AppMotion.fastEffects()) +
+                        scaleOut(AppMotion.fastEffects(), targetScale = 0.94f))
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = "image-slot",
+        ) { currentSlot ->
+            when (currentSlot) {
+                is ImageSlot.Existing -> {
+                    val index = currentSlot.image.imageIndex
+                    ImagePreview(
+                        itemId = itemId,
+                        type = currentSlot.type,
+                        image = currentSlot.image,
+                        baseUrl = baseUrl,
+                        ratio = ratio,
+                        enabled = enabled,
+                        onReplace = { onEditImage(currentSlot.type) },
+                        onDelete = { onDelete(currentSlot.type, index) },
+                        onMakePrimary = index?.let { { onMakePrimary(currentSlot.type, it) } },
+                        makePrimaryEnabled = index != 0,
+                    )
+                }
+                is ImageSlot.Add ->
+                    PlaceholderTile(
+                        ratio = ratio,
+                        enabled = enabled,
+                        onAdd = { onEditImage(currentSlot.type) },
+                    )
+                is ImageSlot.Busy -> BusyTile(ratio = ratio)
             }
-            is ImageSlot.Add ->
-                PlaceholderTile(
-                    ratio = ratio,
-                    enabled = enabled,
-                    onAdd = { onEditImage(slot.type) },
-                )
-            is ImageSlot.Busy -> BusyTile(ratio = ratio)
         }
     }
 }
@@ -349,85 +389,91 @@ private fun ImagePreview(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
-    AsyncImage(
-        model = buildItemImageUrl(baseUrl, itemId, type, image.imageIndex, image.imageTag),
-        contentDescription = null,
-        contentScale = imageTypeContentScale(type),
-        modifier =
-            Modifier.fillMaxWidth()
-                .aspectRatio(ratio)
-                .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
-            imageResolution(image)
-                .takeIf { it.isNotEmpty() }
-                ?.let { resolution ->
-                    Text(
-                        text = resolution,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            Text(
-                text = formatSize(image.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box {
-            AppIconButton(
-                onClick = { menuOpen = true },
-                enabled = enabled,
-                variant = AppButtonVariant.Ghost,
-                content = {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_ellipsis),
-                        contentDescription = stringResource(CoreR.string.more_options),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-            )
-            AppDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
-                // A backdrop is multi-image: adding an image appends, so "Replace" is misleading.
-                if (type != ImageType.BACKDROP) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+    ) {
+        AsyncImage(
+            model = buildItemImageUrl(baseUrl, itemId, type, image.imageIndex, image.imageTag),
+            contentDescription = null,
+            contentScale = imageTypeContentScale(type),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(ratio)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                imageResolution(image)
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { resolution ->
+                        Text(
+                            text = resolution,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                Text(
+                    text = formatSize(image.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box {
+                AppIconButton(
+                    onClick = { menuOpen = true },
+                    enabled = enabled,
+                    variant = AppButtonVariant.Ghost,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_ellipsis),
+                            contentDescription = stringResource(CoreR.string.more_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                AppDropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    // A backdrop is multi-image: adding an image appends, so "Replace" is
+                    // misleading.
+                    if (type != ImageType.BACKDROP) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_rotate_ccw,
+                            label = stringResource(CoreR.string.replace),
+                            enabled = enabled,
+                            onClick = {
+                                menuOpen = false
+                                onReplace()
+                            },
+                        )
+                    }
+                    if (onMakePrimary != null) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_flame,
+                            label = stringResource(CoreR.string.make_primary),
+                            enabled = enabled && makePrimaryEnabled,
+                            onClick = {
+                                menuOpen = false
+                                onMakePrimary()
+                            },
+                        )
+                    }
                     MenuActionItem(
-                        icon = CoreR.drawable.ic_rotate_ccw,
-                        label = stringResource(CoreR.string.replace),
+                        icon = CoreR.drawable.ic_trash,
+                        label = stringResource(CoreR.string.delete),
                         enabled = enabled,
                         onClick = {
                             menuOpen = false
-                            onReplace()
+                            onDelete()
                         },
                     )
                 }
-                if (onMakePrimary != null) {
-                    MenuActionItem(
-                        icon = CoreR.drawable.ic_flame,
-                        label = stringResource(CoreR.string.make_primary),
-                        enabled = enabled && makePrimaryEnabled,
-                        onClick = {
-                            menuOpen = false
-                            onMakePrimary()
-                        },
-                    )
-                }
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_trash,
-                    label = stringResource(CoreR.string.delete),
-                    enabled = enabled,
-                    onClick = {
-                        menuOpen = false
-                        onDelete()
-                    },
-                )
             }
         }
     }
@@ -440,13 +486,20 @@ private fun PlaceholderTile(
     enabled: Boolean,
     onAdd: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier =
             Modifier.fillMaxWidth()
                 .aspectRatio(ratio)
+                .pressScale(interactionSource, enabled = enabled, pressedScale = 0.97f)
                 .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(enabled = enabled, onClick = onAdd),
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    enabled = enabled,
+                    onClick = onAdd,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -457,7 +510,7 @@ private fun PlaceholderTile(
     }
 }
 
-/** A tile-sized placeholder with a centred spinner, shown while a remote image is downloading. */
+/** A tile-sized placeholder with a centred loader, shown while a remote image is downloading. */
 @Composable
 private fun BusyTile(ratio: Float) {
     Box(
@@ -468,7 +521,7 @@ private fun BusyTile(ratio: Float) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
-        AppLoadingIndicator(modifier = Modifier.size(28.dp))
+        AppRotatingLoader(modifier = Modifier.size(28.dp))
     }
 }
 

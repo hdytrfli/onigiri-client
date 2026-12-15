@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,14 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.isDownloaded
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 private enum class DownloadVisualState {
@@ -83,7 +81,7 @@ fun DownloadButton(
                 AppIconButton(
                     onClick = { cancelDialogOpen = true },
                     variant = AppButtonVariant.Secondary,
-                    content = { AppLoadingIndicator(modifier = Modifier.size(20.dp)) },
+                    content = { AppRotatingLoader() },
                 )
             DownloadVisualState.Downloaded ->
                 AppIconButton(

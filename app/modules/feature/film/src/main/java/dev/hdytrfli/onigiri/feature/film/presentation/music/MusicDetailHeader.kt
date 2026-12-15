@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +24,7 @@ import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
+import dev.hdytrfli.onigiri.ui.utils.pullOverscrollHeight
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
 /**
@@ -48,7 +48,7 @@ fun MusicDetailHeader(
     val backgroundColor = MaterialTheme.colorScheme.background
     val image = images.backdrop ?: images.primary
 
-    Box(modifier = modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
+    Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(headerHeight).clipToBounds()) {
         Box(modifier = Modifier.fillMaxSize().backdropScrim(backgroundColor, wide)) {
             if (image != null) {
                 AsyncImage(

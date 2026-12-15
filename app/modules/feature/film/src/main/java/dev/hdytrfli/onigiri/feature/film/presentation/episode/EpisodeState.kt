@@ -15,4 +15,5 @@ data class EpisodeState(
     val seasonName: String? = null,
     val showRecommendations: Boolean = true,
     val error: Exception? = null,
+    val isRefreshing: Boolean = false,
 )

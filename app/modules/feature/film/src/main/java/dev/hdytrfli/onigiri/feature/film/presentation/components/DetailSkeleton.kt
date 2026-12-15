@@ -1,15 +1,12 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,16 +18,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
-import dev.hdytrfli.onigiri.ui.utils.titleLogoSize
+import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pullOverscrollHeight
 
 enum class SkeletonKind {
     MOVIE,
@@ -40,239 +47,537 @@ enum class SkeletonKind {
     BOOK,
 }
 
-/** A silhouette of a detail page, matching the real header geometry so content doesn't jump. */
+private val LineShape = RoundedCornerShape(8.dp)
+private val CardShape = RoundedCornerShape(10.dp)
+private val BadgeShape = RoundedCornerShape(percent = 50)
+
+/**
+ * A silhouette of a detail page that mirrors the real layout—header geometry, facts, badges,
+ * actions, overview, metadata rows, cast and recommendation rows—so content settles in without
+ * jumping. Placeholders are flat and intentionally faint, with no shimmer.
+ */
 @Composable
-fun DetailSkeleton(kind: SkeletonKind) {
-    val transition = rememberInfiniteTransition(label = "detail-skeleton")
-    val alpha by
-        transition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 0.7f,
-            animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-            label = "shimmer",
-        )
-    val shape = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
-
-    val config = LocalConfiguration.current
-    val wide = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val headerHeight = config.screenHeightDp.dp * LocalBackdropRatios.current.heightFraction()
-    // Same sizing rule as the real title slot, including the tablet-landscape cap.
-    val titleWidth = titleLogoSize().minWidth
+fun DetailSkeleton(
+    kind: SkeletonKind,
+    includeHeader: Boolean = true,
+    scrollable: Boolean = true,
+) {
+    val colors = rememberSkeletonColors()
+    val progress = rememberSkeletonProgress()
+    val configuration = LocalConfiguration.current
+    val wide = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val headerHeight =
+        configuration.screenHeightDp.dp * LocalBackdropRatios.current.heightFraction()
     val gutter = MaterialTheme.spacings.gutter
+    val spacingScale = LocalContentSpacingScale.current
 
-    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Box(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
-            Box(modifier = Modifier.fillMaxWidth().height(headerHeight).background(shape))
-            Column(
-                modifier =
-                    Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(
-                            start = gutter,
-                            end = gutter,
-                            bottom = HeaderRailHeight + 64.dp,
-                        ),
-                horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier =
-                        Modifier.width(titleWidth)
-                            .height(titleWidth * 0.45f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(shape)
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+    ) {
+        if (includeHeader) {
+            SkeletonHeader(
+                wide = wide,
+                headerHeight = headerHeight,
+                gutter = gutter,
+                colors = colors,
+                progress = progress,
+            )
+        }
+
+        when (kind) {
+            SkeletonKind.MOVIE -> {
+                SkeletonOverview(
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                    spacingScale = spacingScale,
+                    label = true,
+                    lines = 3,
                 )
-                Spacer(Modifier.height(MaterialTheme.spacings.small))
-                Box(
-                    modifier =
-                        Modifier.width(titleWidth * 0.9f)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(shape)
+                Column(modifier = Modifier.padding(horizontal = gutter)) {
+                    SkeletonInfoRows(
+                        rows = listOf(64.dp to 140.dp, 76.dp to 120.dp, 64.dp to 160.dp),
+                        colors = colors,
+                        progress = progress,
+                        spacingScale = spacingScale,
+                    )
+                }
+                SkeletonSectionGap(spacingScale)
+                SkeletonActorsRow(
+                    labelWidth = 150.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
                 )
-                Spacer(Modifier.height(MaterialTheme.spacings.small))
-                Row {
-                    repeat(3) {
+                SkeletonSectionGap(spacingScale)
+                SkeletonPosterRow(
+                    labelWidth = 190.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
+            }
+            SkeletonKind.SHOW -> {
+                SkeletonOverview(
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                    spacingScale = spacingScale,
+                    label = true,
+                    lines = 3,
+                )
+                Column(modifier = Modifier.padding(horizontal = gutter)) {
+                    SkeletonInfoRows(
+                        rows = listOf(64.dp to 140.dp, 76.dp to 120.dp, 64.dp to 160.dp),
+                        colors = colors,
+                        progress = progress,
+                        spacingScale = spacingScale,
+                    )
+                }
+                SkeletonSectionGap(spacingScale)
+                SkeletonSeasonsGrid(
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
+                SkeletonSectionGap(spacingScale)
+                SkeletonActorsRow(
+                    labelWidth = 150.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
+                SkeletonSectionGap(spacingScale)
+                SkeletonPosterRow(
+                    labelWidth = 190.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
+            }
+            SkeletonKind.EPISODE -> {
+                SkeletonOverview(
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                    spacingScale = spacingScale,
+                    label = true,
+                    lines = 3,
+                )
+                Column(modifier = Modifier.padding(horizontal = gutter)) {
+                    SkeletonInfoRows(
+                        rows = listOf(76.dp to 120.dp, 64.dp to 150.dp),
+                        colors = colors,
+                        progress = progress,
+                        spacingScale = spacingScale,
+                    )
+                }
+                SkeletonSectionGap(spacingScale)
+                SkeletonActorsRow(
+                    labelWidth = 150.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
+                SkeletonSectionGap(spacingScale)
+                SkeletonWideCardsRow(
+                    labelWidth = 190.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
+            }
+            SkeletonKind.SEASON -> {
+                Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                Column(modifier = Modifier.padding(horizontal = gutter)) {
+                    repeat(3) { index ->
                         Box(
                             modifier =
-                                Modifier.width(68.dp)
-                                    .height(24.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(shape)
+                                Modifier.fillMaxWidth(if (index == 2) 0.62f else 1f)
+                                    .height(16.dp)
+                                    .skeleton(LineShape, colors, progress)
                         )
-                        Spacer(Modifier.width(MaterialTheme.spacings.small))
+                        if (index < 2) Spacer(Modifier.height(8.dp))
                     }
                 }
-                Spacer(Modifier.height(MaterialTheme.spacings.default))
-                Row {
-                    Box(
-                        modifier =
-                            Modifier.width(150.dp)
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(shape)
-                    )
-                    Spacer(Modifier.width(MaterialTheme.spacings.small))
-                    Box(modifier = Modifier.size(48.dp).clip(CircleShape).background(shape))
-                }
-            }
-            Row(
-                modifier =
-                    Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
-                        .padding(start = gutter, bottom = 12.dp),
-                horizontalArrangement =
-                    androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-            ) {
-                repeat(6) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(shape))
-                }
-            }
-        }
-
-        Column(modifier = Modifier.padding(gutter)) {
-            Box(
-                modifier =
-                    Modifier.width(120.dp)
-                        .height(20.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(shape)
-            )
-            Spacer(Modifier.height(MaterialTheme.spacings.small))
-            repeat(3) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(shape)
+                SkeletonSectionGap(spacingScale)
+                SkeletonEpisodeGrid(
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                    spacingScale = spacingScale,
                 )
-                Spacer(Modifier.height(8.dp))
+            }
+            SkeletonKind.BOOK -> {
+                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                SkeletonOverview(
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                    spacingScale = spacingScale,
+                    label = true,
+                    lines = 4,
+                )
+                Column(
+                    modifier =
+                        Modifier.padding(horizontal = gutter)
+                            .padding(top = MaterialTheme.spacings.medium * spacingScale)
+                ) {
+                    SkeletonInfoRows(
+                        rows = listOf(58.dp to 110.dp, 64.dp to 160.dp, 76.dp to 130.dp),
+                        colors = colors,
+                        progress = progress,
+                        spacingScale = spacingScale,
+                    )
+                }
+                SkeletonSectionGap(spacingScale)
+                SkeletonActorsRow(
+                    labelWidth = 130.dp,
+                    colors = colors,
+                    progress = progress,
+                    gutter = gutter,
+                )
             }
         }
-
-        SkeletonSections(kind = kind, shape = shape, gutter = gutter)
+        Spacer(Modifier.height(MaterialTheme.spacings.medium))
     }
 }
 
 @Composable
-private fun SkeletonSections(
-    kind: SkeletonKind,
-    shape: androidx.compose.ui.graphics.Color,
-    gutter: androidx.compose.ui.unit.Dp,
+private fun rememberSkeletonColors(): SkeletonColors {
+    val base = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.045f)
+    return SkeletonColors(base = base, highlight = base)
+}
+
+@Composable private fun rememberSkeletonProgress(): State<Float> = remember { mutableStateOf(0f) }
+
+private data class SkeletonColors(val base: Color, val highlight: Color)
+
+/** A flat, low-contrast placeholder - no moving highlight. */
+private fun Modifier.skeleton(
+    shape: Shape,
+    colors: SkeletonColors,
+    @Suppress("UNUSED_PARAMETER") progress: State<Float>,
+): Modifier = clip(shape).drawBehind { drawRect(colors.base) }
+
+@Composable
+private fun SkeletonHeader(
+    wide: Boolean,
+    headerHeight: Dp,
+    gutter: Dp,
+    colors: SkeletonColors,
+    progress: State<Float>,
 ) {
-    when (kind) {
-        SkeletonKind.MOVIE,
-        SkeletonKind.SHOW,
-        SkeletonKind.EPISODE -> {
-            Spacer(Modifier.height(MaterialTheme.spacings.medium))
-            SkeletonLabel(width = 160.dp, shape = shape, gutter = gutter)
+    val small = MaterialTheme.spacings.small
+    val default = MaterialTheme.spacings.default
+    val alignment = if (wide) Alignment.BottomStart else Alignment.BottomCenter
+    val horizontal = if (wide) Alignment.Start else Alignment.CenterHorizontally
+
+    Box(modifier = Modifier.fillMaxWidth().pullOverscrollHeight(headerHeight)) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(
+                        brush =
+                            Brush.verticalGradient(
+                                0f to colors.base,
+                                0.55f to colors.base.copy(alpha = colors.base.alpha * 0.55f),
+                                1f to Color.Transparent,
+                            )
+                    )
+                }
+        )
+        Column(
+            modifier =
+                Modifier.align(alignment)
+                    .fillMaxWidth()
+                    .padding(start = gutter, end = gutter, bottom = HeaderRailHeight),
+            horizontalAlignment = horizontal,
+        ) {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(0.52f).height(16.dp).skeleton(LineShape, colors, progress)
+            )
+            Spacer(Modifier.height(small))
             Row(
-                modifier = Modifier.padding(horizontal = gutter),
-                horizontalArrangement =
-                    androidx.compose.foundation.layout.Arrangement.spacedBy(
-                        MaterialTheme.spacings.small
-                    ),
+                horizontalArrangement = Arrangement.spacedBy(small),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(4) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(modifier = Modifier.size(72.dp).clip(CircleShape).background(shape))
+                Box(
+                    modifier =
+                        Modifier.width(64.dp).height(24.dp).skeleton(BadgeShape, colors, progress)
+                )
+                Box(
+                    modifier =
+                        Modifier.width(46.dp).height(24.dp).skeleton(BadgeShape, colors, progress)
+                )
+                Box(
+                    modifier =
+                        Modifier.width(58.dp).height(24.dp).skeleton(BadgeShape, colors, progress)
+                )
+            }
+            Spacer(Modifier.height(default))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier =
+                        Modifier.width(150.dp).height(48.dp).skeleton(BadgeShape, colors, progress)
+                )
+                Box(modifier = Modifier.size(48.dp).skeleton(CircleShape, colors, progress))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonOverview(
+    colors: SkeletonColors,
+    progress: State<Float>,
+    gutter: Dp,
+    spacingScale: Float,
+    label: Boolean,
+    lines: Int,
+) {
+    Column(modifier = Modifier.padding(horizontal = gutter)) {
+        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
+        if (label) {
+            Box(
+                modifier =
+                    Modifier.width(112.dp).height(20.dp).skeleton(LineShape, colors, progress)
+            )
+            Spacer(Modifier.height(MaterialTheme.spacings.small))
+        }
+        repeat(lines) { index ->
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(if (index == lines - 1) 0.62f else 1f)
+                        .height(15.dp)
+                        .skeleton(LineShape, colors, progress)
+            )
+            if (index < lines - 1) Spacer(Modifier.height(9.dp))
+        }
+    }
+}
+
+@Composable
+private fun SkeletonInfoRows(
+    rows: List<Pair<Dp, Dp>>,
+    colors: SkeletonColors,
+    progress: State<Float>,
+    spacingScale: Float,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium * spacingScale)
+    ) {
+        rows.forEach { (labelWidth, valueWidth) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.width(96.dp)) {
+                    Box(
+                        modifier =
+                            Modifier.width(labelWidth)
+                                .height(15.dp)
+                                .skeleton(LineShape, colors, progress)
+                    )
+                }
+                Box(
+                    modifier =
+                        Modifier.width(valueWidth)
+                            .height(15.dp)
+                            .skeleton(LineShape, colors, progress)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonSectionGap(spacingScale: Float) {
+    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+}
+
+@Composable
+private fun SkeletonActorsRow(
+    labelWidth: Dp,
+    colors: SkeletonColors,
+    progress: State<Float>,
+    gutter: Dp,
+) {
+    val small = MaterialTheme.spacings.small
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+        Box(
+            modifier =
+                Modifier.width(labelWidth).height(20.dp).skeleton(LineShape, colors, progress)
+        )
+        Spacer(Modifier.height(small))
+        Row(horizontalArrangement = Arrangement.spacedBy(small)) {
+            repeat(4) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.size(72.dp).skeleton(CircleShape, colors, progress))
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        modifier =
+                            Modifier.width(60.dp)
+                                .height(12.dp)
+                                .skeleton(LineShape, colors, progress)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier =
+                            Modifier.width(44.dp)
+                                .height(11.dp)
+                                .skeleton(LineShape, colors, progress)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonPosterRow(
+    labelWidth: Dp,
+    colors: SkeletonColors,
+    progress: State<Float>,
+    gutter: Dp,
+) {
+    val small = MaterialTheme.spacings.small
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+        Box(
+            modifier =
+                Modifier.width(labelWidth).height(20.dp).skeleton(LineShape, colors, progress)
+        )
+        Spacer(Modifier.height(small))
+        Row(horizontalArrangement = Arrangement.spacedBy(small)) {
+            repeat(3) {
+                Box(
+                    modifier =
+                        Modifier.width(120.dp)
+                            .aspectRatio(0.66f)
+                            .skeleton(CardShape, colors, progress)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonSeasonsGrid(
+    colors: SkeletonColors,
+    progress: State<Float>,
+    gutter: Dp,
+) {
+    val small = MaterialTheme.spacings.small
+    val columns = gridColumns(GridSize.POSTER).coerceAtLeast(1)
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+        Box(modifier = Modifier.width(96.dp).height(20.dp).skeleton(LineShape, colors, progress))
+        Spacer(Modifier.height(small))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(small),
+        ) {
+            repeat(columns) {
+                Box(
+                    modifier =
+                        Modifier.weight(1f).aspectRatio(0.66f).skeleton(CardShape, colors, progress)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonWideCardsRow(
+    labelWidth: Dp,
+    colors: SkeletonColors,
+    progress: State<Float>,
+    gutter: Dp,
+) {
+    val small = MaterialTheme.spacings.small
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = gutter)) {
+        Box(
+            modifier =
+                Modifier.width(labelWidth).height(20.dp).skeleton(LineShape, colors, progress)
+        )
+        Spacer(Modifier.height(small))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(small),
+        ) {
+            repeat(2) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .aspectRatio(1.7f)
+                                .skeleton(CardShape, colors, progress)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth(0.85f)
+                                .height(14.dp)
+                                .skeleton(LineShape, colors, progress)
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth(0.65f)
+                                .height(12.dp)
+                                .skeleton(LineShape, colors, progress)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonEpisodeGrid(
+    colors: SkeletonColors,
+    progress: State<Float>,
+    gutter: Dp,
+    spacingScale: Float,
+) {
+    val small = MaterialTheme.spacings.small
+    val columns = gridColumns(GridSize.THUMBNAIL).coerceAtLeast(1)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = gutter),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default * spacingScale),
+    ) {
+        repeat(2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(small),
+            ) {
+                repeat(columns) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .aspectRatio(1.7f)
+                                    .skeleton(CardShape, colors, progress)
+                        )
                         Spacer(Modifier.height(6.dp))
                         Box(
                             modifier =
-                                Modifier.width(64.dp)
+                                Modifier.fillMaxWidth(0.9f)
                                     .height(14.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(shape)
+                                    .skeleton(LineShape, colors, progress)
                         )
                         Spacer(Modifier.height(4.dp))
                         Box(
                             modifier =
-                                Modifier.width(48.dp)
+                                Modifier.fillMaxWidth(0.7f)
                                     .height(12.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(shape)
+                                    .skeleton(LineShape, colors, progress)
                         )
                     }
-                    Spacer(Modifier.width(MaterialTheme.spacings.small))
-                }
-            }
-            if (kind == SkeletonKind.MOVIE || kind == SkeletonKind.SHOW) {
-                Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                SkeletonLabel(width = 200.dp, shape = shape, gutter = gutter)
-                Row(
-                    modifier = Modifier.padding(horizontal = gutter),
-                    horizontalArrangement =
-                        androidx.compose.foundation.layout.Arrangement.spacedBy(
-                            MaterialTheme.spacings.small
-                        ),
-                ) {
-                    repeat(3) {
-                        Box(
-                            modifier =
-                                Modifier.width(120.dp)
-                                    .height(180.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(shape)
-                        )
-                        Spacer(Modifier.width(MaterialTheme.spacings.small))
-                    }
-                }
-            }
-        }
-        SkeletonKind.SEASON -> {
-            repeat(2) {
-                Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                Row(
-                    modifier = Modifier.padding(horizontal = gutter),
-                    horizontalArrangement =
-                        androidx.compose.foundation.layout.Arrangement.spacedBy(
-                            MaterialTheme.spacings.small
-                        ),
-                ) {
-                    repeat(2) {
-                        Box(
-                            modifier =
-                                Modifier.width(160.dp)
-                                    .height(110.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(shape)
-                        )
-                        Spacer(Modifier.width(MaterialTheme.spacings.small))
-                    }
-                }
-            }
-        }
-        SkeletonKind.BOOK -> {
-            Spacer(Modifier.height(MaterialTheme.spacings.medium))
-            SkeletonLabel(width = 140.dp, shape = shape, gutter = gutter)
-            Row(
-                modifier = Modifier.padding(horizontal = gutter),
-                horizontalArrangement =
-                    androidx.compose.foundation.layout.Arrangement.spacedBy(
-                        MaterialTheme.spacings.small
-                    ),
-            ) {
-                repeat(4) {
-                    Box(modifier = Modifier.size(72.dp).clip(CircleShape).background(shape))
-                    Spacer(Modifier.width(MaterialTheme.spacings.small))
                 }
             }
         }
     }
-    Spacer(Modifier.height(80.dp))
-}
-
-@Composable
-private fun SkeletonLabel(
-    width: androidx.compose.ui.unit.Dp,
-    shape: androidx.compose.ui.graphics.Color,
-    gutter: androidx.compose.ui.unit.Dp,
-) {
-    Box(
-        modifier =
-            Modifier.padding(horizontal = gutter)
-                .width(width)
-                .height(20.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(shape)
-    )
 }

@@ -12,9 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,10 +49,12 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
@@ -73,6 +77,8 @@ fun BookDetailScreen(
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
     val deleteController = rememberMediaDeleteController()
     var deleteMenuOpen by remember { mutableStateOf(false) }
+
+    val pullToRefreshState = rememberPullToRefreshState()
 
     LifecycleResumeEffect(bookId) {
         viewModel.load(bookId, force = true)
@@ -137,140 +143,158 @@ fun BookDetailScreen(
             }
         }
     ) {
-        SkeletonCrossfade(
-            contentReady = state.error == null && !state.isLoading && state.item != null,
-            placeholder = {
-                val error = state.error
-                if (error != null) {
-                    FullPageError(
-                        onRefresh = { viewModel.load(bookId) },
-                        isRefreshing = false,
-                        error = error,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    DetailSkeleton(SkeletonKind.BOOK)
-                }
-            },
+        AppPullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { viewModel.load(bookId, force = true, fromPull = true) },
+            state = pullToRefreshState,
+            translateContent = false,
         ) {
-            state.item?.let { item ->
-                val progress = state.readingProgress
-                val readable = item.isReadable
-                val audiobook = item.isAudiobook
-                val readLabel =
-                    when {
-                        audiobook -> stringResource(CoreR.string.play)
-                        !readable -> stringResource(R.string.book_unsupported)
-                        item.played -> "Read"
-                        state.pagesLeft > 0 -> "${state.pagesLeft} pages left"
-                        else -> "Read"
+            SkeletonCrossfade(
+                contentReady = state.error == null && !state.isLoading && state.item != null,
+                placeholder = {
+                    val error = state.error
+                    if (error != null) {
+                        FullPageError(
+                            onRefresh = { viewModel.load(bookId) },
+                            isRefreshing = false,
+                            error = error,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        DetailSkeleton(SkeletonKind.BOOK)
                     }
-                val safePadding = rememberSafePadding()
-                val paddingStart = safePadding.start + MaterialTheme.spacings.gutter
-                val paddingEnd = safePadding.end + MaterialTheme.spacings.gutter
-                val scrollState = rememberScrollState()
-
-                Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                    ItemHeader(item = item, scrollState = scrollState) {
-                        ItemHeaderContent(
-                            item = item,
-                            paddingStart = paddingStart,
-                            paddingEnd = paddingEnd,
-                            labels =
-                                listOfNotNull(
-                                    if (item.isAudiobook) {
-                                        stringResource(CoreR.string.audiobooks_label)
-                                    } else {
-                                        null
-                                    },
-                                    *item.genres.take(3).toTypedArray(),
-                                ),
-                            onPlayClick = { startFromBeginning ->
-                                when {
-                                    audiobook -> {
-                                        viewModel.playAudiobook(item)
-                                        onOpenPlayer()
-                                    }
-                                    readable -> onRead(item, startFromBeginning)
-                                }
-                            },
-                            onMarkAsPlayedClick = { viewModel.setPlayed(item.id, !item.played) },
-                            onMarkAsFavoriteClick = {
-                                viewModel.setFavorite(item.id, !item.favorite)
-                            },
-                            playLabel = readLabel,
-                            playIconRes =
-                                if (audiobook) {
-                                    CoreR.drawable.ic_play
-                                } else {
-                                    CoreR.drawable.ic_book_open
-                                },
-                            canPlay = readable || audiobook,
-                            downloadButton = {
-                                DownloadButton(
-                                    item = item,
-                                    downloaderState = downloaderState,
-                                    onDownloadClick = { storageIndex ->
-                                        downloaderViewModel.onAction(
-                                            DownloaderAction.Download(item, storageIndex)
-                                        )
-                                    },
-                                    onCancelDownloadClick = {
-                                        downloaderViewModel.onAction(
-                                            DownloaderAction.CancelDownload(item)
-                                        )
-                                    },
-                                    onDeleteDownloadClick = {
-                                        downloaderViewModel.onAction(
-                                            DownloaderAction.DeleteDownload(item)
-                                        )
-                                    },
-                                    downloadAvailable = true,
-                                )
-                            },
-                        )
-                    }
-                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                        Spacer(Modifier.height(MaterialTheme.spacings.small))
-                        Text(
-                            text = stringResource(CoreR.string.overview_label),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(Modifier.height(MaterialTheme.spacings.small))
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                        OverviewText(text = item.overview, maxCollapsedLines = 4)
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                        InfoRows(
-                            rows =
-                                listOf(
-                                    stringResource(R.string.book_info_year) to
-                                        (item.productionYear ?: item.premiereDate?.year)
-                                            ?.toString()
-                                            .orEmpty(),
-                                    stringResource(R.string.book_info_author) to
-                                        item.people
-                                            .filter { it.type == PersonKind.AUTHOR }
-                                            .ifEmpty { item.people }
-                                            .joinToString(", ") { it.name },
-                                    stringResource(R.string.book_info_publisher) to
-                                        item.studios.joinToString(", "),
-                                )
-                        )
-                        if (item.people.isNotEmpty()) {
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                },
+            ) {
+                state.item?.let { item ->
+                    val progress = state.readingProgress
+                    val readable = item.isReadable
+                    val audiobook = item.isAudiobook
+                    val readLabel =
+                        when {
+                            audiobook -> stringResource(CoreR.string.play)
+                            !readable -> stringResource(R.string.book_unsupported)
+                            item.played -> "Read"
+                            state.pagesLeft > 0 -> "${state.pagesLeft} pages left"
+                            else -> "Read"
                         }
-                    }
-                    if (item.people.isNotEmpty()) {
-                        ActorsRow(
-                            actors = item.people,
-                            onActorClick = onAuthorClick,
-                            contentPadding =
-                                androidx.compose.foundation.layout.PaddingValues(
-                                    start = paddingStart,
-                                    end = paddingEnd,
-                                ),
-                            titleRes = CoreR.string.authors,
-                        )
+                    val safePadding = rememberSafePadding()
+                    val paddingStart = safePadding.start + MaterialTheme.spacings.gutter
+                    val paddingEnd = safePadding.end + MaterialTheme.spacings.gutter
+                    val scrollState = rememberScrollState()
+
+                    key(item.id) {
+                        Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                            ItemHeader(item = item, scrollState = scrollState) {
+                                ItemHeaderContent(
+                                    item = item,
+                                    paddingStart = paddingStart,
+                                    paddingEnd = paddingEnd,
+                                    labels =
+                                        listOfNotNull(
+                                            if (item.isAudiobook) {
+                                                stringResource(CoreR.string.audiobooks_label)
+                                            } else {
+                                                null
+                                            },
+                                            *item.genres.take(3).toTypedArray(),
+                                        ),
+                                    onPlayClick = { startFromBeginning ->
+                                        when {
+                                            audiobook -> {
+                                                viewModel.playAudiobook(item)
+                                                onOpenPlayer()
+                                            }
+                                            readable -> onRead(item, startFromBeginning)
+                                        }
+                                    },
+                                    onMarkAsPlayedClick = {
+                                        viewModel.setPlayed(item.id, !item.played)
+                                    },
+                                    onMarkAsFavoriteClick = {
+                                        viewModel.setFavorite(item.id, !item.favorite)
+                                    },
+                                    playLabel = readLabel,
+                                    playIconRes =
+                                        if (audiobook) {
+                                            CoreR.drawable.ic_play
+                                        } else {
+                                            CoreR.drawable.ic_book_open
+                                        },
+                                    canPlay = readable || audiobook,
+                                    downloadButton = {
+                                        DownloadButton(
+                                            item = item,
+                                            downloaderState = downloaderState,
+                                            onDownloadClick = { storageIndex ->
+                                                downloaderViewModel.onAction(
+                                                    DownloaderAction.Download(item, storageIndex)
+                                                )
+                                            },
+                                            onCancelDownloadClick = {
+                                                downloaderViewModel.onAction(
+                                                    DownloaderAction.CancelDownload(item)
+                                                )
+                                            },
+                                            onDeleteDownloadClick = {
+                                                downloaderViewModel.onAction(
+                                                    DownloaderAction.DeleteDownload(item)
+                                                )
+                                            },
+                                            downloadAvailable = true,
+                                        )
+                                    },
+                                    animateEntrance = true,
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
+                            ) {
+                                Column(modifier = Modifier.appearOnLoad(index = 0)) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    Text(
+                                        text = stringResource(CoreR.string.overview_label),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    OverviewText(text = item.overview, maxCollapsedLines = 4)
+                                }
+                                Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                InfoRows(
+                                    rows =
+                                        listOf(
+                                            stringResource(R.string.book_info_year) to
+                                                (item.productionYear ?: item.premiereDate?.year)
+                                                    ?.toString()
+                                                    .orEmpty(),
+                                            stringResource(R.string.book_info_author) to
+                                                item.people
+                                                    .filter { it.type == PersonKind.AUTHOR }
+                                                    .ifEmpty { item.people }
+                                                    .joinToString(", ") { it.name },
+                                            stringResource(R.string.book_info_publisher) to
+                                                item.studios.joinToString(", "),
+                                        ),
+                                    modifier = Modifier.appearOnLoad(index = 1),
+                                )
+                                if (item.people.isNotEmpty()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                }
+                            }
+                            if (item.people.isNotEmpty()) {
+                                ActorsRow(
+                                    actors = item.people,
+                                    onActorClick = onAuthorClick,
+                                    contentPadding =
+                                        androidx.compose.foundation.layout.PaddingValues(
+                                            start = paddingStart,
+                                            end = paddingEnd,
+                                        ),
+                                    titleRes = CoreR.string.authors,
+                                    modifier = Modifier.appearOnLoad(index = 2),
+                                )
+                            }
+                        }
                     }
                 }
             }

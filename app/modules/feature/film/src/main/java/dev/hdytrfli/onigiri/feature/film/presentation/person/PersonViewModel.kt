@@ -25,9 +25,14 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
     private val _state = MutableStateFlow(PersonState())
     val state = _state.asStateFlow()
 
-    fun loadPerson(personId: UUID) {
+    fun loadPerson(personId: UUID, fromPull: Boolean = false) {
         viewModelScope.launch {
-            _state.emit(_state.value.copy(error = null))
+            _state.emit(
+                _state.value.copy(
+                    error = null,
+                    isRefreshing = fromPull && _state.value.person != null,
+                )
+            )
             try {
                 val (person, items) =
                     coroutineScope {
@@ -68,12 +73,13 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
                             videos.filter { it.kind == BaseItemKind.MUSIC_VIDEO },
                         audiobooks = booksAndAudiobooks.filter { it.isAudiobook },
                         books = booksAndAudiobooks.filter { !it.isAudiobook },
+                        isRefreshing = false,
                     )
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e))
+                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }

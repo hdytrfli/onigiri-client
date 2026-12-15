@@ -41,11 +41,16 @@ constructor(
         }
     }
 
-    fun loadEpisode(episodeId: UUID) {
+    fun loadEpisode(episodeId: UUID, fromPull: Boolean = false) {
         seed(episodeId)
         this.episodeId = episodeId
         viewModelScope.launch {
-            _state.emit(_state.value.copy(error = null))
+            _state.emit(
+                _state.value.copy(
+                    error = null,
+                    isRefreshing = fromPull && _state.value.episode != null,
+                )
+            )
             try {
                 val episode = repository.getEpisode(episodeId)
                 val source = episode.sources.firstOrNull()
@@ -95,12 +100,13 @@ constructor(
                         moreFromSeason = moreFromSeason,
                         seasonName = episode.seasonName,
                         showRecommendations = showRecommendations,
+                        isRefreshing = false,
                     )
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e))
+                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }

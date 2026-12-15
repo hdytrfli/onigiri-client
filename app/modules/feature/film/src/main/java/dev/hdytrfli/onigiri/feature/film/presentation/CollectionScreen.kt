@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionAction
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionPageSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
@@ -38,6 +40,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
@@ -47,13 +51,13 @@ import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import java.util.UUID
@@ -153,11 +157,6 @@ private fun CollectionDetailLayout(
                 onBackClick = { onAction(CollectionAction.OnBackClick) },
                 trailingContent = {
                     AppButtonGroup {
-                        PullToRefreshButton(
-                            state = pullToRefreshState,
-                            isRefreshing = state.isLoading,
-                            onRefresh = onRefresh,
-                        )
                         state.collection?.let { collection ->
                             DetailActionsMenu(
                                 itemId = collection.id,
@@ -173,84 +172,115 @@ private fun CollectionDetailLayout(
         }
     ) {
         AppPullToRefreshBox(
-            isRefreshing = state.isLoading,
+            isRefreshing = state.isLoading && state.collection != null,
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
             state = pullToRefreshState,
-            showIndicator = false,
+            translateContent = false,
         ) {
-            state.collection
-                ?.takeIf { state.items.isNotEmpty() || state.isLoading }
-                ?.let { collection ->
-                    Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                        ItemHeader(
-                            item = collection,
-                            scrollState = scrollState,
-                            content = {
-                                ItemHeaderContent(
+            // A collection that is not cached yet loads behind a page silhouette; a cached header
+            // stays visible while its item grid refreshes.
+            SkeletonCrossfade(
+                contentReady = state.collection != null || !state.isLoading,
+                modifier = Modifier.fillMaxSize(),
+                placeholder = {
+                    CollectionPageSkeleton(
+                        paddingStart = paddingStart,
+                        paddingEnd = paddingEnd,
+                        paddingBottom = paddingBottom,
+                    )
+                },
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    state.collection
+                        ?.takeIf { state.items.isNotEmpty() || state.isLoading }
+                        ?.let { collection ->
+                            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                                ItemHeader(
                                     item = collection,
-                                    paddingStart = paddingStart,
-                                    paddingEnd = paddingEnd,
-                                    facts =
-                                        listOfNotNull(
-                                                stringResource(
-                                                    CoreR.string.items_count,
-                                                    state.items.size,
-                                                ),
-                                                yearRange,
-                                            )
-                                            .joinToString(" • "),
-                                    onPlayClick = { onPlayAll(it) },
-                                    onMarkAsPlayedClick = onTogglePlayed,
-                                    onMarkAsFavoriteClick = onToggleFavorite,
-                                    onShuffleClick = onShuffle,
-                                    playLabel = stringResource(CoreR.string.play_all),
-                                    canPlay = state.items.isNotEmpty(),
+                                    scrollState = scrollState,
+                                    content = {
+                                        ItemHeaderContent(
+                                            item = collection,
+                                            paddingStart = paddingStart,
+                                            paddingEnd = paddingEnd,
+                                            facts =
+                                                listOfNotNull(
+                                                        stringResource(
+                                                            CoreR.string.items_count,
+                                                            state.items.size,
+                                                        ),
+                                                        yearRange,
+                                                    )
+                                                    .joinToString(" • "),
+                                            onPlayClick = { onPlayAll(it) },
+                                            onMarkAsPlayedClick = onTogglePlayed,
+                                            onMarkAsFavoriteClick = onToggleFavorite,
+                                            onShuffleClick = onShuffle,
+                                            playLabel = stringResource(CoreR.string.play_all),
+                                            canPlay = state.items.isNotEmpty(),
+                                            animateEntrance = true,
+                                        )
+                                    },
                                 )
-                            },
+                                Column(
+                                    modifier =
+                                        Modifier.padding(start = paddingStart, end = paddingEnd)
+                                            .appearOnLoad(index = 0)
+                                ) {
+                                    Text(
+                                        text = stringResource(CoreR.string.overview_label),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    if (collection.overview.isNotBlank()) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        OverviewText(
+                                            text = collection.overview,
+                                            maxCollapsedLines = 3,
+                                        )
+                                    }
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                }
+                                if (state.items.isNotEmpty()) {
+                                    GridRows(
+                                        items = state.items,
+                                        columns = gridColumns(GridSize.POSTER),
+                                        modifier = Modifier.padding(itemsPadding),
+                                    ) { item ->
+                                        ItemCard(
+                                            item = item,
+                                            direction = Direction.VERTICAL,
+                                            onClick = {
+                                                onAction(CollectionAction.OnItemClick(item))
+                                            },
+                                            fillWidth = true,
+                                            showYear = ListDisplayField.Year in state.displayFields,
+                                            showCommunityRating =
+                                                ListDisplayField.CommunityRating in
+                                                    state.displayFields,
+                                            showAgeRating =
+                                                ListDisplayField.AgeRating in state.displayFields,
+                                        )
+                                    }
+                                } else if (state.isLoading) {
+                                    PosterGridRowsSkeleton(
+                                        modifier = Modifier.padding(itemsPadding),
+                                        columns = gridColumns(GridSize.POSTER),
+                                        rows = 2,
+                                    )
+                                }
+                                Spacer(Modifier.height(paddingBottom))
+                            }
+                        }
+
+                    if (!state.isLoading && state.items.isEmpty()) {
+                        EmptyState(
+                            context = stringResource(CoreR.string.empty_context_items),
+                            onRefresh = onRefresh,
                         )
-                        Column(
-                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
-                        ) {
-                            Text(
-                                text = stringResource(CoreR.string.overview_label),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            if (collection.overview.isNotBlank()) {
-                                Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                OverviewText(text = collection.overview, maxCollapsedLines = 3)
-                            }
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                        }
-                        if (state.items.isNotEmpty()) {
-                            GridRows(
-                                items = state.items,
-                                columns = gridColumns(GridSize.POSTER),
-                                modifier = Modifier.padding(itemsPadding),
-                            ) { item ->
-                                ItemCard(
-                                    item = item,
-                                    direction = Direction.VERTICAL,
-                                    onClick = { onAction(CollectionAction.OnItemClick(item)) },
-                                    fillWidth = true,
-                                    showYear = ListDisplayField.Year in state.displayFields,
-                                    showCommunityRating =
-                                        ListDisplayField.CommunityRating in state.displayFields,
-                                    showAgeRating =
-                                        ListDisplayField.AgeRating in state.displayFields,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(paddingBottom))
                     }
                 }
-
-            if (!state.isLoading && state.items.isEmpty()) {
-                EmptyState(
-                    context = stringResource(CoreR.string.empty_context_items),
-                    onRefresh = onRefresh,
-                )
             }
         }
     }

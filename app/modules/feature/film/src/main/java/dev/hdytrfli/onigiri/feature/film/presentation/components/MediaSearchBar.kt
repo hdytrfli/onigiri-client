@@ -2,6 +2,11 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -39,10 +45,14 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.search.SearchAction
 import dev.hdytrfli.onigiri.feature.film.presentation.search.SearchState
+import dev.hdytrfli.onigiri.ui.components.AppButtonEffect
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
@@ -137,8 +147,16 @@ fun MediaSearchBar(
                 )
             },
             leadingIcon = {
-                AnimatedContent(targetState = expanded, label = "search_to_back") { targetExpanded
-                    ->
+                AnimatedContent(
+                    targetState = expanded,
+                    transitionSpec = {
+                        (fadeIn(AppMotion.fastEffects()) +
+                            scaleIn(AppMotion.fastSpatial(), initialScale = 0.7f)) togetherWith
+                            (fadeOut(AppMotion.fastEffects()) +
+                                scaleOut(AppMotion.fastSpatial(), targetScale = 0.7f))
+                    },
+                    label = "search_to_back",
+                ) { targetExpanded ->
                     if (targetExpanded) {
                         AppIconButton(
                             onClick = { onExpand(false) },
@@ -159,19 +177,37 @@ fun MediaSearchBar(
                 }
             },
             trailingIcon = {
-                if (state.loading) {
-                    Box(modifier = Modifier.size(32.dp)) { AppLoadingIndicator() }
-                } else if (query.isNotEmpty()) {
-                    AppIconButton(
-                        onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") },
-                        variant = AppButtonVariant.Ghost,
-                        content = {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_x),
-                                contentDescription = null,
-                            )
+                AnimatedContent(
+                    targetState =
+                        when {
+                            state.loading -> 1
+                            query.isNotEmpty() -> 2
+                            else -> 0
                         },
-                    )
+                    transitionSpec = {
+                        (fadeIn(AppMotion.fastEffects()) +
+                            scaleIn(AppMotion.fastSpatial(), initialScale = 0.7f)) togetherWith
+                            (fadeOut(AppMotion.fastEffects()) +
+                                scaleOut(AppMotion.fastSpatial(), targetScale = 0.7f))
+                    },
+                    label = "search_trailing",
+                ) { trailing ->
+                    when (trailing) {
+                        1 -> SearchTrailingSkeleton()
+                        2 ->
+                            AppIconButton(
+                                onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") },
+                                variant = AppButtonVariant.Ghost,
+                                effect = AppButtonEffect.None,
+                                content = {
+                                    Icon(
+                                        painter = painterResource(CoreR.drawable.ic_x),
+                                        contentDescription = null,
+                                    )
+                                },
+                            )
+                        else -> Unit
+                    }
                 }
             },
         )
@@ -216,6 +252,22 @@ fun MediaSearchBar(
             state = searchBarState,
             inputField = inputField,
             modifier = modifier.padding(start = searchBarPaddingStart, end = searchBarPaddingEnd),
+        )
+    }
+}
+
+/**
+ * A compact shimmer in the search field's trailing icon slot while results load, instead of a
+ * spinner in the middle of the field.
+ */
+@Composable
+private fun SearchTrailingSkeleton() {
+    val skeleton = rememberSkeletonStyle()
+    Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+        SkeletonBox(
+            modifier = Modifier.size(24.dp),
+            style = skeleton,
+            shape = SkeletonLineShape,
         )
     }
 }

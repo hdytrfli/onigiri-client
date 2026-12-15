@@ -2,11 +2,6 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +29,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
@@ -104,21 +99,7 @@ fun HomeHeader(
                                 contentDescription = stringResource(CoreR.string.refresh),
                             )
                         } else {
-                            val rotation =
-                                rememberInfiniteTransition(label = "loading")
-                                    .animateFloat(
-                                        initialValue = 0f,
-                                        targetValue = 360f,
-                                        animationSpec =
-                                            infiniteRepeatable(tween(1000, easing = LinearEasing)),
-                                        label = "rotation",
-                                    )
-                                    .value
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_loader_circle),
-                                contentDescription = null,
-                                modifier = Modifier.rotate(rotation),
-                            )
+                            AppRotatingLoader()
                         }
                     },
                 )

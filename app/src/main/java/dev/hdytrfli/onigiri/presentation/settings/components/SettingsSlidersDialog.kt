@@ -1,5 +1,12 @@
 package dev.hdytrfli.onigiri.presentation.settings.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +30,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.SteppedSlider
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 /** One stepped-slider row of [SettingsSlidersDialog]: its label, step names, and step values. */
 private data class SliderRow(
@@ -75,7 +83,10 @@ fun SettingsSlidersDialog(
         },
     ) { contentPadding ->
         Column(
-            modifier = Modifier.fillMaxWidth().padding(contentPadding),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .animateContentSize(AppMotion.defaultSpatial())
+                    .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
         ) {
             rows.forEachIndexed { i, row ->
@@ -92,11 +103,28 @@ fun SettingsSlidersDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
                     ) {
-                        Text(
-                            text = row.names.getOrElse(indexes[i]) { "" },
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        AnimatedContent(
+                            targetState = indexes[i],
+                            transitionSpec = {
+                                (fadeIn(AppMotion.fastEffects()) +
+                                    scaleIn(
+                                        initialScale = 0.85f,
+                                        animationSpec = AppMotion.fastSpatial(),
+                                    )) togetherWith
+                                    (fadeOut(AppMotion.fastEffects()) +
+                                        scaleOut(
+                                            targetScale = 0.85f,
+                                            animationSpec = AppMotion.fastSpatial(),
+                                        ))
+                            },
+                            label = "sliders-value-$i",
+                        ) { valueIndex ->
+                            Text(
+                                text = row.names.getOrElse(valueIndex) { "" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                         SteppedSlider(
                             index = indexes[i],
                             count = row.names.size,

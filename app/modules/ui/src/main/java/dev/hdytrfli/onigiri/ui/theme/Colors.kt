@@ -11,11 +11,6 @@ val Yellow = Color(0xFFF2C94C)
 /** Brand green: the successful-download status. */
 val Green = Color(0xFF24B364)
 
-/** Translucent black ramp drawn over artwork (backdrops/posters). */
-val ScrimLight = Color.Black.copy(alpha = 0.1f)
-val ScrimMedium = Color.Black.copy(alpha = 0.5f)
-val ScrimStrong = Color.Black.copy(alpha = 0.6f)
-
 /** Foreground colours for content drawn over artwork. */
 val OnScrim = Color.White
 val OnScrimSecondary = Color.LightGray

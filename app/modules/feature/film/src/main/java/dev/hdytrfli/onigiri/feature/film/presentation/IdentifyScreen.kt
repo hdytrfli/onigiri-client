@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,16 +15,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +67,8 @@ fun IdentifyScreen(
     viewModel: IdentifyViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(itemId) { viewModel.prefillQuery(itemId) }
 
     IdentifyScreenLayout(
         state = state,
@@ -144,7 +142,10 @@ private fun IdentifyScreenLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 item {
-                    IdentifyCard {
+                    Column(
+                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                    ) {
                         IdentifyField(
                             label = stringResource(CoreR.string.identify_name),
                             hint =
@@ -160,17 +161,17 @@ private fun IdentifyScreenLayout(
                                 else CoreR.drawable.ic_music,
                             value = state.query,
                             onValueChange = onQueryChange,
-                            modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
                         )
-                        // Advanced fields use one column on every detail type. Music providers do
-                        // not use IMDb/TMDb/TVDb, so those identifiers are replaced by the music
-                        // metadata provider IDs.
+                        AdvancedRow(
+                            checked = state.advanced,
+                            onCheckedChange = onAdvancedChange,
+                        )
+                        // Advanced fields stay outside any outer card so the form reads as a
+                        // stack of fields. Music providers use their own metadata IDs.
                         AnimatedVisibility(visible = state.advanced) {
                             Column(
-                                modifier =
-                                    Modifier.padding(horizontal = MaterialTheme.spacings.medium),
                                 verticalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                                    Arrangement.spacedBy(MaterialTheme.spacings.medium)
                             ) {
                                 IdentifyField(
                                     label = stringResource(CoreR.string.identify_year),
@@ -184,14 +185,14 @@ private fun IdentifyScreenLayout(
                                     IdentifyField(
                                         label = stringResource(CoreR.string.identify_imdb),
                                         hint = stringResource(CoreR.string.identify_imdb_hint),
-                                        icon = CoreR.drawable.ic_video,
+                                        icon = CoreR.drawable.ic_lucide_asterisk,
                                         value = state.imdbId,
                                         onValueChange = onImdbChange,
                                     )
                                     IdentifyField(
                                         label = stringResource(CoreR.string.identify_tmdb),
                                         hint = stringResource(CoreR.string.identify_tmdb_hint),
-                                        icon = CoreR.drawable.ic_video,
+                                        icon = CoreR.drawable.ic_lucide_asterisk,
                                         value = state.tmdbId,
                                         onValueChange = onTmdbChange,
                                         keyboardType = KeyboardType.Number,
@@ -199,7 +200,7 @@ private fun IdentifyScreenLayout(
                                     IdentifyField(
                                         label = stringResource(CoreR.string.identify_tvdb),
                                         hint = stringResource(CoreR.string.identify_tvdb_hint),
-                                        icon = CoreR.drawable.ic_video,
+                                        icon = CoreR.drawable.ic_lucide_asterisk,
                                         value = state.tvdbId,
                                         onValueChange = onTvdbChange,
                                         keyboardType = KeyboardType.Number,
@@ -209,14 +210,14 @@ private fun IdentifyScreenLayout(
                                         label = stringResource(CoreR.string.identify_musicbrainz),
                                         hint =
                                             stringResource(CoreR.string.identify_musicbrainz_hint),
-                                        icon = CoreR.drawable.ic_music,
+                                        icon = CoreR.drawable.ic_lucide_asterisk,
                                         value = state.musicBrainzId,
                                         onValueChange = onMusicBrainzChange,
                                     )
                                     IdentifyField(
                                         label = stringResource(CoreR.string.identify_discogs),
                                         hint = stringResource(CoreR.string.identify_discogs_hint),
-                                        icon = CoreR.drawable.ic_music,
+                                        icon = CoreR.drawable.ic_lucide_asterisk,
                                         value = state.discogsId,
                                         onValueChange = onDiscogsChange,
                                         keyboardType = KeyboardType.Number,
@@ -224,26 +225,17 @@ private fun IdentifyScreenLayout(
                                 }
                             }
                         }
-                        // Only the advanced toggle is separated, so the fields read as one group.
-                        IdentifyDivider()
-                        AdvancedRow(
-                            checked = state.advanced,
-                            onCheckedChange = onAdvancedChange,
-                        )
-                    }
-                }
-
-                item {
-                    Box(
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth(),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        AppButton(onClick = onSearch, enabled = state.query.isNotBlank()) {
-                            Text(text = stringResource(CoreR.string.search))
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_arrow_up_right),
-                                contentDescription = null,
-                            )
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            AppButton(onClick = onSearch, enabled = state.query.isNotBlank()) {
+                                Text(text = stringResource(CoreR.string.search))
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_arrow_up_right),
+                                    contentDescription = null,
+                                )
+                            }
                         }
                     }
                 }
@@ -252,33 +244,11 @@ private fun IdentifyScreenLayout(
     }
 }
 
-/** A centred, width-capped settings-style card used by the Identify form. */
-@Composable
-private fun IdentifyCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth(),
-        colors =
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = MaterialTheme.spacings.medium),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-            content = content,
-        )
-    }
-}
-
-/** Matches the divider style used by the subtitle list. */
-@Composable
-private fun IdentifyDivider() {
-    HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.2f))
-}
-
-/** The "Advanced search" switch row, shown in the same group as the title field. */
+/** The "Advanced search" switch row, sitting directly on the page background. */
 @Composable
 private fun AdvancedRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacings.medium),
+        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacings.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

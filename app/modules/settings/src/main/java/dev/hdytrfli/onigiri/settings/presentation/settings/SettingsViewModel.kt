@@ -29,6 +29,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -239,6 +240,16 @@ constructor(
                                                         appPreferences.episodeBackdrop,
                                                     options = R.array.episode_backdrop_options,
                                                     optionValues = R.array.episode_backdrop_values,
+                                                ),
+                                                PreferenceSelect(
+                                                    nameStringResource =
+                                                        R.string.pref_title_display,
+                                                    descriptionStringRes =
+                                                        R.string.pref_title_display_summary,
+                                                    backendPreference =
+                                                        appPreferences.titleDisplayMode,
+                                                    options = R.array.title_display_options,
+                                                    optionValues = R.array.title_display_values,
                                                 ),
                                             ),
                                     ),
@@ -1449,6 +1460,9 @@ constructor(
     fun loadPreferences(indexes: List<Int> = emptyList()) {
         lastIndexes = indexes
         viewModelScope.launch {
+            if (_state.value.preferenceGroups.isEmpty()) {
+                _state.update { it.copy(isLoading = true) }
+            }
             val isRootLevel = indexes.isEmpty()
 
             var preferences = topLevelPreferences()
@@ -1616,7 +1630,7 @@ constructor(
                 preferences = groupTopLevel(preferences)
             }
 
-            _state.emit(_state.value.copy(preferenceGroups = preferences))
+            _state.emit(_state.value.copy(isLoading = false, preferenceGroups = preferences))
         }
     }
 

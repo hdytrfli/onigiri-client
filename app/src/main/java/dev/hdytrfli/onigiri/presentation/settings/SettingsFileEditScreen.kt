@@ -42,6 +42,7 @@ import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 
 @Composable
 fun SettingsFileEditScreen(
@@ -116,6 +117,7 @@ private fun SettingsFileEditScreenLayout(
             state = textFieldState,
             modifier =
                 Modifier.fillMaxSize()
+                    .appearOnLoad(0)
                     .padding(top = LocalRootPageContentInset.current)
                     .focusRequester(focusRequester),
             textStyle =

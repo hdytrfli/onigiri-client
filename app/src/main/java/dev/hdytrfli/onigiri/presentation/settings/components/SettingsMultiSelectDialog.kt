@@ -2,7 +2,7 @@ package dev.hdytrfli.onigiri.presentation.settings.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,14 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.settings.domain.models.Preference
 import dev.hdytrfli.onigiri.settings.presentation.models.OptionIcon
 import dev.hdytrfli.onigiri.settings.presentation.models.PreferenceMultiSelect
-import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.drawableRes
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 
 @Composable
 fun SettingsMultiSelectDialog(
@@ -43,9 +44,9 @@ fun SettingsMultiSelectDialog(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             state = lazyListState,
         ) {
-            items(items = options, key = { it.first }) { option ->
+            itemsIndexed(items = options, key = { _, option -> option.first }) { index, option ->
                 val checked = selectedOptions.contains(option.first)
-                AppOptionRow(
+                SettingsOptionRow(
                     text = option.second,
                     onClick = {
                         val updatedOptions =
@@ -60,6 +61,7 @@ fun SettingsMultiSelectDialog(
                     selected = checked,
                     role = Role.Checkbox,
                     iconDrawableId = preference.optionIcon?.drawableRes(),
+                    modifier = Modifier.appearOnLoad(index, lift = 8.dp),
                 )
             }
         }

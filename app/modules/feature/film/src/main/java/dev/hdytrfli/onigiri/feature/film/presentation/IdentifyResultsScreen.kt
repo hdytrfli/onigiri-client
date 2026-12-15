@@ -1,8 +1,13 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,9 +31,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +47,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.IdentifyResultsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OfflineNotice
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.IdentifyEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.IdentifyState
@@ -44,16 +55,18 @@ import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.IdentifyViewMo
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
 import org.jellyfin.sdk.model.api.RemoteSearchResult
@@ -77,34 +90,42 @@ fun IdentifyResultsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(itemId) {
-        val providerIds = buildMap {
-            if (musicKind != null) {
-                musicBrainzId
-                    .trim()
-                    .takeIf { it.isNotEmpty() }
-                    ?.let {
-                        put(
-                            if (musicKind == "artist") "MusicBrainzArtist" else "MusicBrainzAlbum",
-                            it,
-                        )
-                    }
-                discogsId.trim().takeIf { it.isNotEmpty() }?.let { put("Discogs", it) }
-            } else {
-                imdbId.trim().takeIf { it.isNotEmpty() }?.let { put("Imdb", it) }
-                tmdbId.trim().takeIf { it.isNotEmpty() }?.let { put("Tmdb", it) }
-                tvdbId.trim().takeIf { it.isNotEmpty() }?.let { put("Tvdb", it) }
+    val trimmedQuery = remember(query) { query.trim() }
+    val parsedYear = remember(year) { year.trim().toIntOrNull() }
+    val providerIds =
+        remember(musicKind, musicBrainzId, discogsId, imdbId, tmdbId, tvdbId) {
+            buildMap {
+                if (musicKind != null) {
+                    musicBrainzId
+                        .trim()
+                        .takeIf { it.isNotEmpty() }
+                        ?.let {
+                            put(
+                                if (musicKind == "artist") "MusicBrainzArtist"
+                                else "MusicBrainzAlbum",
+                                it,
+                            )
+                        }
+                    discogsId.trim().takeIf { it.isNotEmpty() }?.let { put("Discogs", it) }
+                } else {
+                    imdbId.trim().takeIf { it.isNotEmpty() }?.let { put("Imdb", it) }
+                    tmdbId.trim().takeIf { it.isNotEmpty() }?.let { put("Tmdb", it) }
+                    tvdbId.trim().takeIf { it.isNotEmpty() }?.let { put("Tvdb", it) }
+                }
             }
         }
+    val search: () -> Unit = {
         viewModel.search(
             itemId = itemId,
-            query = query.trim(),
-            year = year.trim().toIntOrNull(),
+            query = trimmedQuery,
+            year = parsedYear,
             providerIds = providerIds,
             series = series,
             musicKind = musicKind,
         )
     }
+
+    LaunchedEffect(itemId) { search() }
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
@@ -117,6 +138,7 @@ fun IdentifyResultsScreen(
         onApply = { result -> viewModel.apply(itemId, result) },
         onInfo = viewModel::showInfo,
         onCloseInfo = viewModel::closeInfo,
+        onRefresh = search,
         navigateBack = navigateBack,
     )
 }
@@ -128,8 +150,13 @@ private fun IdentifyResultsLayout(
     onApply: (RemoteSearchResult) -> Unit,
     onInfo: (RemoteSearchResult) -> Unit,
     onCloseInfo: () -> Unit,
+    onRefresh: () -> Unit,
     navigateBack: () -> Unit,
 ) {
+    // The ViewModel clears its results when a search starts, so keep the last results locally:
+    // a pull-to-refresh keeps them on screen (with the shared indicator) until the new ones arrive.
+    var lastResults by remember { mutableStateOf(emptyList<RemoteSearchResult>()) }
+    LaunchedEffect(state.results) { if (state.results.isNotEmpty()) lastResults = state.results }
     TopBarPageShell(
         topBar = {
             PageTopBar(
@@ -142,48 +169,67 @@ private fun IdentifyResultsLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        Box(modifier = Modifier.fillMaxSize()) {
+        val initialLoading = state.isSearching && lastResults.isEmpty()
+        val uiState =
             when {
-                state.isSearching ->
-                    AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                state.error != null ->
-                    Text(
-                        text = stringResource(CoreR.string.identify_error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                state.results.isEmpty() ->
-                    Text(
-                        text = stringResource(CoreR.string.identify_empty),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                else ->
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding =
-                            PaddingValues(
-                                start = MaterialTheme.spacings.gutter,
-                                top =
-                                    LocalRootPageContentInset.current +
-                                        MaterialTheme.spacings.gutter,
-                                end = MaterialTheme.spacings.gutter,
-                                bottom = MaterialTheme.spacings.gutter,
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                        verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                    ) {
-                        items(items = state.results) { result ->
-                            IdentifyResultCard(
-                                result = result,
-                                onClick = { onApply(result) },
-                                onInfo = { onInfo(result) },
-                            )
+                initialLoading -> IdentifyUiState.Loading
+                state.error != null -> IdentifyUiState.Error
+                state.isSearching -> IdentifyUiState.Results
+                state.results.isEmpty() -> IdentifyUiState.Empty
+                else -> IdentifyUiState.Results
+            }
+        val results = if (state.isSearching) lastResults else state.results
+        AppPullToRefreshBox(
+            isRefreshing = state.isSearching && lastResults.isNotEmpty(),
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            AnimatedContent(
+                targetState = uiState,
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "identify-state",
+            ) { target ->
+                when (target) {
+                    IdentifyUiState.Loading -> IdentifyResultsSkeleton()
+                    IdentifyUiState.Error ->
+                        CenteredIdentifyMessage(
+                            text = stringResource(CoreR.string.identify_error),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    IdentifyUiState.Empty ->
+                        CenteredIdentifyMessage(
+                            text = stringResource(CoreR.string.identify_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    IdentifyUiState.Results ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding =
+                                PaddingValues(
+                                    start = MaterialTheme.spacings.gutter,
+                                    top =
+                                        LocalRootPageContentInset.current +
+                                            MaterialTheme.spacings.gutter,
+                                    end = MaterialTheme.spacings.gutter,
+                                    bottom = MaterialTheme.spacings.gutter,
+                                ),
+                            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                            verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        ) {
+                            items(items = results) { result ->
+                                IdentifyResultCard(
+                                    result = result,
+                                    onClick = { onApply(result) },
+                                    onInfo = { onInfo(result) },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
                         }
-                    }
+                }
             }
         }
     }
@@ -191,15 +237,42 @@ private fun IdentifyResultsLayout(
     state.info?.let { info -> IdentifyInfoDialog(info = info, onDismiss = onCloseInfo) }
 }
 
+/** A centred error/empty message that stays pullable so the user can retry the search. */
+@Composable
+private fun CenteredIdentifyMessage(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacings.gutter),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item { Text(text = text, color = color, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
 @Composable
 private fun IdentifyResultCard(
     result: RemoteSearchResult,
     onClick: () -> Unit,
     onInfo: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
-            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick)
+            modifier
+                .fillMaxWidth()
+                .pressScale(interactionSource, pressedScale = 0.97f)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                )
     ) {
         AsyncImage(
             model = result.imageUrl,
@@ -276,6 +349,13 @@ private fun IdentifyInfoDialog(info: RemoteSearchResult, onDismiss: () -> Unit) 
                 ?.let { InfoRow(stringResource(CoreR.string.identify_overview), it) }
         }
     }
+}
+
+private enum class IdentifyUiState {
+    Loading,
+    Error,
+    Empty,
+    Results,
 }
 
 @Composable

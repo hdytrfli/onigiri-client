@@ -22,7 +22,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.SubtitleSearch
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import java.util.UUID
@@ -111,7 +111,7 @@ fun DetailActionsMenu(
             variant = AppButtonVariant.Secondary,
             content = {
                 if (identifyState.isApplying) {
-                    AppLoadingIndicator(modifier = Modifier.size(20.dp))
+                    AppRotatingLoader(modifier = Modifier.size(20.dp))
                 } else {
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_ellipsis),

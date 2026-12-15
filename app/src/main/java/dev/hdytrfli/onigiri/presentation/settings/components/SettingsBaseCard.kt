@@ -1,5 +1,13 @@
 package dev.hdytrfli.onigiri.presentation.settings.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.settings.presentation.models.Preference
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 /** Maximum fraction of a row's width its trailing value may take before it ellipsises. */
 private val TRAILING_VALUE_MAX_WIDTH = 180.dp
@@ -51,14 +62,16 @@ fun SettingsBaseCard(
     val contentColor =
         contentColorFor(MaterialTheme.colorScheme.surface)
             .copy(alpha = if (preference.enabled) 1.0f else DISABLED_ALPHA)
+    val interactionSource = remember { MutableInteractionSource() }
 
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.pressScale(interactionSource, enabled = preference.enabled),
             enabled = preference.enabled,
             color = Color.Transparent,
             contentColor = contentColor,
+            interactionSource = interactionSource,
         ) {
             SettingsCardRow(
                 preference = preference,
@@ -115,15 +128,32 @@ private fun SettingsCardRow(
         }
         if (value != null) {
             Spacer(modifier = Modifier.width(MaterialTheme.spacings.default))
-            Text(
-                text = value,
+            AnimatedContent(
+                targetState = value,
                 modifier = Modifier.widthIn(max = TRAILING_VALUE_MAX_WIDTH),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-            )
+                transitionSpec = {
+                    val enter =
+                        slideInVertically(animationSpec = AppMotion.defaultSpatial()) { height ->
+                            height / 3
+                        } + fadeIn(AppMotion.fadeIn)
+                    val exit =
+                        slideOutVertically(animationSpec = AppMotion.fastSpatial()) { height ->
+                            -height / 3
+                        } + fadeOut(AppMotion.fastEffects())
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                },
+                contentAlignment = Alignment.CenterEnd,
+                label = "settings-value",
+            ) { currentValue ->
+                Text(
+                    text = currentValue,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
         if (trailing != null) {
             Spacer(modifier = Modifier.width(MaterialTheme.spacings.default))

@@ -17,4 +17,5 @@ data class PersonState(
     val audiobooks: List<FindroidBook> = emptyList(),
     val books: List<FindroidBook> = emptyList(),
     val error: Exception? = null,
+    val isRefreshing: Boolean = false,
 )

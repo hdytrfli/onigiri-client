@@ -1,6 +1,8 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.net.Uri
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
@@ -22,7 +28,11 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
+import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
+import dev.hdytrfli.onigiri.ui.utils.rememberResolvedTitle
+import kotlinx.coroutines.delay
 
 /** Header content sits bottom-left in landscape and bottom-centre otherwise. */
 @Composable
@@ -35,9 +45,39 @@ fun BoxScope.headerContentModifier(paddingStart: Dp, paddingEnd: Dp): Modifier =
 fun headerHorizontalAlignment(): Alignment.Horizontal =
     if (LocalHeaderWide.current) Alignment.Start else Alignment.CenterHorizontally
 
+private val HeaderRevealLift = 8.dp
+
+private data class HeaderBadgeState(
+    val labels: List<String>,
+    val ageRating: String?,
+    val rating: Float?,
+)
+
+/**
+ * Staggers the title, facts/badges and action row into place on first load. The motion runs in the
+ * graphics layer only, so the header geometry stays fixed, and is keyed on the item id so
+ * optimistic state updates (favourite/played/download) never replay it.
+ */
+@Composable
+private fun Modifier.headerReveal(key: Any, index: Int, enabled: Boolean): Modifier {
+    if (!enabled) return this
+    val progress = remember(key) { Animatable(0f) }
+    LaunchedEffect(key) {
+        val steps = index.coerceIn(0, 4)
+        if (steps > 0) delay(steps * 45L)
+        progress.animateTo(1f, animationSpec = AppMotion.defaultSpatial())
+    }
+    return graphicsLayer {
+        alpha = progress.value.coerceIn(0f, 1f)
+        translationY = (1f - progress.value) * HeaderRevealLift.toPx()
+    }
+}
+
 /**
  * The facts line and the badge row, with the same content and spacing on every header. Every item
- * type gets badges - including episodes and seasons - so no header ends up with an empty row.
+ * type gets badges - including episodes and seasons - so no header ends up with an empty row. When
+ * [animateChanges] is set, facts and badges crossfade when their values change (for example the
+ * collection item count after a refresh, or a rating updated by a metadata refresh).
  */
 @Composable
 fun HeaderFacts(
@@ -47,6 +87,7 @@ fun HeaderFacts(
     labelsOverride: List<String>? = null,
     ageRating: String? = null,
     rating: Float? = null,
+    animateChanges: Boolean = false,
 ) {
     val alignStart = LocalHeaderWide.current
     val textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
@@ -89,7 +130,12 @@ fun HeaderFacts(
                 stringResource(CoreR.string.seasons_count, count)
             }
         } ?: duration
-    val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
+    val alternateTitle =
+        if (LocalUseOriginalTitles.current) {
+            item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
+        } else {
+            item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
+        }
     val facts =
         factsOverride
             ?: when (item) {
@@ -113,7 +159,7 @@ fun HeaderFacts(
                         )
                         .joinToString(" • ")
                 else ->
-                    listOfNotNull(originalTitle ?: kind, secondaryFact, year?.toString())
+                    listOfNotNull(alternateTitle ?: kind, secondaryFact, year?.toString())
                         .joinToString(" • ")
             }
     val officialRating =
@@ -133,24 +179,58 @@ fun HeaderFacts(
             else -> null
         }
 
+    val badgeLabels = (labelsOverride ?: genres).take(3)
+    val resolvedAgeRating = ageRating ?: officialRating
+    val resolvedRating = rating ?: communityRating
+    val badgeState = HeaderBadgeState(badgeLabels, resolvedAgeRating, resolvedRating)
+
     Column(
         modifier = modifier,
         horizontalAlignment = if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
     ) {
         if (facts.isNotBlank()) {
-            Text(
-                text = facts,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                textAlign = textAlign,
-            )
+            if (animateChanges) {
+                Crossfade(
+                    targetState = facts,
+                    animationSpec = AppMotion.fadeIn,
+                    label = "headerFacts",
+                ) { text ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                        textAlign = textAlign,
+                    )
+                }
+            } else {
+                Text(
+                    text = facts,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                    textAlign = textAlign,
+                )
+            }
             Spacer(Modifier.height(MaterialTheme.spacings.small))
         }
-        DetailBadgeRow(
-            labels = (labelsOverride ?: genres).take(3),
-            ageRating = ageRating ?: officialRating,
-            rating = rating ?: communityRating,
-        )
+        if (animateChanges) {
+            Crossfade(
+                targetState = badgeState,
+                animationSpec = AppMotion.fadeIn,
+                label = "headerBadges",
+            ) { badges ->
+                DetailBadgeRow(
+                    labels = badges.labels,
+                    ageRating = badges.ageRating,
+                    rating = badges.rating,
+                )
+            }
+        } else {
+            DetailBadgeRow(
+                labels = badgeLabels,
+                ageRating = resolvedAgeRating,
+                rating = resolvedRating,
+            )
+        }
     }
 }
 
@@ -180,28 +260,34 @@ fun BoxScope.ItemHeaderContent(
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
     downloadButton: (@Composable () -> Unit)? = null,
+    animateEntrance: Boolean = false,
 ) {
+    val resolvedTitle = rememberResolvedTitle(title, item.originalTitle, logoUri)
     Column(
         modifier = modifier.then(headerContentModifier(paddingStart, paddingEnd)),
         horizontalAlignment = headerHorizontalAlignment(),
     ) {
         ItemTitle(
-            title = title,
-            logoUri = logoUri,
+            title = resolvedTitle.text,
+            logoUri = resolvedTitle.logoUri,
             maxLines = maxLines,
             compact = titleCompact,
+            modifier = Modifier.headerReveal(item.id, 0, animateEntrance),
         )
         Spacer(Modifier.height(MaterialTheme.spacings.small))
         HeaderFacts(
             item = item,
+            modifier = Modifier.headerReveal(item.id, 1, animateEntrance),
             factsOverride = facts,
             labelsOverride = labels,
             ageRating = ageRating,
             rating = rating,
+            animateChanges = animateEntrance,
         )
         Spacer(Modifier.height(MaterialTheme.spacings.default))
         DetailActionBar(
             item = item,
+            modifier = Modifier.headerReveal(item.id, 2, animateEntrance),
             onPlayClick = onPlayClick,
             onMarkAsPlayedClick = onMarkAsPlayedClick,
             onMarkAsFavoriteClick = onMarkAsFavoriteClick,

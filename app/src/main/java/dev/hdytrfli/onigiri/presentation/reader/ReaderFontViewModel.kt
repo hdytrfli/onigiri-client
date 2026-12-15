@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class ReaderFontState(
+    val isLoading: Boolean = true,
     val fonts: List<SubtitleFonts.Font> = emptyList(),
     val selectedFamily: String = SubtitleFonts.DEFAULT_FAMILY,
 )
@@ -39,6 +40,7 @@ constructor(
             val stored = appPreferences.getValue(appPreferences.readerFontFamily)
             _state.value =
                 ReaderFontState(
+                    isLoading = false,
                     fonts = fonts,
                     selectedFamily =
                         if (stored.isBlank() || stored == "default") {

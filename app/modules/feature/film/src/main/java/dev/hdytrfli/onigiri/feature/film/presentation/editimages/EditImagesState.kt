@@ -6,12 +6,14 @@ import org.jellyfin.sdk.model.api.ImageType
 
 /**
  * State for the "Edit images" screen: the images attached to an item and which mutation (if any) is
- * currently in flight. [kind] is used to decide which image types to offer; [baseUrl] is needed to
- * build the preview URLs.
+ * currently in flight. [isLoading] is the first load (shown as a skeleton); [isRefreshing] is a
+ * pull-to-refresh over images already on screen. [kind] is used to decide which image types to
+ * offer; [baseUrl] is needed to build the preview URLs.
  */
 data class EditImagesState(
     val images: List<ImageInfo> = emptyList(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val kind: BaseItemKind? = null,
     val baseUrl: String = "",
     val busyKey: String? = null,

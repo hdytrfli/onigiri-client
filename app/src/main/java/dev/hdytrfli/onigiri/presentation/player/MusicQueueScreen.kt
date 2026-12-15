@@ -1,16 +1,28 @@
 package dev.hdytrfli.onigiri.presentation.player
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -37,10 +50,16 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.SearchablePageTopBar
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
+import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import java.util.UUID
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -111,6 +130,79 @@ fun MusicQueueScreen(
 }
 
 private data class QueueEntry(val key: Long, val item: MusicPlaybackItem)
+
+/** Queue-shaped placeholders shown while the queue is being shuffled/reordered. */
+@Composable
+private fun ShuffleQueueSkeleton(modifier: Modifier = Modifier) {
+    val skeleton = rememberSkeletonStyle()
+    LazyColumn(
+        modifier = modifier,
+        contentPadding =
+            androidx.compose.foundation.layout.PaddingValues(
+                top = LocalRootPageContentInset.current + MaterialTheme.spacings.small
+            ),
+    ) {
+        item(key = "shuffle-header-skeleton") {
+            SkeletonBox(
+                modifier =
+                    Modifier.padding(
+                            start = MaterialTheme.spacings.medium,
+                            end = MaterialTheme.spacings.medium,
+                            bottom = MaterialTheme.spacings.small,
+                        )
+                        .width(148.dp)
+                        .height(20.dp),
+                style = skeleton,
+                shape = SkeletonLineShape,
+            )
+        }
+        items(8) { index ->
+            ShuffleQueueRowSkeleton(
+                style = skeleton,
+                titleFraction = if (index % 2 == 0) 0.58f else 0.44f,
+                subtitleFraction = if (index % 3 == 0) 0.36f else 0.48f,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShuffleQueueRowSkeleton(
+    style: SkeletonStyle,
+    titleFraction: Float,
+    subtitleFraction: Float,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(72.dp)
+                .padding(horizontal = MaterialTheme.spacings.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkeletonBox(modifier = Modifier.size(44.dp), style = style, shape = CircleShape)
+        Column(
+            modifier = Modifier.weight(1f).padding(horizontal = MaterialTheme.spacings.small),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(titleFraction).height(14.dp),
+                style = style,
+                shape = SkeletonLineShape,
+            )
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(subtitleFraction).height(12.dp),
+                style = style,
+                shape = SkeletonLineShape,
+            )
+        }
+        Spacer(Modifier.size(MaterialTheme.spacings.small))
+        SkeletonBox(
+            modifier = Modifier.width(28.dp).height(28.dp),
+            style = style,
+            shape = CircleShape,
+        )
+    }
+}
 
 /** Queue contents shared by the full queue page and the landscape player's right column. */
 @Composable
@@ -198,15 +290,13 @@ fun MusicQueueContent(
                 text = stringResource(FilmR.string.music_empty_queue),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.appearOnLoad(index = 0, lift = 8.dp),
             )
         } else if (isShuffling) {
             if (header != null) header()
-            Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
+            ShuffleQueueSkeleton(
+                modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth().weight(1f)
+            )
         } else {
             LazyColumn(
                 state = listState,
@@ -223,8 +313,11 @@ fun MusicQueueContent(
                 item(key = "current-queue-header") {
                     SectionHeader(
                         title = stringResource(FilmR.string.music_current_queue),
-                        modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
-                        trailingContent = { ItemCountBadge(count = visibleCurrentQueue.size) },
+                        modifier =
+                            Modifier.animateItem()
+                                .appearOnLoad(index = 0, lift = 8.dp)
+                                .padding(horizontal = MaterialTheme.spacings.medium),
+                        trailingContent = { AnimatedCountBadge(count = visibleCurrentQueue.size) },
                     )
                 }
                 itemsIndexed(visibleCurrentQueue, key = { _, entry -> entry.second.key }) {
@@ -276,12 +369,14 @@ fun MusicQueueContent(
                         SectionHeader(
                             title = stringResource(FilmR.string.music_played),
                             modifier =
-                                Modifier.padding(
-                                    start = MaterialTheme.spacings.medium,
-                                    end = MaterialTheme.spacings.medium,
-                                    top = MaterialTheme.spacings.medium,
-                                ),
-                            trailingContent = { ItemCountBadge(count = visiblePlayed.size) },
+                                Modifier.animateItem()
+                                    .appearOnLoad(index = 1, lift = 8.dp)
+                                    .padding(
+                                        start = MaterialTheme.spacings.medium,
+                                        end = MaterialTheme.spacings.medium,
+                                        top = MaterialTheme.spacings.medium,
+                                    ),
+                            trailingContent = { AnimatedCountBadge(count = visiblePlayed.size) },
                         )
                     }
                     itemsIndexed(visiblePlayed, key = { _, entry -> entry.second.key }) { _, entry
@@ -312,6 +407,28 @@ fun MusicQueueContent(
 }
 
 @Composable
+private fun AnimatedCountBadge(count: Int) {
+    AnimatedContent(
+        targetState = count,
+        transitionSpec = {
+            (fadeIn(AppMotion.fadeIn) +
+                scaleIn(
+                    initialScale = 0.8f,
+                    animationSpec = AppMotion.defaultSpatial(),
+                )) togetherWith
+                (fadeOut(AppMotion.fadeOut) +
+                    scaleOut(
+                        targetScale = 0.85f,
+                        animationSpec = AppMotion.fastEffects(),
+                    ))
+        },
+        label = "queueCountBadge",
+    ) { value ->
+        ItemCountBadge(count = value)
+    }
+}
+
+@Composable
 private fun QueueRow(
     item: MusicPlaybackItem,
     index: Int,
@@ -326,6 +443,14 @@ private fun QueueRow(
     trailingDivider: Boolean,
 ) {
     val isCurrent = index == currentIndex
+    val highlightColor by
+        animateColorAsState(
+            targetValue =
+                if (isCurrent) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                else Color.Transparent,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "queueCurrentHighlight",
+        )
     MusicTrackRow(
         title = item.title,
         subtitle = listOfNotNull(item.artist, item.album).joinToString(" · "),
@@ -365,7 +490,7 @@ private fun QueueRow(
                 ),
             ),
         onClick = onPlayNow,
-        modifier = modifier,
+        modifier = modifier.background(highlightColor, MaterialTheme.shapes.small),
         dragging = dragging,
         trailingDivider = trailingDivider,
     )

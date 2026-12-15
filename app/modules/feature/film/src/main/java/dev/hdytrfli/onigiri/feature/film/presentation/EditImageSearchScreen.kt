@@ -1,10 +1,15 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,10 +29,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -35,20 +44,23 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.EditImageSearchSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OfflineNotice
 import dev.hdytrfli.onigiri.feature.film.presentation.editimages.EditImageSearchEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.editimages.EditImageSearchState
 import dev.hdytrfli.onigiri.feature.film.presentation.editimages.EditImageSearchViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.editimages.imageTypeAspectRatio
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
 import org.jellyfin.sdk.model.api.ImageType
@@ -83,6 +95,7 @@ fun EditImageSearchScreen(
         music = music,
         state = state,
         onApply = { result -> viewModel.apply(itemId, type, result) },
+        onRefresh = { viewModel.search(itemId, type) },
         navigateBack = navigateBack,
     )
 }
@@ -95,6 +108,7 @@ private fun EditImageSearchLayout(
     music: Boolean,
     state: EditImageSearchState,
     onApply: (RemoteImageInfo) -> Unit,
+    onRefresh: () -> Unit,
     navigateBack: () -> Unit,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -103,6 +117,10 @@ private fun EditImageSearchLayout(
     val gridSize =
         if (isPosterShapedSearchResult(type, isEpisode, music)) GridSize.POSTER
         else GridSize.THUMBNAIL
+    // The ViewModel clears its results when a search starts, so keep the last results locally:
+    // a pull-to-refresh keeps them on screen (with the shared indicator) until the new ones arrive.
+    var lastResults by remember { mutableStateOf(emptyList<RemoteImageInfo>()) }
+    LaunchedEffect(state.results) { if (state.results.isNotEmpty()) lastResults = state.results }
     TopBarPageShell(
         topBar = {
             PageTopBar(
@@ -115,26 +133,47 @@ private fun EditImageSearchLayout(
             OfflineNotice(modifier = Modifier.padding(top = LocalRootPageContentInset.current))
             return@TopBarPageShell
         }
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    state.isSearching ->
-                        AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                    state.error != null ->
-                        Text(
+        val initialLoading = state.isSearching && lastResults.isEmpty()
+        val uiState =
+            when {
+                initialLoading -> ImageSearchUiState.Loading
+                state.error != null -> ImageSearchUiState.Error
+                state.isSearching -> ImageSearchUiState.Results
+                state.results.isEmpty() -> ImageSearchUiState.Empty
+                else -> ImageSearchUiState.Results
+            }
+        val results = if (state.isSearching) lastResults else state.results
+        AppPullToRefreshBox(
+            isRefreshing = state.isSearching && lastResults.isNotEmpty(),
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            AnimatedContent(
+                targetState = uiState,
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "image-search-state",
+            ) { target ->
+                when (target) {
+                    ImageSearchUiState.Loading ->
+                        EditImageSearchSkeleton(
+                            columns = gridColumns(gridSize),
+                            tileAspectRatio = searchImageAspectRatio(type, isEpisode, music),
+                            bannerLandscape = type == ImageType.BANNER && isLandscape,
+                        )
+                    ImageSearchUiState.Error ->
+                        CenteredSearchMessage(
                             text = stringResource(CoreR.string.identify_error),
                             color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.align(Alignment.Center),
                         )
-                    state.results.isEmpty() ->
-                        Text(
+                    ImageSearchUiState.Empty ->
+                        CenteredSearchMessage(
                             text = stringResource(CoreR.string.identify_empty),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.align(Alignment.Center),
                         )
-                    else ->
+                    ImageSearchUiState.Results ->
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(gridColumns(gridSize)),
                             modifier = Modifier.fillMaxSize(),
@@ -151,9 +190,9 @@ private fun EditImageSearchLayout(
                             verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
                         ) {
                             items(
-                                items = state.results,
-                                // A banner is wide, so give it two columns in landscape (one in
-                                // portrait) rather than changing its aspect ratio.
+                                items = results,
+                                // A banner is wide, so give it two columns in landscape (one
+                                // in portrait) rather than changing its aspect ratio.
                                 span = { _ ->
                                     GridItemSpan(
                                         if (type == ImageType.BANNER && isLandscape) 2 else 1
@@ -166,12 +205,30 @@ private fun EditImageSearchLayout(
                                     music = music,
                                     result = result,
                                     onClick = { onApply(result) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
                 }
             }
         }
+    }
+}
+
+/** A centred error/empty message that stays pullable so the user can retry the search. */
+@Composable
+private fun CenteredSearchMessage(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacings.gutter),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item { Text(text = text, color = color, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
@@ -182,8 +239,11 @@ private fun RemoteImageTile(
     music: Boolean,
     result: RemoteImageInfo,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val enabled = result.url != null
+    Column(modifier = modifier.fillMaxWidth()) {
         // The image is the card: rounded and tappable on its own. The text sits outside the clip,
         // so the radius cannot crop it.
         AsyncImage(
@@ -193,9 +253,15 @@ private fun RemoteImageTile(
             modifier =
                 Modifier.fillMaxWidth()
                     .aspectRatio(remoteImageAspectRatio(type, result, isEpisode, music))
+                    .pressScale(interactionSource, enabled = enabled, pressedScale = 0.97f)
                     .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(enabled = result.url != null, onClick = onClick),
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        enabled = enabled,
+                        onClick = onClick,
+                    ),
         )
         Spacer(Modifier.height(MaterialTheme.spacings.small))
         Text(
@@ -216,6 +282,13 @@ private fun RemoteImageTile(
                 )
             }
     }
+}
+
+private enum class ImageSearchUiState {
+    Loading,
+    Error,
+    Empty,
+    Results,
 }
 
 private fun remoteImageResolution(image: RemoteImageInfo): String =

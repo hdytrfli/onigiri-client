@@ -1,5 +1,8 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,22 +14,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.theme.spacings
+
+private val InfoRowsResizeSpec =
+    spring<IntSize>(
+        dampingRatio = 0.8f,
+        stiffness = 380f,
+        visibilityThreshold = IntSize.VisibilityThreshold,
+    )
 
 @Composable
 fun InfoText(
     genres: List<String>,
     director: FindroidItemPerson?,
     writers: List<FindroidItemPerson>,
+    modifier: Modifier = Modifier,
 ) {
     val genresLabel = stringResource(CoreR.string.genres)
     val directorLabel = stringResource(CoreR.string.director)
     val writersLabel = stringResource(CoreR.string.writers)
 
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium)) {
+    // Rows can stream in after the main item (director/writers); animating the column's size keeps
+    // the sections below from snapping to their new position.
+    Column(
+        modifier = modifier.animateContentSize(animationSpec = InfoRowsResizeSpec),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+    ) {
         if (genres.isNotEmpty()) {
             InfoRow(label = genresLabel, value = genres.joinToString(", "))
         }
@@ -60,8 +77,11 @@ private val LabelWidth = 96.dp
 
 /** Generic label/value metadata rows, shared by every detail page. */
 @Composable
-fun InfoRows(rows: List<Pair<String, String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium)) {
+fun InfoRows(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.animateContentSize(animationSpec = InfoRowsResizeSpec),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+    ) {
         rows.forEach { (label, value) ->
             if (value.isNotBlank()) {
                 InfoRow(label = label, value = value)

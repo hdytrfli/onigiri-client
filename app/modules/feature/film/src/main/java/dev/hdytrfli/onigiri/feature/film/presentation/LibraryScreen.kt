@@ -1,6 +1,15 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +53,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridSkeleton
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SortByDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.section
 import dev.hdytrfli.onigiri.feature.film.presentation.library.LibraryAction
@@ -52,6 +63,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.library.LibraryViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.CollectionType
 import dev.hdytrfli.onigiri.models.FindroidItem
+import dev.hdytrfli.onigiri.ui.components.AppButtonEffect
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
@@ -62,11 +74,11 @@ import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
@@ -128,9 +140,6 @@ private fun LibraryScreenLayout(
                         onSearch = { onAction(LibraryAction.ToggleSearch) },
                         onInfo = { showDisplayDialog = true },
                         onSort = { showSortByDialog = true },
-                        pullToRefreshState = pullToRefreshState,
-                        isRefreshing = state.isLoading,
-                        onRefresh = { onAction(LibraryAction.RefreshItems) },
                     )
                 },
             )
@@ -144,7 +153,6 @@ private fun LibraryScreenLayout(
             onShowSortDialogChange = { showSortByDialog = it },
             onShowDisplayDialogChange = { showDisplayDialog = it },
             pullToRefreshState = pullToRefreshState,
-            showPullIndicator = false,
         )
     }
 }
@@ -160,7 +168,6 @@ fun LibraryContent(
     onShowSortDialogChange: (Boolean) -> Unit,
     onShowDisplayDialogChange: (Boolean) -> Unit,
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
-    showPullIndicator: Boolean = true,
     modifier: Modifier = Modifier,
     sectionTitle: String? = null,
     showSearchField: Boolean = true,
@@ -205,7 +212,15 @@ fun LibraryContent(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (showSearchField && state.searchExpanded) {
+        AnimatedVisibility(
+            visible = showSearchField && state.searchExpanded,
+            enter =
+                fadeIn(AppMotion.fadeIn) +
+                    expandVertically(animationSpec = AppMotion.defaultSpatial()),
+            exit =
+                fadeOut(AppMotion.fadeOut) +
+                    shrinkVertically(animationSpec = AppMotion.fastSpatial()),
+        ) {
             AppTextField(
                 value = state.searchQuery,
                 onValueChange = { onAction(LibraryAction.SetSearchQuery(it)) },
@@ -232,11 +247,20 @@ fun LibraryContent(
                         modifier = Modifier.size(32.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (state.searchQuery.isNotEmpty()) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = state.searchQuery.isNotEmpty(),
+                            enter =
+                                fadeIn(AppMotion.fastEffects()) +
+                                    scaleIn(AppMotion.fastSpatial(), initialScale = 0.7f),
+                            exit =
+                                fadeOut(AppMotion.fastEffects()) +
+                                    scaleOut(AppMotion.fastSpatial(), targetScale = 0.7f),
+                        ) {
                             AppIconButton(
                                 onClick = { onAction(LibraryAction.SetSearchQuery("")) },
                                 size = AppButtonSize.Decorator,
                                 variant = AppButtonVariant.Ghost,
+                                effect = AppButtonEffect.None,
                                 content = {
                                     Icon(
                                         painter = painterResource(CoreR.drawable.ic_x),
@@ -250,63 +274,91 @@ fun LibraryContent(
             )
         }
         AppPullToRefreshBox(
-            isRefreshing = state.isLoading,
+            isRefreshing = state.isLoading && items.isNotEmpty(),
             onRefresh = { onAction(LibraryAction.RefreshItems) },
             modifier = Modifier.fillMaxSize(),
             state = pullToRefreshState,
-            showIndicator = showPullIndicator,
         ) {
             val error = state.error
-            if (error != null && items.isEmpty()) {
-                FullPageError(
-                    onRefresh = { onAction(LibraryAction.RefreshItems) },
-                    isRefreshing = state.isLoading,
-                    error = error,
-                )
-            } else {
-                EmptyStateOverlay(
-                    visible = items.isEmpty(),
-                    loading = state.isLoading,
-                    context = stringResource(CoreR.string.empty_context_items),
-                    onRefresh = { onAction(LibraryAction.RefreshItems) },
-                    title = sectionTitle,
-                    contentPadding = contentPadding,
-                ) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
+            AnimatedContent(
+                targetState = error != null && items.isEmpty(),
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "library-state",
+            ) { showError ->
+                if (showError && error != null) {
+                    FullPageError(
+                        onRefresh = { onAction(LibraryAction.RefreshItems) },
+                        isRefreshing = state.isLoading,
+                        error = error,
+                    )
+                } else {
+                    // Cached items stay on screen while refreshing; a first load without any
+                    // shows a poster-grid silhouette instead of a blank grid.
+                    SkeletonCrossfade(
+                        contentReady = items.isNotEmpty() || !state.isLoading,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = contentPadding,
-                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                        verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        placeholder = {
+                            PosterGridSkeleton(
+                                contentPadding = contentPadding,
+                                sectionTitle = sectionTitle,
+                                columns = gridColumns(GridSize.POSTER),
+                                rows = 3,
+                            )
+                        },
                     ) {
-                        // The title is content, not a header: it scrolls away with the grid. The
-                        // badge on its right shows the cached list's total.
-                        if (items.isNotEmpty()) {
-                            section(
-                                title = sectionTitle,
-                                trailingContent =
-                                    itemCount?.let { count ->
-                                        {
-                                            ItemCountBadge(
-                                                count = count,
-                                                modifier = Modifier.padding(start = 8.dp),
+                        EmptyStateOverlay(
+                            visible = items.isEmpty(),
+                            loading = state.isLoading,
+                            context = stringResource(CoreR.string.empty_context_items),
+                            onRefresh = { onAction(LibraryAction.RefreshItems) },
+                            title = sectionTitle,
+                            contentPadding = contentPadding,
+                        ) {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = contentPadding,
+                                horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                                verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                            ) {
+                                // The title is content, not a header: it scrolls away with the
+                                // grid. The badge on its right shows the cached list's total.
+                                if (items.isNotEmpty()) {
+                                    section(
+                                        title = sectionTitle,
+                                        trailingContent =
+                                            itemCount?.let { count ->
+                                                {
+                                                    ItemCountBadge(
+                                                        count = count,
+                                                        modifier = Modifier.padding(start = 8.dp),
+                                                    )
+                                                }
+                                            },
+                                    ) {
+                                        items(items = items, key = { it.id }) { item ->
+                                            ItemCard(
+                                                item = item,
+                                                direction = Direction.VERTICAL,
+                                                onClick = {
+                                                    onAction(LibraryAction.OnItemClick(item))
+                                                },
+                                                modifier = Modifier.animateItem(),
+                                                fillWidth = true,
+                                                showYear =
+                                                    ListDisplayField.Year in state.displayFields,
+                                                showCommunityRating =
+                                                    ListDisplayField.CommunityRating in
+                                                        state.displayFields,
+                                                showAgeRating =
+                                                    ListDisplayField.AgeRating in
+                                                        state.displayFields,
                                             )
                                         }
-                                    },
-                            ) {
-                                items(items = items, key = { it.id }) { item ->
-                                    ItemCard(
-                                        item = item,
-                                        direction = Direction.VERTICAL,
-                                        onClick = { onAction(LibraryAction.OnItemClick(item)) },
-                                        modifier = Modifier.animateItem(),
-                                        fillWidth = true,
-                                        showYear = ListDisplayField.Year in state.displayFields,
-                                        showCommunityRating =
-                                            ListDisplayField.CommunityRating in state.displayFields,
-                                        showAgeRating =
-                                            ListDisplayField.AgeRating in state.displayFields,
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -341,15 +393,7 @@ private fun LibraryActionButtons(
     onSearch: () -> Unit,
     onInfo: () -> Unit,
     onSort: () -> Unit,
-    pullToRefreshState: PullToRefreshState,
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit,
 ) {
-    PullToRefreshButton(
-        state = pullToRefreshState,
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-    )
     AppIconButton(
         onClick = onSearch,
         variant = AppButtonVariant.Secondary,

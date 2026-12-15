@@ -2,6 +2,11 @@ package dev.hdytrfli.onigiri.feature.film.presentation.music
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,9 +40,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyStateOverl
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicGridSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SectionHeader
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SongsListSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.components.section
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
@@ -46,11 +54,11 @@ import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageSearchField
 import dev.hdytrfli.onigiri.ui.components.PageToolbar
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.TabContent
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
@@ -94,7 +102,13 @@ fun MusicScreen(
 
     TopBarPageShell(
         topBar = {
-            AnimatedContent(targetState = searchExpanded, label = "music-search") { expanded ->
+            AnimatedContent(
+                targetState = searchExpanded,
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                label = "music-search",
+            ) { expanded ->
                 if (expanded) {
                     PageSearchField(
                         value = searchQuery,
@@ -122,11 +136,6 @@ fun MusicScreen(
                         onSelect = { selectedTab = MusicTab.entries[it] },
                         dropdownOnCompact = true,
                         actions = {
-                            PullToRefreshButton(
-                                state = pullState,
-                                isRefreshing = state.isLoading,
-                                onRefresh = viewModel::retry,
-                            )
                             AppIconButton(
                                 onClick = { searchExpanded = true },
                                 content = {
@@ -156,60 +165,77 @@ fun MusicScreen(
             )
 
         TabContent(selectedTab = selectedTab.ordinal) { tabIndex ->
+            val tab = MusicTab.entries[tabIndex]
+            // A refresh keeps the loaded tab visible and shows the shared pull indicator; a first
+            // load without any content shows the tab's skeleton.
+            val tabHasContent =
+                when (tab) {
+                    MusicTab.SONGS -> songs.isNotEmpty()
+                    MusicTab.ARTISTS -> artists.isNotEmpty()
+                    MusicTab.ALBUMS -> albums.isNotEmpty()
+                }
             AppPullToRefreshBox(
-                isRefreshing = state.isLoading,
+                isRefreshing = state.isLoading && tabHasContent,
                 onRefresh = viewModel::retry,
                 state = pullState,
-                showIndicator = false,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                when (MusicTab.entries[tabIndex]) {
-                    MusicTab.SONGS ->
-                        SongsGrid(
-                            songs = songs,
-                            currentSongId = currentSongId,
-                            displayFields = state.songDisplayFields,
-                            loading = state.isLoading,
-                            error = state.error,
-                            contentPadding = contentPadding,
-                            onRefresh = viewModel::retry,
-                            onSongClick = viewModel::playSong,
-                            onPlayNext = viewModel::playNext,
-                            onAddToQueue = viewModel::addToQueue,
-                            onToggleFavorite = viewModel::toggleFavorite,
-                            onDelete =
-                                if (deleteController.canDelete) {
-                                    { song ->
-                                        deleteController.request(song.id, song.name) {
-                                            viewModel.load(force = true)
+                AnimatedContent(
+                    targetState = MusicTab.entries[tabIndex],
+                    transitionSpec = {
+                        fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    label = "music-tab",
+                ) { currentTab ->
+                    when (currentTab) {
+                        MusicTab.SONGS ->
+                            SongsGrid(
+                                songs = songs,
+                                currentSongId = currentSongId,
+                                displayFields = state.songDisplayFields,
+                                loading = state.isLoading,
+                                error = state.error,
+                                contentPadding = contentPadding,
+                                onRefresh = viewModel::retry,
+                                onSongClick = viewModel::playSong,
+                                onPlayNext = viewModel::playNext,
+                                onAddToQueue = viewModel::addToQueue,
+                                onToggleFavorite = viewModel::toggleFavorite,
+                                onDelete =
+                                    if (deleteController.canDelete) {
+                                        { song ->
+                                            deleteController.request(song.id, song.name) {
+                                                viewModel.load(force = true)
+                                            }
                                         }
-                                    }
-                                } else {
-                                    null
-                                },
-                            onArtistClick = onArtistClick,
-                            onAlbumClick = onAlbumClick,
-                        )
-                    MusicTab.ARTISTS ->
-                        ArtistsGrid(
-                            artists = artists,
-                            displayFields = state.artistDisplayFields,
-                            loading = state.isLoading,
-                            error = state.error,
-                            contentPadding = contentPadding,
-                            onRefresh = viewModel::retry,
-                            onArtistClick = onArtistClick,
-                        )
-                    MusicTab.ALBUMS ->
-                        AlbumsGrid(
-                            albums = albums,
-                            displayFields = state.albumDisplayFields,
-                            loading = state.isLoading,
-                            error = state.error,
-                            contentPadding = contentPadding,
-                            onRefresh = viewModel::retry,
-                            onAlbumClick = onAlbumClick,
-                        )
+                                    } else {
+                                        null
+                                    },
+                                onArtistClick = onArtistClick,
+                                onAlbumClick = onAlbumClick,
+                            )
+                        MusicTab.ARTISTS ->
+                            ArtistsGrid(
+                                artists = artists,
+                                displayFields = state.artistDisplayFields,
+                                loading = state.isLoading,
+                                error = state.error,
+                                contentPadding = contentPadding,
+                                onRefresh = viewModel::retry,
+                                onArtistClick = onArtistClick,
+                            )
+                        MusicTab.ALBUMS ->
+                            AlbumsGrid(
+                                albums = albums,
+                                displayFields = state.albumDisplayFields,
+                                loading = state.isLoading,
+                                error = state.error,
+                                contentPadding = contentPadding,
+                                onRefresh = viewModel::retry,
+                                onAlbumClick = onAlbumClick,
+                            )
+                    }
                 }
             }
         }
@@ -322,47 +348,66 @@ private fun SongsGrid(
     onAlbumClick: (albumId: String) -> Unit,
 ) {
     val sectionTitle = stringResource(FilmR.string.music_all_songs)
-    if (error != null && songs.isEmpty()) {
-        FullPageError(onRefresh = onRefresh, isRefreshing = loading, error = error)
-        return
-    }
-
-    EmptyStateOverlay(
-        visible = songs.isEmpty(),
-        loading = loading,
-        context = stringResource(FilmR.string.music_context_songs),
-        title = sectionTitle,
-        onRefresh = onRefresh,
-        contentPadding = contentPadding,
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-        ) {
-            item {
-                SectionHeader(
+    AnimatedContent(
+        targetState = error != null && songs.isEmpty(),
+        transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
+        modifier = Modifier.fillMaxSize(),
+        label = "songs-state",
+    ) { showError ->
+        if (showError && error != null) {
+            FullPageError(onRefresh = onRefresh, isRefreshing = loading, error = error)
+        } else {
+            SkeletonCrossfade(
+                contentReady = songs.isNotEmpty() || !loading,
+                modifier = Modifier.fillMaxSize(),
+                placeholder = {
+                    SongsListSkeleton(
+                        contentPadding = contentPadding,
+                        sectionTitle = sectionTitle,
+                    )
+                },
+            ) {
+                EmptyStateOverlay(
+                    visible = songs.isEmpty(),
+                    loading = loading,
+                    context = stringResource(FilmR.string.music_context_songs),
                     title = sectionTitle,
-                    trailingContent = {
-                        ItemCountBadge(
-                            count = songs.size,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    },
-                )
-            }
-            itemsIndexed(items = songs, key = { _, song -> song.id }) { _, song ->
-                SongListRow(
-                    song = song,
-                    isCurrent = song.id == currentSongId,
-                    displayFields = displayFields,
-                    onPlay = { onSongClick(song.id) },
-                    onPlayNext = { onPlayNext(song.id) },
-                    onAddToQueue = { onAddToQueue(song.id) },
-                    onToggleFavorite = { onToggleFavorite(song.id) },
-                    onDelete = onDelete?.let { { it(song) } },
-                    onViewArtist = song.artistId?.let { { onArtistClick(it.toString()) } },
-                    onViewAlbum = song.albumId?.let { { onAlbumClick(it.toString()) } },
-                )
+                    onRefresh = onRefresh,
+                    contentPadding = contentPadding,
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = contentPadding,
+                    ) {
+                        item {
+                            SectionHeader(
+                                title = sectionTitle,
+                                trailingContent = {
+                                    AnimatedCountBadge(
+                                        count = songs.size,
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                },
+                            )
+                        }
+                        itemsIndexed(items = songs, key = { _, song -> song.id }) { _, song ->
+                            SongListRow(
+                                song = song,
+                                isCurrent = song.id == currentSongId,
+                                displayFields = displayFields,
+                                onPlay = { onSongClick(song.id) },
+                                onPlayNext = { onPlayNext(song.id) },
+                                onAddToQueue = { onAddToQueue(song.id) },
+                                onToggleFavorite = { onToggleFavorite(song.id) },
+                                onDelete = onDelete?.let { { it(song) } },
+                                onViewArtist =
+                                    song.artistId?.let { { onArtistClick(it.toString()) } },
+                                onViewAlbum = song.albumId?.let { { onAlbumClick(it.toString()) } },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -380,8 +425,10 @@ private fun SongListRow(
     onDelete: (() -> Unit)?,
     onViewArtist: (() -> Unit)?,
     onViewAlbum: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     MusicTrackRow(
+        modifier = modifier,
         title = song.name,
         subtitle =
             listOfNotNull(
@@ -462,49 +509,75 @@ private fun ArtistsGrid(
     onArtistClick: (artistId: String) -> Unit,
 ) {
     val sectionTitle = stringResource(FilmR.string.music_all_artists)
-    if (error != null && artists.isEmpty()) {
-        FullPageError(onRefresh = onRefresh, isRefreshing = loading, error = error)
-        return
-    }
-
-    EmptyStateOverlay(
-        visible = artists.isEmpty(),
-        loading = loading,
-        context = stringResource(FilmR.string.music_context_artists),
-        title = sectionTitle,
-        onRefresh = onRefresh,
-        contentPadding = contentPadding,
-    ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-            verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-        ) {
-            if (artists.isNotEmpty()) {
-                section(
+    AnimatedContent(
+        targetState = error != null && artists.isEmpty(),
+        transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
+        modifier = Modifier.fillMaxSize(),
+        label = "artists-state",
+    ) { showError ->
+        if (showError && error != null) {
+            FullPageError(onRefresh = onRefresh, isRefreshing = loading, error = error)
+        } else {
+            SkeletonCrossfade(
+                contentReady = artists.isNotEmpty() || !loading,
+                modifier = Modifier.fillMaxSize(),
+                placeholder = {
+                    MusicGridSkeleton(
+                        contentPadding = contentPadding,
+                        sectionTitle = sectionTitle,
+                        columns = gridColumns(GridSize.POSTER),
+                        circular = true,
+                    )
+                },
+            ) {
+                EmptyStateOverlay(
+                    visible = artists.isEmpty(),
+                    loading = loading,
+                    context = stringResource(FilmR.string.music_context_artists),
                     title = sectionTitle,
-                    trailingContent = {
-                        ItemCountBadge(
-                            count = artists.size,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    },
+                    onRefresh = onRefresh,
+                    contentPadding = contentPadding,
                 ) {
-                    items(items = artists, key = { it.id }) { artist ->
-                        MusicCard(
-                            title = artist.name,
-                            subtitle =
-                                artist.albumCount
-                                    ?.takeIf { MusicDisplayField.AlbumCount in displayFields }
-                                    ?.let { stringResource(FilmR.string.music_album_count, it) },
-                            image = artist.images.primary ?: artist.images.logo,
-                            circular = true,
-                            placeholderIcon = CoreR.drawable.ic_user,
-                            onClick = { onArtistClick(artist.id.toString()) },
-                            modifier = Modifier.animateItem(),
-                        )
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = contentPadding,
+                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                    ) {
+                        if (artists.isNotEmpty()) {
+                            section(
+                                title = sectionTitle,
+                                trailingContent = {
+                                    AnimatedCountBadge(
+                                        count = artists.size,
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                },
+                            ) {
+                                items(items = artists, key = { it.id }) { artist ->
+                                    MusicCard(
+                                        title = artist.name,
+                                        subtitle =
+                                            artist.albumCount
+                                                ?.takeIf {
+                                                    MusicDisplayField.AlbumCount in displayFields
+                                                }
+                                                ?.let {
+                                                    stringResource(
+                                                        FilmR.string.music_album_count,
+                                                        it,
+                                                    )
+                                                },
+                                        image = artist.images.primary ?: artist.images.logo,
+                                        circular = true,
+                                        placeholderIcon = CoreR.drawable.ic_user,
+                                        onClick = { onArtistClick(artist.id.toString()) },
+                                        modifier = Modifier.animateItem(),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -523,60 +596,100 @@ private fun AlbumsGrid(
     onAlbumClick: (albumId: String) -> Unit,
 ) {
     val sectionTitle = stringResource(FilmR.string.music_all_albums)
-    if (error != null && albums.isEmpty()) {
-        FullPageError(onRefresh = onRefresh, isRefreshing = loading, error = error)
-        return
-    }
-
-    EmptyStateOverlay(
-        visible = albums.isEmpty(),
-        loading = loading,
-        context = stringResource(FilmR.string.music_context_albums),
-        title = sectionTitle,
-        onRefresh = onRefresh,
-        contentPadding = contentPadding,
-    ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-            verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-        ) {
-            if (albums.isNotEmpty()) {
-                section(
+    AnimatedContent(
+        targetState = error != null && albums.isEmpty(),
+        transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
+        modifier = Modifier.fillMaxSize(),
+        label = "albums-state",
+    ) { showError ->
+        if (showError && error != null) {
+            FullPageError(onRefresh = onRefresh, isRefreshing = loading, error = error)
+        } else {
+            SkeletonCrossfade(
+                contentReady = albums.isNotEmpty() || !loading,
+                modifier = Modifier.fillMaxSize(),
+                placeholder = {
+                    MusicGridSkeleton(
+                        contentPadding = contentPadding,
+                        sectionTitle = sectionTitle,
+                        columns = gridColumns(GridSize.POSTER),
+                    )
+                },
+            ) {
+                EmptyStateOverlay(
+                    visible = albums.isEmpty(),
+                    loading = loading,
+                    context = stringResource(FilmR.string.music_context_albums),
                     title = sectionTitle,
-                    trailingContent = {
-                        ItemCountBadge(
-                            count = albums.size,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    },
+                    onRefresh = onRefresh,
+                    contentPadding = contentPadding,
                 ) {
-                    items(items = albums, key = { it.id }) { album ->
-                        MusicCard(
-                            title = album.name,
-                            subtitle =
-                                buildSubtitle(
-                                    album.artistName?.takeIf {
-                                        MusicDisplayField.Artist in displayFields
-                                    }
-                                        ?: stringResource(FilmR.string.music_unknown_artist)
-                                            .takeIf { MusicDisplayField.Artist in displayFields },
-                                    album.productionYear.takeIf {
-                                        MusicDisplayField.Year in displayFields
-                                    },
-                                ),
-                            image = album.images.primary,
-                            circular = false,
-                            placeholderIcon = CoreR.drawable.ic_lucide_disc,
-                            onClick = { onAlbumClick(album.id.toString()) },
-                            modifier = Modifier.animateItem(),
-                        )
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = contentPadding,
+                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                    ) {
+                        if (albums.isNotEmpty()) {
+                            section(
+                                title = sectionTitle,
+                                trailingContent = {
+                                    AnimatedCountBadge(
+                                        count = albums.size,
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                },
+                            ) {
+                                items(items = albums, key = { it.id }) { album ->
+                                    MusicCard(
+                                        title = album.name,
+                                        subtitle =
+                                            buildSubtitle(
+                                                album.artistName?.takeIf {
+                                                    MusicDisplayField.Artist in displayFields
+                                                }
+                                                    ?: stringResource(
+                                                            FilmR.string.music_unknown_artist
+                                                        )
+                                                        .takeIf {
+                                                            MusicDisplayField.Artist in
+                                                                displayFields
+                                                        },
+                                                album.productionYear.takeIf {
+                                                    MusicDisplayField.Year in displayFields
+                                                },
+                                            ),
+                                        image = album.images.primary,
+                                        circular = false,
+                                        placeholderIcon = CoreR.drawable.ic_lucide_disc,
+                                        onClick = { onAlbumClick(album.id.toString()) },
+                                        modifier = Modifier.animateItem(),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedCountBadge(count: Int, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        targetState = count,
+        transitionSpec = {
+            (fadeIn(AppMotion.fadeIn) +
+                scaleIn(AppMotion.fastSpatial(), initialScale = 0.8f)) togetherWith
+                (fadeOut(AppMotion.fastEffects()) +
+                    scaleOut(AppMotion.fastEffects(), targetScale = 0.8f))
+        },
+        modifier = modifier,
+        label = "count-badge",
+    ) { value ->
+        ItemCountBadge(count = value)
     }
 }
 

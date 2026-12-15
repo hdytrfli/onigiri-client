@@ -1,16 +1,29 @@
 package dev.hdytrfli.onigiri.presentation.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,12 +44,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,19 +61,26 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.presentation.onboarding.PinCodeField
 import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.AppTextField
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
+import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,13 +129,18 @@ fun ProfilePickerScreen(
             )
         }
     ) {
-        Image(
-            painter = painterResource(CoreR.drawable.onboarding_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                MaterialTheme.colorScheme.background,
+                            )
+                        )
+                    )
         )
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
 
         Column(modifier = Modifier.fillMaxSize()) {
             ProfilePickerContent(
@@ -185,6 +211,74 @@ private sealed interface ProfileCell {
     data object Add : ProfileCell
 }
 
+/** Mirrors the real profile grid - round avatars with a name and role line - while loading. */
+@Composable
+private fun ProfilePickerSkeleton(
+    configuredColumns: Int,
+    gap: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    val skeleton = rememberSkeletonStyle()
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize().padding(top = LocalRootPageContentInset.current)
+    ) {
+        val maxColumns = (maxWidth / 96.dp).toInt().coerceAtLeast(1)
+        val columns = configuredColumns.coerceIn(1, maxColumns)
+        val cellWidth = (maxWidth - gap * (columns - 1).toFloat()) / columns.toFloat()
+        val placeholderCount = (columns * 2).coerceIn(columns, 6)
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start,
+        ) {
+            (0 until placeholderCount).chunked(columns).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                ) {
+                    row.forEach { index ->
+                        ProfileCardSkeleton(
+                            width = cellWidth,
+                            skeleton = skeleton,
+                            nameWidthFraction = if (index % 2 == 0) 0.62f else 0.48f,
+                        )
+                    }
+                    repeat(columns - row.size) { Box(modifier = Modifier.width(cellWidth)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileCardSkeleton(
+    width: androidx.compose.ui.unit.Dp,
+    skeleton: SkeletonStyle,
+    nameWidthFraction: Float,
+) {
+    Column(
+        modifier = Modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+    ) {
+        SkeletonBox(
+            modifier = Modifier.size(96.dp),
+            style = skeleton,
+            shape = CircleShape,
+        )
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth(nameWidthFraction).height(16.dp),
+            style = skeleton,
+            shape = SkeletonLineShape,
+        )
+        SkeletonBox(
+            modifier = Modifier.width(42.dp).height(12.dp),
+            style = skeleton,
+            shape = SkeletonLineShape,
+        )
+    }
+}
+
 @Composable
 private fun ProfilePickerContent(
     state: ProfilePickerState,
@@ -207,80 +301,101 @@ private fun ProfilePickerContent(
     val configuredColumns = gridColumns(GridSize.PROFILE)
     val gap = LocalGridGap.current
 
-    if (state.isLoading) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            AppLoadingIndicator(color = Color.White)
-        }
-    } else {
-        androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier) {
-            // Keep the 96dp avatars from overlapping; the configured column count is the target.
-            val maxColumns = (maxWidth / 96.dp).toInt().coerceAtLeast(1)
-            val columns = configuredColumns.coerceIn(1, maxColumns)
-            val cellWidth = (maxWidth - gap * (columns - 1).toFloat()) / columns.toFloat()
-            val hasCurrentUser = state.profiles.any { it.isCurrent }
-            val cells =
-                buildList<ProfileCell> {
-                    state.profiles.forEach { add(ProfileCell.Profile(it)) }
-                    add(ProfileCell.Add)
-                }
-
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = LocalRootPageContentInset.current),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.Start,
+    AnimatedContent(
+        targetState = state.isLoading,
+        modifier = modifier,
+        transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
+        label = "profile-picker-content",
+    ) { loading ->
+        if (loading) {
+            ProfilePickerSkeleton(configuredColumns = configuredColumns, gap = gap)
+        } else {
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
             ) {
-                cells.chunked(columns).forEach { row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-                    ) {
-                        row.forEach { cell ->
-                            when (cell) {
-                                is ProfileCell.Profile ->
-                                    ProfileCard(
-                                        profile = cell.item,
-                                        baseUrl = state.baseUrl,
-                                        width = cellWidth,
-                                        onClick = { onProfileClick(cell.item) },
-                                        onRemove =
-                                            if (
-                                                hasCurrentUser &&
-                                                    (state.viewerIsAdmin || cell.item.isCurrent)
-                                            ) {
-                                                { onRemoveProfile(cell.item) }
-                                            } else {
-                                                null
-                                            },
-                                        onChangePin =
-                                            if (
-                                                hasCurrentUser &&
-                                                    (state.viewerIsAdmin || cell.item.isCurrent)
-                                            ) {
-                                                { onChangePin(cell.item) }
-                                            } else {
-                                                null
-                                            },
-                                        onUnlock =
-                                            if (
-                                                hasCurrentUser &&
-                                                    cell.item.isLocked &&
-                                                    (state.viewerIsAdmin || cell.item.isCurrent)
-                                            ) {
-                                                { onUnlockProfile(cell.item) }
-                                            } else {
-                                                null
-                                            },
-                                        showActions =
-                                            hasCurrentUser &&
-                                                (state.viewerIsAdmin || cell.item.isCurrent),
-                                    )
+                // Keep the 96dp avatars from overlapping; the configured column count is the
+                // target.
+                val maxColumns = (maxWidth / 96.dp).toInt().coerceAtLeast(1)
+                val columns = configuredColumns.coerceIn(1, maxColumns)
+                val cellWidth = (maxWidth - gap * (columns - 1).toFloat()) / columns.toFloat()
+                val hasCurrentUser = state.profiles.any { it.isCurrent }
+                val cells =
+                    buildList<ProfileCell> {
+                        state.profiles.forEach { add(ProfileCell.Profile(it)) }
+                        add(ProfileCell.Add)
+                    }
 
-                                ProfileCell.Add ->
-                                    AddProfileCard(width = cellWidth, onClick = onAddProfile)
+                Column(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = LocalRootPageContentInset.current),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.Start,
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier.fillMaxWidth().padding(bottom = MaterialTheme.spacings.medium),
+                    )
+                    cells.chunked(columns).forEachIndexed { rowIndex, row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                        ) {
+                            row.forEachIndexed { columnIndex, cell ->
+                                val cellIndex = rowIndex * columns + columnIndex
+                                when (cell) {
+                                    is ProfileCell.Profile ->
+                                        ProfileCard(
+                                            profile = cell.item,
+                                            baseUrl = state.baseUrl,
+                                            width = cellWidth,
+                                            onClick = { onProfileClick(cell.item) },
+                                            onRemove =
+                                                if (
+                                                    hasCurrentUser &&
+                                                        (state.viewerIsAdmin || cell.item.isCurrent)
+                                                ) {
+                                                    { onRemoveProfile(cell.item) }
+                                                } else {
+                                                    null
+                                                },
+                                            onChangePin =
+                                                if (
+                                                    hasCurrentUser &&
+                                                        (state.viewerIsAdmin || cell.item.isCurrent)
+                                                ) {
+                                                    { onChangePin(cell.item) }
+                                                } else {
+                                                    null
+                                                },
+                                            onUnlock =
+                                                if (
+                                                    hasCurrentUser &&
+                                                        cell.item.isLocked &&
+                                                        (state.viewerIsAdmin || cell.item.isCurrent)
+                                                ) {
+                                                    { onUnlockProfile(cell.item) }
+                                                } else {
+                                                    null
+                                                },
+                                            showActions =
+                                                hasCurrentUser &&
+                                                    (state.viewerIsAdmin || cell.item.isCurrent),
+                                            modifier = Modifier.appearOnLoad(cellIndex),
+                                        )
+
+                                    ProfileCell.Add ->
+                                        AddProfileCard(
+                                            width = cellWidth,
+                                            onClick = onAddProfile,
+                                            modifier = Modifier.appearOnLoad(cellIndex),
+                                        )
+                                }
                             }
                         }
                     }
@@ -455,74 +570,85 @@ private fun ProfileCard(
     onChangePin: (() -> Unit)?,
     onUnlock: (() -> Unit)?,
     showActions: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
 
     Column(
-        modifier = Modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
+        modifier = modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
-        Box {
-            ProfileAvatar(
-                avatarUrl = baseUrl?.let { "$it/Users/${profile.id}/Images/Primary?maxWidth=200" },
-                accessToken = profile.accessToken,
-                size = 96.dp,
-                modifier =
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = onClick,
-                    ),
-            )
-            if (profile.isLocked) {
-                Box(
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.align(Alignment.Center)) {
+                ProfileAvatar(
+                    avatarUrl =
+                        baseUrl?.let { "$it/Users/${profile.id}/Images/Primary?maxWidth=200" },
+                    accessToken = profile.accessToken,
+                    size = 96.dp,
                     modifier =
-                        Modifier.align(Alignment.BottomEnd)
-                            .size(24.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceContainerHigh,
-                                CircleShape,
-                            )
-                            .padding(5.dp),
-                    contentAlignment = Alignment.Center,
+                        Modifier.pressScale(interactionSource)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = onClick,
+                            ),
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = profile.isLocked,
+                    enter =
+                        fadeIn(AppMotion.fadeIn) +
+                            scaleIn(initialScale = 0.6f, animationSpec = AppMotion.fastSpatial()),
+                    exit =
+                        fadeOut(AppMotion.fastEffects()) +
+                            scaleOut(targetScale = 0.6f, animationSpec = AppMotion.fastSpatial()),
+                    modifier = Modifier.align(Alignment.BottomEnd),
                 ) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_lock),
-                        contentDescription = stringResource(R.string.profile_locked),
-                        modifier = Modifier.size(14.dp),
-                    )
+                    Box(
+                        modifier =
+                            Modifier.size(24.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    CircleShape,
+                                )
+                                .padding(5.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_lock),
+                            contentDescription = stringResource(R.string.profile_locked),
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                 }
             }
         }
-        Row(
+
+        Text(
+            text = profile.name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = profile.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                ProfileRoleBadge(
-                    isAdmin = profile.isAdmin,
-                    modifier = Modifier.padding(top = MaterialTheme.spacings.extraSmall),
-                )
-            }
+            ProfileRoleBadge(isAdmin = profile.isAdmin)
             if (showActions && (onChangePin != null || onUnlock != null || onRemove != null)) {
                 Box {
                     AppIconButton(
                         onClick = { menuExpanded = true },
-                        variant = AppButtonVariant.Ghost,
+                        size = AppButtonSize.Decorator,
+                        variant = AppButtonVariant.Secondary,
                     ) {
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_ellipsis),
                             contentDescription = stringResource(R.string.profile_options),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     AppDropdownMenu(
@@ -583,19 +709,30 @@ private fun ProfilePinField(
     error: String?,
     modifier: Modifier = Modifier,
 ) {
+    val labelColor by
+        animateColorAsState(
+            targetValue =
+                if (isError) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "pin-field-label-color",
+        )
+    val supportingColor by
+        animateColorAsState(
+            targetValue =
+                if (isError) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "pin-field-supporting-color",
+        )
     Column(
-        modifier = modifier,
+        modifier = modifier.animateContentSize(AppMotion.defaultSpatial()),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color =
-                if (isError) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+            color = labelColor,
         )
         PinCodeField(
             value = value,
@@ -603,32 +740,52 @@ private fun ProfilePinField(
             length = 4,
             isError = isError,
         )
-        Text(
-            text = error ?: description,
-            style = MaterialTheme.typography.bodySmall,
-            color =
-                if (isError) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-        )
+        AnimatedContent(
+            targetState = error ?: description,
+            transitionSpec = {
+                (fadeIn(AppMotion.fadeIn) +
+                    slideInVertically(animationSpec = AppMotion.defaultSpatial()) { height ->
+                        height / 3
+                    }) togetherWith
+                    (fadeOut(AppMotion.fastEffects()) +
+                        slideOutVertically(animationSpec = AppMotion.fastSpatial()) { height ->
+                            -height / 3
+                        })
+            },
+            label = "pin-field-supporting-text",
+        ) { text ->
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = supportingColor,
+            )
+        }
     }
 }
 
 @Composable
-private fun AddProfileCard(width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+private fun AddProfileCard(
+    width: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
-        modifier = Modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
+        modifier = modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
         Box(
             modifier =
                 Modifier.size(96.dp)
+                    .pressScale(interactionSource)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.14f))
-                    .clickable(onClick = onClick),
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = onClick,
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

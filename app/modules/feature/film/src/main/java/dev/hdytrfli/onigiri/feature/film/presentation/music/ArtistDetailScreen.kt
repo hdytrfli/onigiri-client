@@ -1,5 +1,11 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,10 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,12 +41,14 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
@@ -78,6 +86,7 @@ fun ArtistDetailScreen(
         onPlayNext = { viewModel.playNext(id) },
         onAddToQueue = { viewModel.addToQueue(id) },
         onRetry = { viewModel.retry(id) },
+        onRefresh = { viewModel.load(id, force = true, fromPull = true) },
         onIdentifyApplied = { viewModel.load(id, force = true) },
     )
 }
@@ -96,6 +105,7 @@ private fun ArtistDetailLayout(
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit = onRetry,
     onIdentifyApplied: () -> Unit,
 ) {
     val safePadding = rememberSafePadding()
@@ -103,6 +113,7 @@ private fun ArtistDetailLayout(
     val paddingEnd = safePadding.end + MaterialTheme.spacings.gutter
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
     val listState = rememberLazyListState()
+    val pullToRefreshState = rememberPullToRefreshState()
     val artist = state.artist
 
     TopBarPageShell(
@@ -130,57 +141,51 @@ private fun ArtistDetailLayout(
             }
         }
     ) {
-        when {
-            state.isLoading && artist == null ->
-                AppLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-            state.error != null && artist == null ->
-                FullPageError(
-                    onRefresh = onRetry,
-                    isRefreshing = state.isLoading,
-                    error = state.error,
-                )
-            artist != null ->
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = paddingBottom),
-                ) {
-                    item {
-                        MusicDetailHeader(
-                            images = artist.images,
-                            lazyListState = listState,
-                        ) {
-                            Column(
-                                modifier = headerContentModifier(paddingStart, paddingEnd),
-                                horizontalAlignment = headerHorizontalAlignment(),
+        AppPullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize(),
+            state = pullToRefreshState,
+            translateContent = false,
+        ) {
+            SkeletonCrossfade(
+                contentReady = artist != null,
+                modifier = Modifier.fillMaxSize(),
+                placeholder = {
+                    val error = state.error
+                    if (error != null) {
+                        FullPageError(
+                            onRefresh = onRetry,
+                            isRefreshing = state.isLoading,
+                            error = error,
+                        )
+                    } else {
+                        MusicDetailSkeleton(MusicDetailKind.ARTIST)
+                    }
+                },
+            ) {
+                if (artist != null) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = paddingBottom),
+                    ) {
+                        item(key = "artist-header") {
+                            MusicDetailHeader(
+                                images = artist.images,
+                                lazyListState = listState,
+                                modifier = Modifier.animateItem(),
                             ) {
-                                ItemTitle(
-                                    title = artist.name,
-                                    logoUri = artist.images.logo,
-                                )
-                                val facts =
-                                    listOfNotNull(
-                                            artist.albumCount?.let {
-                                                stringResource(FilmR.string.music_album_count, it)
-                                            }
-                                        )
-                                        .joinToString(" • ")
-                                if (facts.isNotBlank()) {
-                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                    Text(
-                                        text = facts,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color =
-                                            MaterialTheme.colorScheme.onBackground.copy(
-                                                alpha = 0.85f
-                                            ),
+                                Column(
+                                    modifier = headerContentModifier(paddingStart, paddingEnd),
+                                    horizontalAlignment = headerHorizontalAlignment(),
+                                ) {
+                                    ItemTitle(
+                                        title = artist.name,
+                                        logoUri = artist.images.logo,
                                     )
-                                }
-                                Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                DetailBadgeRow(
-                                    labels =
-                                        artist.genres.take(3).ifEmpty {
-                                            listOfNotNull(
+                                    val facts =
+                                        listOfNotNull(
                                                 artist.albumCount?.let {
                                                     stringResource(
                                                         FilmR.string.music_album_count,
@@ -188,104 +193,162 @@ private fun ArtistDetailLayout(
                                                     )
                                                 }
                                             )
-                                        }
-                                )
-                                Spacer(Modifier.height(MaterialTheme.spacings.default))
-                                MusicActionsBar(
-                                    favorite = artist.favorite,
-                                    onPlay = onPlay,
-                                    onShuffle = onShuffle,
-                                    onFavorite = onFavorite,
-                                    onPlayNext = onPlayNext,
-                                    onAddToQueue = onAddToQueue,
-                                )
+                                            .joinToString(" • ")
+                                    if (facts.isNotBlank()) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Text(
+                                            text = facts,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color =
+                                                MaterialTheme.colorScheme.onBackground.copy(
+                                                    alpha = 0.85f
+                                                ),
+                                        )
+                                    }
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    DetailBadgeRow(
+                                        labels =
+                                            artist.genres.take(3).ifEmpty {
+                                                listOfNotNull(
+                                                    artist.albumCount?.let {
+                                                        stringResource(
+                                                            FilmR.string.music_album_count,
+                                                            it,
+                                                        )
+                                                    }
+                                                )
+                                            }
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.default))
+                                    MusicActionsBar(
+                                        favorite = artist.favorite,
+                                        onPlay = onPlay,
+                                        onShuffle = onShuffle,
+                                        onFavorite = onFavorite,
+                                        onPlayNext = onPlayNext,
+                                        onAddToQueue = onAddToQueue,
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    if (artist.overview.isNotBlank()) {
-                        item {
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                            Text(
-                                text = stringResource(CoreR.string.overview_label),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(horizontal = paddingStart),
-                            )
-                            Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            OverviewText(
-                                text = artist.overview,
-                                maxCollapsedLines = 3,
-                                modifier = Modifier.padding(horizontal = paddingStart),
-                            )
+                        if (artist.overview.isNotBlank()) {
+                            item(key = "artist-overview") {
+                                Column(modifier = Modifier.animateItem()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    Text(
+                                        text = stringResource(CoreR.string.overview_label),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.padding(horizontal = paddingStart),
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    OverviewText(
+                                        text = artist.overview,
+                                        maxCollapsedLines = 3,
+                                        modifier = Modifier.padding(horizontal = paddingStart),
+                                    )
+                                }
+                            }
                         }
-                    }
 
-                    item {
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                        Section(
-                            title = stringResource(FilmR.string.music_albums),
-                            titleModifier = Modifier.padding(horizontal = paddingStart),
-                            trailingContent = {
-                                ItemCountBadge(
-                                    count = state.albums.size,
-                                    modifier = Modifier.padding(start = 8.dp),
-                                )
-                            },
-                        ) {
-                            if (state.albums.isEmpty()) {
-                                Text(
-                                    text = stringResource(FilmR.string.music_no_albums),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = paddingStart),
-                                )
-                            } else {
-                                Row(
-                                    modifier =
-                                        Modifier.fillMaxWidth()
-                                            .padding(start = paddingStart, end = paddingEnd)
-                                ) {
-                                    GridRows(
-                                        items = state.albums,
-                                        columns = gridColumns(GridSize.POSTER),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) { album ->
-                                        MusicCard(
-                                            title = album.name,
-                                            subtitle =
-                                                listOfNotNull(
-                                                        album.artistName
-                                                            ?: stringResource(
-                                                                FilmR.string.music_unknown_artist
-                                                            ),
-                                                        album.productionYear?.toString(),
-                                                    )
-                                                    .joinToString(" · "),
-                                            image = album.images.primary,
-                                            circular = false,
-                                            onClick = { onAlbumClick(album.id.toString()) },
+                        item(key = "artist-albums") {
+                            Column(modifier = Modifier.animateItem()) {
+                                Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                Section(
+                                    title = stringResource(FilmR.string.music_albums),
+                                    titleModifier = Modifier.padding(horizontal = paddingStart),
+                                    trailingContent = {
+                                        AnimatedCountBadge(
+                                            count = state.albums.size,
+                                            modifier = Modifier.padding(start = 8.dp),
                                         )
+                                    },
+                                ) {
+                                    if (state.albums.isEmpty()) {
+                                        Text(
+                                            text = stringResource(FilmR.string.music_no_albums),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = paddingStart),
+                                        )
+                                    } else {
+                                        Row(
+                                            modifier =
+                                                Modifier.fillMaxWidth()
+                                                    .padding(
+                                                        start = paddingStart,
+                                                        end = paddingEnd,
+                                                    )
+                                        ) {
+                                            GridRows(
+                                                items = state.albums,
+                                                columns = gridColumns(GridSize.POSTER),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) { album ->
+                                                MusicCard(
+                                                    title = album.name,
+                                                    subtitle =
+                                                        listOfNotNull(
+                                                                album.artistName
+                                                                    ?: stringResource(
+                                                                        FilmR.string
+                                                                            .music_unknown_artist
+                                                                    ),
+                                                                album.productionYear?.toString(),
+                                                            )
+                                                            .joinToString(" · "),
+                                                    image = album.images.primary,
+                                                    circular = false,
+                                                    onClick = { onAlbumClick(album.id.toString()) },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    if (state.showRecommendations && state.similarArtists.isNotEmpty()) {
-                        item {
+                        if (state.showRecommendations && state.similarArtists.isNotEmpty()) {
+                            item(key = "artist-similar") {
+                                Column(modifier = Modifier.animateItem()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    DetailMusicArtistRow(
+                                        title = stringResource(FilmR.string.similar_artists),
+                                        artists = state.similarArtists,
+                                        onArtistClick = { onArtistClick(it.id.toString()) },
+                                        contentPadding =
+                                            PaddingValues(
+                                                start = paddingStart,
+                                                end = paddingEnd,
+                                            ),
+                                    )
+                                }
+                            }
+                        }
+
+                        item(key = "artist-bottom-spacer") {
                             Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                            DetailMusicArtistRow(
-                                title = stringResource(FilmR.string.similar_artists),
-                                artists = state.similarArtists,
-                                onArtistClick = { onArtistClick(it.id.toString()) },
-                                contentPadding =
-                                    PaddingValues(start = paddingStart, end = paddingEnd),
-                            )
                         }
                     }
-
-                    item { Spacer(Modifier.height(MaterialTheme.spacings.medium)) }
                 }
+            }
         }
+    }
+}
+
+@Composable
+private fun AnimatedCountBadge(count: Int, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        targetState = count,
+        transitionSpec = {
+            (fadeIn(AppMotion.fadeIn) +
+                scaleIn(AppMotion.fastSpatial(), initialScale = 0.8f)) togetherWith
+                (fadeOut(AppMotion.fastEffects()) +
+                    scaleOut(AppMotion.fastEffects(), targetScale = 0.8f))
+        },
+        modifier = modifier,
+        label = "artist-count-badge",
+    ) { value ->
+        ItemCountBadge(count = value)
     }
 }

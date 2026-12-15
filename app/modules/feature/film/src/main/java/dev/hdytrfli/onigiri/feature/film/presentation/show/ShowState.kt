@@ -8,6 +8,8 @@ import dev.hdytrfli.onigiri.models.FindroidShow
 
 data class ShowState(
     val show: FindroidShow? = null,
+    /** The cached preview can paint the header; only this marks the lower content as ready. */
+    val detailsLoaded: Boolean = false,
     val nextUp: FindroidEpisode? = null,
     val seasons: List<FindroidSeason> = emptyList(),
     val actors: List<FindroidItemPerson> = emptyList(),
@@ -18,4 +20,5 @@ data class ShowState(
     val collections: List<FindroidItem> = emptyList(),
     val showRecommendations: Boolean = true,
     val error: Exception? = null,
+    val isRefreshing: Boolean = false,
 )

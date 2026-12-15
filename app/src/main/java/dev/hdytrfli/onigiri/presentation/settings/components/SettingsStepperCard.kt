@@ -1,10 +1,18 @@
 package dev.hdytrfli.onigiri.presentation.settings.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -18,6 +26,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 /**
  * A settings row with the title/description on the left and the current value between minus and
@@ -49,12 +58,30 @@ fun SettingsStepperCard(
                     )
                 },
             )
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 24.dp),
-            )
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    val forward = targetState >= initialState
+                    val enter =
+                        slideInVertically(animationSpec = AppMotion.defaultSpatial()) { height ->
+                            if (forward) height / 2 else -height / 2
+                        } + fadeIn(AppMotion.fadeIn)
+                    val exit =
+                        slideOutVertically(animationSpec = AppMotion.fastSpatial()) { height ->
+                            if (forward) -height / 2 else height / 2
+                        } + fadeOut(AppMotion.fastEffects())
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                },
+                contentAlignment = Alignment.Center,
+                label = "stepper-value",
+            ) { currentValue ->
+                Text(
+                    text = currentValue.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 24.dp),
+                )
+            }
             AppIconButton(
                 onClick = { onUpdate((value + 1).coerceAtMost(range.last).toString()) },
                 enabled = preference.enabled && value < range.last,

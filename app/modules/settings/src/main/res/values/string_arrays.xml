@@ -891,4 +891,12 @@
         <item>episode</item>
         <item>show</item>
     </string-array>
+    <string-array name="title_display_options">
+        <item>Localized</item>
+        <item>Original</item>
+    </string-array>
+    <string-array name="title_display_values">
+        <item>localized</item>
+        <item>original</item>
+    </string-array>
 </resources>

@@ -7,6 +7,8 @@ import dev.hdytrfli.onigiri.models.VideoMetadata
 
 data class MovieState(
     val movie: FindroidMovie? = null,
+    /** The cached preview can paint the header; only this marks the lower content as ready. */
+    val detailsLoaded: Boolean = false,
     val videoMetadata: VideoMetadata? = null,
     val actors: List<FindroidItemPerson> = emptyList(),
     val guestStars: List<FindroidItemPerson> = emptyList(),
@@ -16,4 +18,5 @@ data class MovieState(
     val collections: List<FindroidItem> = emptyList(),
     val showRecommendations: Boolean = true,
     val error: Exception? = null,
+    val isRefreshing: Boolean = false,
 )

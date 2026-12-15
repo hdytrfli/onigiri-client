@@ -178,7 +178,8 @@
         <View
             android:id="@+id/player_options_scrim"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="#66000000" />
 
         <LinearLayout
             android:id="@+id/player_options_panel"
@@ -248,7 +249,8 @@
         <View
             android:id="@+id/player_episodes_scrim"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="#66000000" />
 
         <LinearLayout
             android:id="@+id/player_episodes_panel"
@@ -297,7 +299,8 @@
         <View
             android:id="@+id/player_detail_scrim"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="#66000000" />
 
         <LinearLayout
             android:id="@+id/player_detail_panel"

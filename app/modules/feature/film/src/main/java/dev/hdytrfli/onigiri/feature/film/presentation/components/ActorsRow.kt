@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +24,7 @@ import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import java.util.UUID
 
@@ -33,37 +34,43 @@ fun ActorsRow(
     onActorClick: (personId: UUID) -> Unit,
     contentPadding: PaddingValues,
     @StringRes titleRes: Int = CoreR.string.cast_amp_crew,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.padding(contentPadding)) {
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Spacer(Modifier.height(MaterialTheme.spacings.small))
-    }
-    BoxWithConstraints {
-        val columns = gridColumns(GridSize.AVATAR).coerceAtLeast(1)
-        val gap = LocalGridGap.current
-        val layoutDirection = LocalLayoutDirection.current
-        val availableWidth =
-            (maxWidth -
-                    contentPadding.calculateStartPadding(layoutDirection) -
-                    contentPadding.calculateEndPadding(layoutDirection) -
-                    gap * (columns - 1).toFloat())
-                .coerceAtLeast(0.dp)
-        val itemWidth = (availableWidth / columns.toFloat()).coerceAtLeast(72.dp)
+    Column(modifier = modifier) {
+        Column(modifier = Modifier.padding(contentPadding)) {
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(MaterialTheme.spacings.small))
+        }
+        BoxWithConstraints {
+            val columns = gridColumns(GridSize.AVATAR).coerceAtLeast(1)
+            val gap = LocalGridGap.current
+            val layoutDirection = LocalLayoutDirection.current
+            val availableWidth =
+                (maxWidth -
+                        contentPadding.calculateStartPadding(layoutDirection) -
+                        contentPadding.calculateEndPadding(layoutDirection) -
+                        gap * (columns - 1).toFloat())
+                    .coerceAtLeast(0.dp)
+            val itemWidth = (availableWidth / columns.toFloat()).coerceAtLeast(72.dp)
 
-        LazyRow(
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            items(items = actors, key = { it.id.toString() }) { person ->
-                PersonItem(
-                    person = person,
-                    modifier = Modifier.animateItem(),
-                    width = itemWidth,
-                    onClick = { onActorClick(person.id) },
-                )
+            LazyRow(
+                contentPadding = contentPadding,
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                itemsIndexed(
+                    items = actors,
+                    key = { _, person -> person.id.toString() },
+                ) { index, person ->
+                    PersonItem(
+                        person = person,
+                        modifier = Modifier.animateItem().appearOnLoad(index = index, lift = 8.dp),
+                        width = itemWidth,
+                        onClick = { onActorClick(person.id) },
+                    )
+                }
             }
         }
     }

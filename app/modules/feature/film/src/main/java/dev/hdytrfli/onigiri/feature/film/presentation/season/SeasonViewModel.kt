@@ -34,11 +34,16 @@ constructor(
         }
     }
 
-    fun loadSeason(seasonId: UUID) {
+    fun loadSeason(seasonId: UUID, fromPull: Boolean = false) {
         seed(seasonId)
         this.seasonId = seasonId
         viewModelScope.launch {
-            _state.emit(_state.value.copy(error = null))
+            _state.emit(
+                _state.value.copy(
+                    error = null,
+                    isRefreshing = fromPull && _state.value.season != null,
+                )
+            )
             try {
                 val season = repository.getSeason(seasonId)
                 // Jellyfin seasons carry no ratings of their own; use the series values.
@@ -55,12 +60,13 @@ constructor(
                         episodes = episodes,
                         seriesOfficialRating = series?.officialRating,
                         seriesCommunityRating = series?.communityRating,
+                        isRefreshing = false,
                     )
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e))
+                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }

@@ -9,4 +9,5 @@ data class SeasonState(
     val seriesOfficialRating: String? = null,
     val seriesCommunityRating: Float? = null,
     val error: Exception? = null,
+    val isRefreshing: Boolean = false,
 )

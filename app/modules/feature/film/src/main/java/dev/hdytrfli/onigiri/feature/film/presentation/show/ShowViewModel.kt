@@ -46,17 +46,23 @@ constructor(
         }
     }
 
-    fun loadShow(showId: UUID) {
+    fun loadShow(showId: UUID, fromPull: Boolean = false) {
         seed(showId)
         this.showId = showId
         viewModelScope.launch {
-            _state.emit(_state.value.copy(error = null))
+            _state.emit(
+                _state.value.copy(
+                    error = null,
+                    isRefreshing = fromPull && _state.value.show != null,
+                )
+            )
             try {
                 val show = repository.getShow(showId)
                 // Header and cast appear first; the remaining rows stream in independently.
                 _state.emit(
                     _state.value.copy(
                         show = show,
+                        detailsLoaded = true,
                         seasons = show.seasons,
                         actors = getActors(show),
                         guestStars = getGuestStars(show),
@@ -101,10 +107,11 @@ constructor(
                         }
                     }
                 }
+                _state.emit(_state.value.copy(isRefreshing = false))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e))
+                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }

@@ -1,12 +1,22 @@
 package dev.hdytrfli.onigiri.presentation.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.R
@@ -38,9 +49,14 @@ import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageContent
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
+import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.plus
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import timber.log.Timber
@@ -152,6 +168,10 @@ private fun SettingsScreenLayout(
     // global gutter; the floating title bar owns the top spacing.
     TopBarPageShell(topBar = { PageTopBar(title = pageTitle, onBack = onBack) }) {
         PageContent {
+            if (state.isLoading && state.preferenceGroups.isEmpty()) {
+                SettingsSkeleton()
+                return@PageContent
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding =
@@ -161,19 +181,121 @@ private fun SettingsScreenLayout(
                     ),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
             ) {
-                profileHeader?.let { header -> item(key = "profile") { header() } }
-                items(
+                profileHeader?.let { header ->
+                    item(key = "profile") {
+                        Box(modifier = Modifier.fillMaxWidth().appearOnLoad(0)) { header() }
+                    }
+                }
+                itemsIndexed(
                     state.preferenceGroups,
-                    key = { group ->
+                    key = { _, group ->
                         group.nameStringResource
                             ?: group.preferences.firstOrNull()?.nameStringResource
                             ?: 0
                     },
-                ) { group ->
+                ) { index, group ->
                     SettingsGroupCard(
                         group = group,
                         onAction = onAction,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().animateItem().appearOnLoad(index + 1),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Mirrors the grouped settings cards while preferences are read for the first time. */
+@Composable
+private fun SettingsSkeleton(modifier: Modifier = Modifier) {
+    val skeleton = rememberSkeletonStyle()
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                top = LocalRootPageContentInset.current + MaterialTheme.spacings.gutter,
+                bottom = MaterialTheme.spacings.gutter,
+            ),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+    ) {
+        items(count = 3) { groupIndex ->
+            SettingsGroupSkeleton(
+                skeleton = skeleton,
+                rows = if (groupIndex == 1) 4 else 3,
+                showHeader = groupIndex != 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroupSkeleton(skeleton: SkeletonStyle, rows: Int, showHeader: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (showHeader) {
+            SkeletonBox(
+                modifier =
+                    Modifier.padding(start = MaterialTheme.spacings.medium)
+                        .width(if (rows == 3) 96.dp else 132.dp)
+                        .height(16.dp),
+                style = skeleton,
+                shape = SkeletonLineShape,
+            )
+            Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ),
+        ) {
+            repeat(rows) { index ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacings.medium),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default),
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.size(40.dp),
+                        style = skeleton,
+                        shape = CircleShape,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SkeletonBox(
+                            modifier =
+                                Modifier.fillMaxWidth(if (index % 2 == 0) 0.56f else 0.42f)
+                                    .height(16.dp),
+                            style = skeleton,
+                            shape = SkeletonLineShape,
+                        )
+                        SkeletonBox(
+                            modifier =
+                                Modifier.fillMaxWidth(if (index % 2 == 0) 0.86f else 0.7f)
+                                    .height(12.dp),
+                            style = skeleton,
+                            shape = SkeletonLineShape,
+                        )
+                    }
+                    if (index % 2 == 0) {
+                        SkeletonBox(
+                            modifier = Modifier.width(40.dp).height(24.dp),
+                            style = skeleton,
+                            shape = MaterialTheme.shapes.large,
+                        )
+                    } else {
+                        SkeletonBox(
+                            modifier = Modifier.size(24.dp),
+                            style = skeleton,
+                            shape = CircleShape,
+                        )
+                    }
+                }
+                if (index < rows - 1) {
+                    androidx.compose.material3.HorizontalDivider(
+                        color = androidx.compose.material3.DividerDefaults.color.copy(alpha = 0.2f)
                     )
                 }
             }
