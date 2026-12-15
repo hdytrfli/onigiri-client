@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 import android.os.Environment
 import android.os.StatFs
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -69,10 +70,13 @@ fun DownloadButton(
         targetState = visualState,
         modifier = modifier,
         transitionSpec = {
-            (fadeIn(AppMotion.fadeIn) +
-                scaleIn(initialScale = 0.6f, animationSpec = AppMotion.fastSpatial())) togetherWith
-                (fadeOut(AppMotion.fadeOut) +
-                    scaleOut(targetScale = 0.6f, animationSpec = AppMotion.fastEffects()))
+            (fadeIn(AppMotion.fastEffects()) +
+                scaleIn(
+                    initialScale = 0.68f,
+                    animationSpec = spring(dampingRatio = 0.52f, stiffness = 520f),
+                )) togetherWith
+                (fadeOut(AppMotion.fastEffects()) +
+                    scaleOut(targetScale = 0.82f, animationSpec = AppMotion.fastEffects()))
         },
         label = "downloadState",
     ) { state ->
