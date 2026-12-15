@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -82,6 +83,7 @@ fun MiniMusicPlayer(
     var dragX by remember { mutableFloatStateOf(0f) }
     var animatedX by remember { mutableFloatStateOf(0f) }
     val contentOffsetX = if (dragging) dragX else animatedX
+    val dragAmount = (abs(contentOffsetX) / (swipeThreshold * 3f)).coerceIn(0f, 1f)
 
     Box(
         modifier =
@@ -101,6 +103,12 @@ fun MiniMusicPlayer(
                 Modifier.widthIn(max = Dimens.contentMaxWidth)
                     .fillMaxWidth()
                     .height(64.dp)
+                    .graphicsLayer {
+                        val scale = 1f - dragAmount * 0.035f
+                        scaleX = scale
+                        scaleY = scale
+                        rotationZ = (contentOffsetX / (swipeThreshold * 4f)).coerceIn(-2.2f, 2.2f)
+                    }
                     .pointerInput(
                         state.hasNext,
                         state.hasPrevious,

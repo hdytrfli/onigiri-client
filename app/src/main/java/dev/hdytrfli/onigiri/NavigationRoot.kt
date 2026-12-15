@@ -7,6 +7,12 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -441,6 +447,16 @@ private fun MainNavigation(
                     )
                 AnimatedVisibility(
                     visible = showMiniPlayer,
+                    enter =
+                        slideInVertically(
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                            initialOffsetY = { it },
+                        ) + fadeIn(tween(180)),
+                    exit =
+                        slideOutVertically(
+                            animationSpec = tween(180),
+                            targetOffsetY = { it / 2 },
+                        ) + fadeOut(tween(140)),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Box(
