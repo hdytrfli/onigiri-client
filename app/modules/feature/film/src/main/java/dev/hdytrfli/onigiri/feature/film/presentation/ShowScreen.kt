@@ -82,11 +82,11 @@ fun ShowScreen(
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so anything playback changed is reflected.
-    LifecycleResumeEffect(Unit) {
-        viewModel.loadShow(showId = showId)
+    LifecycleResumeEffect(showId) {
+        viewModel.load(showId)
         onPauseOrDispose {}
     }
-    OfflineModeReload { viewModel.loadShow(showId = showId) }
+    OfflineModeReload { viewModel.load(showId) }
 
     ShowScreenLayout(
         state = state,
@@ -111,10 +111,10 @@ fun ShowScreen(
             viewModel.onAction(action)
         },
         onIdentify = navigateToIdentify,
-        onIdentifyApplied = { viewModel.loadShow(showId = showId) },
+        onIdentifyApplied = { viewModel.load(showId) },
         onEditImages = navigateToEditImages,
-        onRetry = { viewModel.loadShow(showId = showId) },
-        onRefresh = { viewModel.loadShow(showId = showId, fromPull = true) },
+        onRetry = { viewModel.load(showId) },
+        onRefresh = { viewModel.load(showId, fromPull = true) },
     )
 }
 
@@ -189,8 +189,6 @@ private fun ShowScreenLayout(
                                     item = show,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,
-                                    badgesLoading = !state.detailsLoaded,
-                                    factsLoading = !state.detailsLoaded,
                                     onPlayClick = { startFromBeginning ->
                                         onAction(
                                             ShowAction.Play(startFromBeginning = startFromBeginning)
@@ -215,7 +213,6 @@ private fun ShowScreenLayout(
                                         )
                                     },
                                     canPlay = state.seasons.isNotEmpty(),
-                                    animateEntrance = true,
                                 )
                             },
                         )
@@ -251,7 +248,7 @@ private fun ShowScreenLayout(
                                 )
                             }
 
-                            if (!state.seasonsLoaded) {
+                            if (!state.seasonsLoaded && state.error == null) {
                                 Column(
                                     modifier =
                                         Modifier.padding(start = paddingStart, end = paddingEnd)
@@ -343,7 +340,7 @@ private fun ShowScreenLayout(
                             }
                             if (state.showRecommendations) {
                                 when {
-                                    !state.collectionsLoaded -> {
+                                    !state.collectionsLoaded && state.error == null -> {
                                         Spacer(
                                             Modifier.height(
                                                 MaterialTheme.spacings.medium * spacingScale
@@ -374,7 +371,7 @@ private fun ShowScreenLayout(
                                     }
                                 }
                                 when {
-                                    !state.recommendationsLoaded -> {
+                                    !state.recommendationsLoaded && state.error == null -> {
                                         Spacer(
                                             Modifier.height(
                                                 MaterialTheme.spacings.medium * spacingScale

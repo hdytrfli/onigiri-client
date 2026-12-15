@@ -3,7 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.mediadetail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.hdytrfli.onigiri.models.ItemPreviewCache
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -47,7 +47,7 @@ constructor(
     fun prefillQuery(itemId: UUID) {
         if (prefilledItemId == itemId) return
         prefilledItemId = itemId
-        val cached = ItemPreviewCache.get(itemId)?.name?.takeIf { it.isNotBlank() }
+        val cached = DetailPreviewCache.nameOf(itemId)?.takeIf { it.isNotBlank() }
         if (cached != null) {
             _state.update { if (it.query.isBlank()) it.copy(query = cached) else it }
             return

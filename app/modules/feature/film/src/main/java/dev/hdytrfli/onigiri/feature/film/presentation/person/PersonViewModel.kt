@@ -3,9 +3,12 @@ package dev.hdytrfli.onigiri.feature.film.presentation.person
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidMovie
+import dev.hdytrfli.onigiri.models.FindroidPerson
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidVideo
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
@@ -16,7 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 @HiltViewModel
@@ -25,19 +28,36 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
     private val _state = MutableStateFlow(PersonState())
     val state = _state.asStateFlow()
 
-    fun loadPerson(personId: UUID, fromPull: Boolean = false) {
-        viewModelScope.launch {
-            _state.emit(
-                _state.value.copy(
-                    error = null,
-                    isRefreshing = fromPull && _state.value.person != null,
-                )
-            )
-            try {
-                val (person, items) =
-                    coroutineScope {
-                        val personDeferred = async { repository.getPerson(personId) }
-                        val itemsDeferred = async {
+    private val loader = DetailLoadRunner()
+
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(personId: UUID) {
+        val existing = _state.value.person
+        if (existing != null) {
+            if (existing.id == personId) return
+            _state.update { PersonState() }
+        }
+        DetailPreviewCache.getAs<FindroidPerson>(personId)?.let { cached ->
+            _state.update { it.copy(person = cached) }
+        }
+    }
+
+    fun load(personId: UUID, fromPull: Boolean = false) {
+        seed(personId)
+        loader.launch(
+            scope = viewModelScope,
+            state = _state,
+            fromPull = fromPull,
+            hasContent = { it.person != null },
+            start = { s, refreshing -> s.copy(error = null, isRefreshing = refreshing) },
+            fail = { s, e -> s.copy(error = e, isRefreshing = false) },
+        ) {
+            var itemsError: Exception? = null
+            val (person, items) =
+                coroutineScope {
+                    val personDeferred = async { repository.getPerson(personId) }
+                    val itemsDeferred = async {
+                        try {
                             repository.getPersonItems(
                                 personIds = listOf(personId),
                                 includeTypes =
@@ -52,19 +72,34 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
                                     ),
                                 recursive = true,
                             )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            itemsError = e
+                            null
                         }
-                        personDeferred.await() to itemsDeferred.await()
                     }
+                    personDeferred.await() to itemsDeferred.await()
+                }
 
-                val movies = items.filterIsInstance<FindroidMovie>()
-                val shows = items.filterIsInstance<FindroidShow>()
-                val episodes = items.filterIsInstance<FindroidEpisode>()
-                val videos = items.filterIsInstance<FindroidVideo>()
-                val booksAndAudiobooks = items.filterIsInstance<FindroidBook>()
-
-                _state.emit(
-                    _state.value.copy(
+            DetailPreviewCache.put(person)
+            _state.update { s ->
+                if (items == null) {
+                    s.copy(
                         person = person,
+                        detailsLoaded = s.detailsLoaded,
+                        isRefreshing = false,
+                        error = itemsError,
+                    )
+                } else {
+                    val movies = items.filterIsInstance<FindroidMovie>()
+                    val shows = items.filterIsInstance<FindroidShow>()
+                    val episodes = items.filterIsInstance<FindroidEpisode>()
+                    val videos = items.filterIsInstance<FindroidVideo>()
+                    val booksAndAudiobooks = items.filterIsInstance<FindroidBook>()
+                    s.copy(
+                        person = person,
+                        detailsLoaded = true,
                         starredInMovies = movies,
                         starredInShows = shows,
                         starredInEpisodes = episodes,
@@ -74,12 +109,9 @@ class PersonViewModel @Inject internal constructor(private val repository: Jelly
                         audiobooks = booksAndAudiobooks.filter { it.isAudiobook },
                         books = booksAndAudiobooks.filter { !it.isAudiobook },
                         isRefreshing = false,
+                        error = null,
                     )
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e, isRefreshing = false))
+                }
             }
         }
     }

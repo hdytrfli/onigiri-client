@@ -3,9 +3,11 @@ package dev.hdytrfli.onigiri.feature.film.presentation.book
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailUiState
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
-import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.player.local.music.MusicPlayerManager
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
@@ -16,21 +18,21 @@ import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 data class BookDetailState(
     val item: FindroidBook? = null,
-    val detailsLoaded: Boolean = false,
-    val isLoading: Boolean = true,
-    val isRefreshing: Boolean = false,
-    val error: Exception? = null,
+    override val detailsLoaded: Boolean = false,
+    override val isRefreshing: Boolean = false,
+    override val error: Exception? = null,
     /** 0..1 progression stored by the in-app reader. */
     val readingProgress: Float = 0f,
     /** Approximate pages left, when the reader has recorded a page count. */
     val pagesLeft: Int = 0,
-)
+) : DetailUiState
 
 @HiltViewModel
 class BookDetailViewModel
@@ -44,46 +46,45 @@ constructor(
     private val _state = MutableStateFlow(BookDetailState())
     val state = _state.asStateFlow()
 
-    private var loadedId: UUID? = null
+    private val loader = DetailLoadRunner()
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(bookId: UUID) {
-        ItemPreviewCache.getAs<FindroidBook>(bookId)?.let { cached ->
-            _state.value = _state.value.copy(item = cached)
+        val existing = _state.value.item
+        if (existing != null) {
+            if (existing.id == bookId) return
+            _state.update { BookDetailState() }
+        }
+        DetailPreviewCache.getAs<FindroidBook>(bookId)?.let { cached ->
+            _state.update { it.copy(item = cached) }
         }
     }
 
-    fun load(bookId: UUID, force: Boolean = false, fromPull: Boolean = false) {
+    fun load(bookId: UUID, fromPull: Boolean = false) {
         seed(bookId)
-        if (!force && loadedId == bookId) return
-        loadedId = bookId
-        viewModelScope.launch {
-            _state.value =
-                _state.value.copy(
-                    isLoading = _state.value.item == null,
-                    isRefreshing = fromPull && _state.value.item != null,
+        loader.launch(
+            scope = viewModelScope,
+            state = _state,
+            fromPull = fromPull,
+            hasContent = { it.item != null },
+            start = { s, refreshing -> s.copy(error = null, isRefreshing = refreshing) },
+            fail = { s, e -> s.copy(error = e, isRefreshing = false) },
+        ) {
+            val fetched = withContext(Dispatchers.IO) { repository.getItem(bookId) }
+            val book = fetched as? FindroidBook ?: throw Exception("Not a book")
+            val progress = readerProgress(bookId)
+            val pagesLeft = readerPagesLeft(bookId, progress)
+            _state.update { s ->
+                s.copy(
+                    item = book,
+                    detailsLoaded = true,
+                    isRefreshing = false,
                     error = null,
+                    readingProgress = progress,
+                    pagesLeft = pagesLeft,
                 )
-            val result = withContext(Dispatchers.IO) { runCatching { repository.getItem(bookId) } }
-            val book = result.getOrNull() as? FindroidBook
-            _state.value =
-                if (book != null) {
-                    val progress = readerProgress(bookId)
-                    BookDetailState(
-                        item = book,
-                        detailsLoaded = true,
-                        isLoading = false,
-                        isRefreshing = false,
-                        readingProgress = progress,
-                        pagesLeft = readerPagesLeft(bookId, progress),
-                    )
-                } else {
-                    BookDetailState(
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = result.exceptionOrNull() as? Exception ?: Exception("Not a book"),
-                    )
-                }
+            }
+            DetailPreviewCache.put(book)
         }
     }
 
@@ -117,10 +118,10 @@ constructor(
     }
 
     fun setPlayed(bookId: UUID, played: Boolean) {
-        _state.value =
-            _state.value.copy(
-                item = _state.value.item?.copy(played = played, playbackPositionTicks = 0)
-            )
+        _state.update { s ->
+            s.copy(item = s.item?.copy(played = played, playbackPositionTicks = 0))
+        }
+        _state.value.item?.let { DetailPreviewCache.put(it) }
         update {
             if (played) repository.markAsPlayed(bookId) else repository.markAsUnplayed(bookId)
             if (played) {
@@ -134,7 +135,8 @@ constructor(
     }
 
     fun setFavorite(bookId: UUID, favorite: Boolean) {
-        _state.value = _state.value.copy(item = _state.value.item?.copy(favorite = favorite))
+        _state.update { s -> s.copy(item = s.item?.copy(favorite = favorite)) }
+        _state.value.item?.let { DetailPreviewCache.put(it) }
         update {
             if (favorite) repository.markAsFavorite(bookId) else repository.unmarkAsFavorite(bookId)
         }

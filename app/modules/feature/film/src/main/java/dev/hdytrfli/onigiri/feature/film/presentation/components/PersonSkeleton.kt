@@ -40,7 +40,6 @@ private val OverviewLineWidths = listOf(0.95f, 0.9f, 0.55f)
  */
 @Composable
 fun PersonSkeleton(modifier: Modifier = Modifier) {
-    val skeleton = rememberSkeletonStyle()
     val safePadding = rememberSafePadding()
     val wide =
         currentWindowAdaptiveInfo()
@@ -50,9 +49,7 @@ fun PersonSkeleton(modifier: Modifier = Modifier) {
     val paddingTop =
         safePadding.top + MaterialTheme.spacings.gutter + 48.dp + MaterialTheme.spacings.gutter
     val paddingEnd = safePadding.end + MaterialTheme.spacings.gutter
-    val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
-    val gap = LocalGridGap.current
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PersonProfileSkeleton(
@@ -60,7 +57,30 @@ fun PersonSkeleton(modifier: Modifier = Modifier) {
             contentPadding = itemsPadding,
             wideLayout = wide,
         )
+        PersonBodySkeleton(includeBottomPadding = true)
+    }
+}
 
+/** Placeholder for the overview and filmography sections under a cached person header. */
+@Composable
+fun PersonBodySkeleton(
+    modifier: Modifier = Modifier,
+    includeBottomPadding: Boolean = false,
+) {
+    val skeleton = rememberSkeletonStyle()
+    val safePadding = rememberSafePadding()
+    val paddingStart = safePadding.start + MaterialTheme.spacings.gutter
+    val paddingEnd = safePadding.end + MaterialTheme.spacings.gutter
+    val paddingBottom =
+        if (includeBottomPadding) {
+            safePadding.bottom + MaterialTheme.spacings.gutter
+        } else {
+            0.dp
+        }
+    val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
+    val gap = LocalGridGap.current
+
+    Column(modifier = modifier.fillMaxWidth()) {
         // Matches the overview shown between the profile header and the filmography sections.
         Column(
             modifier = Modifier.fillMaxWidth().padding(itemsPadding),

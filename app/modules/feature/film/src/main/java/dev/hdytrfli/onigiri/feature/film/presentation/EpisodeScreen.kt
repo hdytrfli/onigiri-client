@@ -103,11 +103,11 @@ fun EpisodeScreen(
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so the resume position shown in the play button is up to date.
-    LifecycleResumeEffect(Unit) {
-        viewModel.loadEpisode(episodeId = episodeId)
+    LifecycleResumeEffect(episodeId) {
+        viewModel.load(episodeId)
         onPauseOrDispose {}
     }
-    OfflineModeReload { viewModel.loadEpisode(episodeId = episodeId) }
+    OfflineModeReload { viewModel.load(episodeId) }
 
     LaunchedEffect(state.episode) {
         state.episode?.let { episode -> downloaderViewModel.update(episode) }
@@ -116,13 +116,13 @@ fun EpisodeScreen(
     ObserveAsEvents(downloaderViewModel.events) { event ->
         when (event) {
             is DownloaderEvent.Successful -> {
-                viewModel.loadEpisode(episodeId = episodeId)
+                viewModel.load(episodeId)
             }
             is DownloaderEvent.Deleted -> {
                 if (isOfflineMode) {
                     navigateBack()
                 } else {
-                    viewModel.loadEpisode(episodeId = episodeId)
+                    viewModel.load(episodeId)
                 }
             }
         }
@@ -153,8 +153,8 @@ fun EpisodeScreen(
         onSubtitleSearch = navigateToSubtitleSearch,
         onEditImages = navigateToEditImages,
         onNavigateToDownloads = navigateToDownloads,
-        onRetry = { viewModel.loadEpisode(episodeId = episodeId) },
-        onRefresh = { viewModel.loadEpisode(episodeId = episodeId, fromPull = true) },
+        onRetry = { viewModel.load(episodeId) },
+        onRefresh = { viewModel.load(episodeId, fromPull = true) },
         onEpisodeClick = navigateToEpisode,
     )
 }
@@ -259,8 +259,6 @@ private fun EpisodeScreenLayout(
                                         paddingStart = paddingStart,
                                         paddingEnd = paddingEnd,
                                         logoUri = episode.images.showLogo ?: episode.images.logo,
-                                        badgesLoading = !state.detailsLoaded,
-                                        factsLoading = !state.detailsLoaded,
                                         onPlayClick = { startFromBeginning ->
                                             onAction(
                                                 EpisodeAction.Play(
@@ -310,113 +308,129 @@ private fun EpisodeScreenLayout(
                                                 },
                                             )
                                         },
-                                        animateEntrance = true,
                                     )
                                 },
                             )
-                            Column(
-                                modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
-                            ) {
-                                Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                                Column(modifier = Modifier.appearOnLoad(index = 0)) {
-                                    Text(
-                                        text = stringResource(CoreR.string.overview_label),
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                    OverviewText(text = episode.overview, maxCollapsedLines = 3)
-                                }
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                            if (!state.detailsLoaded && state.error == null) {
+                                DetailSkeleton(
+                                    kind = SkeletonKind.EPISODE,
+                                    includeHeader = false,
+                                    scrollable = false,
                                 )
-                                if (state.director != null || state.writers.isNotEmpty()) {
-                                    InfoText(
-                                        genres = emptyList(),
-                                        director = state.director,
-                                        writers = state.writers,
-                                        modifier = Modifier.appearOnLoad(index = 1),
+                            } else {
+                                Column(
+                                    modifier =
+                                        Modifier.padding(start = paddingStart, end = paddingEnd)
+                                ) {
+                                    Spacer(
+                                        Modifier.height(MaterialTheme.spacings.small * spacingScale)
                                     )
+                                    Column(modifier = Modifier.appearOnLoad(index = 0)) {
+                                        Text(
+                                            text = stringResource(CoreR.string.overview_label),
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        OverviewText(text = episode.overview, maxCollapsedLines = 3)
+                                    }
                                     Spacer(
                                         Modifier.height(
                                             MaterialTheme.spacings.medium * spacingScale
                                         )
                                     )
-                                }
-                                Column(modifier = Modifier.appearOnLoad(index = 2)) {
-                                    AnimatedVisibility(
-                                        visible = showDetails && state.videoMetadata != null,
-                                        enter =
-                                            fadeIn(AppMotion.fadeIn) +
-                                                expandVertically(
-                                                    animationSpec = EpisodeDetailsResizeSpec,
-                                                    expandFrom = Alignment.Top,
-                                                ),
-                                        exit =
-                                            fadeOut(AppMotion.fadeOut) +
-                                                shrinkVertically(
-                                                    animationSpec = EpisodeDetailsResizeSpec,
-                                                    shrinkTowards = Alignment.Top,
-                                                ),
-                                    ) {
-                                        Column {
-                                            state.videoMetadata?.let { videoMetadata ->
-                                                ExtraInfoText(videoMetadata = videoMetadata)
-                                            }
-                                            Spacer(
-                                                Modifier.height(
-                                                    MaterialTheme.spacings.medium * spacingScale
-                                                )
+                                    if (state.director != null || state.writers.isNotEmpty()) {
+                                        InfoText(
+                                            genres = emptyList(),
+                                            director = state.director,
+                                            writers = state.writers,
+                                            modifier = Modifier.appearOnLoad(index = 1),
+                                        )
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
                                             )
+                                        )
+                                    }
+                                    Column(modifier = Modifier.appearOnLoad(index = 2)) {
+                                        AnimatedVisibility(
+                                            visible = showDetails && state.videoMetadata != null,
+                                            enter =
+                                                fadeIn(AppMotion.fadeIn) +
+                                                    expandVertically(
+                                                        animationSpec = EpisodeDetailsResizeSpec,
+                                                        expandFrom = Alignment.Top,
+                                                    ),
+                                            exit =
+                                                fadeOut(AppMotion.fadeOut) +
+                                                    shrinkVertically(
+                                                        animationSpec = EpisodeDetailsResizeSpec,
+                                                        shrinkTowards = Alignment.Top,
+                                                    ),
+                                        ) {
+                                            Column {
+                                                state.videoMetadata?.let { videoMetadata ->
+                                                    ExtraInfoText(videoMetadata = videoMetadata)
+                                                }
+                                                Spacer(
+                                                    Modifier.height(
+                                                        MaterialTheme.spacings.medium * spacingScale
+                                                    )
+                                                )
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            if (state.actors.isNotEmpty()) {
-                                ActorsRow(
-                                    actors = state.actors,
-                                    onActorClick = { personId ->
-                                        onAction(EpisodeAction.NavigateToPerson(personId))
-                                    },
-                                    contentPadding =
-                                        PaddingValues(start = paddingStart, end = paddingEnd),
-                                    modifier = Modifier.appearOnLoad(index = 3),
-                                )
-                            }
-                            if (state.guestStars.isNotEmpty()) {
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                ActorsRow(
-                                    actors = state.guestStars,
-                                    onActorClick = { personId ->
-                                        onAction(EpisodeAction.NavigateToPerson(personId))
-                                    },
-                                    contentPadding =
-                                        PaddingValues(start = paddingStart, end = paddingEnd),
-                                    titleRes = CoreR.string.guest_stars,
-                                    modifier = Modifier.appearOnLoad(index = 4),
-                                )
-                            }
-                            if (
-                                state.showRecommendations &&
-                                    state.moreFromSeason.isNotEmpty() &&
-                                    state.seasonName != null
-                            ) {
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                DetailEpisodeRow(
-                                    title =
-                                        stringResource(
-                                            FilmR.string.more_episodes_from,
-                                            state.seasonName,
-                                        ),
-                                    episodes = state.moreFromSeason,
-                                    onEpisodeClick = { onEpisodeClick(it.id) },
-                                    contentPadding =
-                                        PaddingValues(start = paddingStart, end = paddingEnd),
-                                    modifier = Modifier.appearOnLoad(index = 5),
-                                )
+                                if (state.actors.isNotEmpty()) {
+                                    ActorsRow(
+                                        actors = state.actors,
+                                        onActorClick = { personId ->
+                                            onAction(EpisodeAction.NavigateToPerson(personId))
+                                        },
+                                        contentPadding =
+                                            PaddingValues(start = paddingStart, end = paddingEnd),
+                                        modifier = Modifier.appearOnLoad(index = 3),
+                                    )
+                                }
+                                if (state.guestStars.isNotEmpty()) {
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    ActorsRow(
+                                        actors = state.guestStars,
+                                        onActorClick = { personId ->
+                                            onAction(EpisodeAction.NavigateToPerson(personId))
+                                        },
+                                        contentPadding =
+                                            PaddingValues(start = paddingStart, end = paddingEnd),
+                                        titleRes = CoreR.string.guest_stars,
+                                        modifier = Modifier.appearOnLoad(index = 4),
+                                    )
+                                }
+                                if (
+                                    state.showRecommendations &&
+                                        state.moreFromSeason.isNotEmpty() &&
+                                        state.seasonName != null
+                                ) {
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    DetailEpisodeRow(
+                                        title =
+                                            stringResource(
+                                                FilmR.string.more_episodes_from,
+                                                state.seasonName,
+                                            ),
+                                        episodes = state.moreFromSeason,
+                                        onEpisodeClick = { onEpisodeClick(it.id) },
+                                        contentPadding =
+                                            PaddingValues(start = paddingStart, end = paddingEnd),
+                                        modifier = Modifier.appearOnLoad(index = 5),
+                                    )
+                                }
                             }
                             Spacer(Modifier.height(paddingBottom))
                         }

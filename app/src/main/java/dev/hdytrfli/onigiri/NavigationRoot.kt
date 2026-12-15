@@ -74,6 +74,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.music.AlbumDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.ArtistDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.MusicScreen
 import dev.hdytrfli.onigiri.models.CollectionType
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidCollection
@@ -85,7 +86,6 @@ import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidVideo
-import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.models.MusicFavoriteKind
 import dev.hdytrfli.onigiri.navigation.navigateOrReuse
 import dev.hdytrfli.onigiri.navigation.resumedAction
@@ -1042,7 +1042,9 @@ private fun navigateToSearchResult(
 }
 
 private fun navigateToItem(navigator: Navigator, item: FindroidItem) {
-    ItemPreviewCache.put(item)
+    // Music favorites resolve to the album/artist they point at; only the concrete item types are
+    // stored directly as detail previews (music favorites cache their real album/artist models).
+    if (item !is FindroidMusicFavorite) DetailPreviewCache.put(item)
     when (item) {
         is FindroidBook ->
             navigator.navigate(

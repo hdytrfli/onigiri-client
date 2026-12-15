@@ -104,24 +104,24 @@ fun MovieScreen(
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so the resume position shown in the play button is up to date.
-    LifecycleResumeEffect(Unit) {
-        viewModel.loadMovie(movieId = movieId)
+    LifecycleResumeEffect(movieId) {
+        viewModel.load(movieId)
         onPauseOrDispose {}
     }
-    OfflineModeReload { viewModel.loadMovie(movieId = movieId) }
+    OfflineModeReload { viewModel.load(movieId) }
 
     LaunchedEffect(state.movie) { state.movie?.let { movie -> downloaderViewModel.update(movie) } }
 
     ObserveAsEvents(downloaderViewModel.events) { event ->
         when (event) {
             is DownloaderEvent.Successful -> {
-                viewModel.loadMovie(movieId = movieId)
+                viewModel.load(movieId)
             }
             is DownloaderEvent.Deleted -> {
                 if (isOfflineMode) {
                     navigateBack()
                 } else {
-                    viewModel.loadMovie(movieId = movieId)
+                    viewModel.load(movieId)
                 }
             }
         }
@@ -156,11 +156,11 @@ fun MovieScreen(
         onDownloaderAction = { action -> downloaderViewModel.onAction(action) },
         onSubtitleSearch = navigateToSubtitleSearch,
         onIdentify = navigateToIdentify,
-        onIdentifyApplied = { viewModel.loadMovie(movieId = movieId) },
+        onIdentifyApplied = { viewModel.load(movieId) },
         onEditImages = navigateToEditImages,
         onNavigateToDownloads = navigateToDownloads,
-        onRetry = { viewModel.loadMovie(movieId = movieId) },
-        onRefresh = { viewModel.loadMovie(movieId = movieId, fromPull = true) },
+        onRetry = { viewModel.load(movieId) },
+        onRefresh = { viewModel.load(movieId, fromPull = true) },
         onItemClick = navigateToItem,
     )
 }
@@ -246,8 +246,6 @@ private fun MovieScreenLayout(
                                     item = movie,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,
-                                    badgesLoading = !state.detailsLoaded,
-                                    factsLoading = !state.detailsLoaded,
                                     onPlayClick = { startFromBeginning ->
                                         onAction(
                                             MovieAction.Play(
@@ -297,7 +295,6 @@ private fun MovieScreenLayout(
                                             },
                                         )
                                     },
-                                    animateEntrance = true,
                                 )
                             },
                         )
@@ -389,7 +386,7 @@ private fun MovieScreenLayout(
                             }
                             if (state.showRecommendations) {
                                 when {
-                                    !state.collectionsLoaded -> {
+                                    !state.collectionsLoaded && state.error == null -> {
                                         Spacer(
                                             Modifier.height(
                                                 MaterialTheme.spacings.medium * spacingScale
@@ -418,7 +415,7 @@ private fun MovieScreenLayout(
                                     }
                                 }
                                 when {
-                                    !state.recommendationsLoaded -> {
+                                    !state.recommendationsLoaded && state.error == null -> {
                                         Spacer(
                                             Modifier.height(
                                                 MaterialTheme.spacings.medium * spacingScale

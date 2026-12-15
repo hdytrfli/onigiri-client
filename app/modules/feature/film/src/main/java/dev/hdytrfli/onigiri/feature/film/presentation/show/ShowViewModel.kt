@@ -3,20 +3,22 @@ package dev.hdytrfli.onigiri.feature.film.presentation.show
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.models.FindroidShow
-import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.PersonKind
@@ -32,105 +34,128 @@ constructor(
     private val _state = MutableStateFlow(ShowState())
     val state = _state.asStateFlow()
 
+    private val loader = DetailLoadRunner()
+
     lateinit var showId: UUID
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(showId: UUID) {
-        ItemPreviewCache.getAs<FindroidShow>(showId)?.let { cached ->
-            _state.value =
-                _state.value.copy(
+        this.showId = showId
+        val existing = _state.value.show
+        if (existing != null) {
+            if (existing.id == showId) return
+            _state.update { ShowState() }
+        }
+        DetailPreviewCache.getAs<FindroidShow>(showId)?.let { cached ->
+            _state.update { s ->
+                s.copy(
                     show = cached,
                     seasons = cached.seasons,
                     nextUp = cached.seasons.firstOrNull()?.episodes?.firstOrNull(),
                 )
+            }
         }
     }
 
-    fun loadShow(showId: UUID, fromPull: Boolean = false) {
+    fun load(showId: UUID, fromPull: Boolean = false) {
         seed(showId)
-        this.showId = showId
-        viewModelScope.launch {
-            _state.emit(
-                _state.value.copy(
+        loader.launch(
+            scope = viewModelScope,
+            state = _state,
+            fromPull = fromPull,
+            hasContent = { it.show != null },
+            start = { s, refreshing -> s.copy(error = null, isRefreshing = refreshing) },
+            fail = { s, e -> s.copy(error = e, isRefreshing = false) },
+        ) {
+            val show = repository.getShow(showId)
+            val actors = getActors(show)
+            val guestStars = getGuestStars(show)
+            val director = getDirector(show)
+            val writers = getWriters(show)
+            // Header and cast appear first; keep any already-loaded seasons in place so
+            // returning from an episode never drops the seasons row below the cast.
+            _state.update { s ->
+                s.copy(
+                    show = show,
+                    detailsLoaded = true,
+                    seasons = s.seasons.ifEmpty { show.seasons },
+                    seasonsLoaded = s.seasonsLoaded || show.seasons.isNotEmpty(),
+                    actors = actors,
+                    guestStars = guestStars,
+                    director = director,
+                    writers = writers,
+                    isRefreshing = false,
                     error = null,
-                    isRefreshing = fromPull && _state.value.show != null,
                 )
-            )
-            try {
-                val show = repository.getShow(showId)
-                val current = _state.value
-                // Header and cast appear first; keep any already-loaded seasons in place so
-                // returning from an episode never drops the seasons row below the cast.
-                _state.emit(
-                    current.copy(
-                        show = show,
-                        detailsLoaded = true,
-                        seasons = current.seasons.ifEmpty { show.seasons },
-                        seasonsLoaded = current.seasonsLoaded || show.seasons.isNotEmpty(),
-                        actors = getActors(show),
-                        guestStars = getGuestStars(show),
-                        director = getDirector(show),
-                        writers = getWriters(show),
+            }
+            DetailPreviewCache.put(show)
+            coroutineScope {
+                launch {
+                    _state.loadSection(
+                        fetch = { getNextUp(showId) },
+                        apply = { s, nextUp -> s.copy(nextUp = nextUp) },
+                        onFailure = { it },
                     )
-                )
-                coroutineScope {
-                    launch {
-                        val nextUp = getNextUp(showId)
-                        _state.emit(_state.value.copy(nextUp = nextUp))
-                    }
-                    launch {
-                        val seasons = runCatching {
-                            repository.getSeasons(showId)
-                        }
-                            .getOrDefault(emptyList())
-                            .map { season ->
+                }
+                launch {
+                    _state.loadSection(
+                        fetch = {
+                            repository.getSeasons(showId).map { season ->
                                 season.copy(
                                     communityRating =
                                         season.communityRating ?: show.communityRating,
                                     officialRating = season.officialRating ?: show.officialRating,
                                 )
                             }
-                        _state.emit(_state.value.copy(seasons = seasons, seasonsLoaded = true))
-                    }
+                        },
+                        apply = { s, seasons ->
+                            seasons.forEach { DetailPreviewCache.put(it) }
+                            s.copy(seasons = seasons, seasonsLoaded = true)
+                        },
+                        onFailure = { s ->
+                            if (!s.seasonsLoaded) s.copy(seasonsLoaded = true) else s
+                        },
+                    )
                 }
                 val showRecommendations =
                     appPreferences.getValue(appPreferences.showRecommendations)
                 if (!showRecommendations) {
-                    _state.emit(_state.value.copy(showRecommendations = false))
+                    _state.update { it.copy(showRecommendations = false) }
                 } else {
-                    coroutineScope {
-                        launch {
-                            val recommendations = runCatching {
-                                repository.getSimilarItems(showId)
-                            }
-                                .getOrDefault(emptyList())
-                            _state.emit(
-                                _state.value.copy(
+                    launch {
+                        _state.loadSection(
+                            fetch = { repository.getSimilarItems(showId) },
+                            apply = { s, recommendations ->
+                                s.copy(
                                     recommendations = recommendations,
                                     recommendationsLoaded = true,
                                     showRecommendations = true,
                                 )
-                            )
-                        }
-                        launch {
-                            val collections = runCatching {
-                                repository.getItemCollections(showId)
-                            }
-                                .getOrDefault(emptyList())
-                            _state.emit(
-                                _state.value.copy(
+                            },
+                            onFailure = { s ->
+                                if (!s.recommendationsLoaded) {
+                                    s.copy(recommendationsLoaded = true)
+                                } else {
+                                    s
+                                }
+                            },
+                        )
+                    }
+                    launch {
+                        _state.loadSection(
+                            fetch = { repository.getItemCollections(showId) },
+                            apply = { s, collections ->
+                                s.copy(
                                     collections = collections,
                                     collectionsLoaded = true,
                                 )
-                            )
-                        }
+                            },
+                            onFailure = { s ->
+                                if (!s.collectionsLoaded) s.copy(collectionsLoaded = true) else s
+                            },
+                        )
                     }
                 }
-                _state.emit(_state.value.copy(isRefreshing = false))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }
@@ -167,22 +192,25 @@ constructor(
     fun onAction(action: ShowAction) {
         when (action) {
             is ShowAction.MarkAsPlayed -> {
-                _state.value =
-                    _state.value.copy(
-                        show = _state.value.show?.copy(played = true, playbackPositionTicks = 0)
-                    )
+                _state.update { s ->
+                    s.copy(show = s.show?.copy(played = true, playbackPositionTicks = 0))
+                }
+                _state.value.show?.let { DetailPreviewCache.put(it) }
                 mutate { repository.markAsPlayed(showId) }
             }
             is ShowAction.UnmarkAsPlayed -> {
-                _state.value = _state.value.copy(show = _state.value.show?.copy(played = false))
+                _state.update { s -> s.copy(show = s.show?.copy(played = false)) }
+                _state.value.show?.let { DetailPreviewCache.put(it) }
                 mutate { repository.markAsUnplayed(showId) }
             }
             is ShowAction.MarkAsFavorite -> {
-                _state.value = _state.value.copy(show = _state.value.show?.copy(favorite = true))
+                _state.update { s -> s.copy(show = s.show?.copy(favorite = true)) }
+                _state.value.show?.let { DetailPreviewCache.put(it) }
                 mutate { repository.markAsFavorite(showId) }
             }
             is ShowAction.UnmarkAsFavorite -> {
-                _state.value = _state.value.copy(show = _state.value.show?.copy(favorite = false))
+                _state.update { s -> s.copy(show = s.show?.copy(favorite = false)) }
+                _state.value.show?.let { DetailPreviewCache.put(it) }
                 mutate { repository.unmarkAsFavorite(showId) }
             }
             else -> Unit

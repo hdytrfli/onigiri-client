@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,11 +75,11 @@ fun SeasonScreen(
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so anything playback changed is reflected.
-    LifecycleResumeEffect(Unit) {
-        viewModel.loadSeason(seasonId = seasonId)
+    LifecycleResumeEffect(seasonId) {
+        viewModel.load(seasonId)
         onPauseOrDispose {}
     }
-    OfflineModeReload { viewModel.loadSeason(seasonId = seasonId) }
+    OfflineModeReload { viewModel.load(seasonId) }
 
     SeasonScreenLayout(
         state = state,
@@ -96,8 +97,8 @@ fun SeasonScreen(
             viewModel.onAction(action)
         },
         onEditImages = navigateToEditImages,
-        onRetry = { viewModel.loadSeason(seasonId = seasonId) },
-        onRefresh = { viewModel.loadSeason(seasonId = seasonId, fromPull = true) },
+        onRetry = { viewModel.load(seasonId) },
+        onRefresh = { viewModel.load(seasonId, fromPull = true) },
     )
 }
 
@@ -196,16 +197,21 @@ private fun SeasonScreenLayout(
                                                     )
                                                     .joinToString(" • "),
                                             labels =
-                                                listOf(
-                                                    stringResource(
-                                                        CoreR.string.items_count,
-                                                        state.episodes.size,
-                                                    )
+                                                listOfNotNull(
+                                                    if (
+                                                        state.detailsLoaded ||
+                                                            state.episodes.isNotEmpty()
+                                                    ) {
+                                                        stringResource(
+                                                            CoreR.string.items_count,
+                                                            state.episodes.size,
+                                                        )
+                                                    } else {
+                                                        null
+                                                    }
                                                 ),
                                             ageRating = state.seriesOfficialRating,
                                             rating = state.seriesCommunityRating,
-                                            badgesLoading = !state.detailsLoaded,
-                                            factsLoading = !state.detailsLoaded,
                                             onPlayClick = { startFromBeginning ->
                                                 onAction(
                                                     SeasonAction.Play(
@@ -232,55 +238,66 @@ private fun SeasonScreenLayout(
                                                 )
                                             },
                                             canPlay = state.episodes.isNotEmpty(),
-                                            animateEntrance = true,
                                         )
                                     },
                                 )
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                if (season.overview.isNotBlank()) {
-                                    Column(
-                                        modifier =
-                                            Modifier.padding(start = paddingStart, end = paddingEnd)
-                                                .appearOnLoad(index = 0)
-                                    ) {
-                                        OverviewText(
-                                            text = season.overview,
-                                            maxCollapsedLines = 3,
-                                        )
-                                    }
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
+                            }
+                            if (!state.detailsLoaded && state.error == null) {
+                                item(key = "season-body-skeleton") {
+                                    DetailSkeleton(
+                                        kind = SkeletonKind.SEASON,
+                                        includeHeader = false,
+                                        scrollable = false,
                                     )
                                 }
-                            }
-                            itemsIndexed(
-                                items = state.episodes.chunked(episodeColumns),
-                                key = { _, rowEpisodes -> rowEpisodes.first().id },
-                            ) { rowIndex, rowEpisodes ->
-                                Row(
-                                    modifier =
-                                        Modifier.fillMaxWidth()
-                                            .padding(start = paddingStart, end = paddingEnd)
-                                            .animateItem()
-                                            .appearOnLoad(index = rowIndex + 1, lift = 8.dp),
-                                    horizontalArrangement =
-                                        Arrangement.spacedBy(LocalGridGap.current),
-                                ) {
-                                    rowEpisodes.forEach { episode ->
-                                        EpisodeGridCard(
-                                            episode = episode,
-                                            onClick = {
-                                                onAction(SeasonAction.NavigateToItem(episode))
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                        )
+                            } else {
+                                if (season.overview.isNotBlank()) {
+                                    item(key = "season-overview") {
+                                        Column(
+                                            modifier =
+                                                Modifier.padding(
+                                                        start = paddingStart,
+                                                        end = paddingEnd,
+                                                    )
+                                                    .appearOnLoad(index = 0)
+                                        ) {
+                                            Text(
+                                                text = stringResource(CoreR.string.overview_label),
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                            OverviewText(
+                                                text = season.overview,
+                                                maxCollapsedLines = 3,
+                                            )
+                                        }
                                     }
-                                    repeat(episodeColumns - rowEpisodes.size) {
-                                        Spacer(Modifier.weight(1f))
+                                }
+                                itemsIndexed(
+                                    items = state.episodes.chunked(episodeColumns),
+                                    key = { _, rowEpisodes -> rowEpisodes.first().id },
+                                ) { rowIndex, rowEpisodes ->
+                                    Row(
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .padding(start = paddingStart, end = paddingEnd)
+                                                .animateItem()
+                                                .appearOnLoad(index = rowIndex + 1, lift = 8.dp),
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(LocalGridGap.current),
+                                    ) {
+                                        rowEpisodes.forEach { episode ->
+                                            EpisodeGridCard(
+                                                episode = episode,
+                                                onClick = {
+                                                    onAction(SeasonAction.NavigateToItem(episode))
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        repeat(episodeColumns - rowEpisodes.size) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
                                     }
                                 }
                             }

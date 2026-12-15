@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionAction
@@ -34,6 +34,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
+import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
@@ -72,11 +73,15 @@ fun CollectionScreen(
     navigateToEditImages: (itemId: UUID) -> Unit,
     viewModel: CollectionViewModel = hiltViewModel(),
 ) {
+    remember(collectionId) { viewModel.seed(collectionId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playbackLauncher = LocalPlaybackLauncher.current
 
-    LaunchedEffect(true) { viewModel.loadItems(collectionId) }
-    OfflineModeReload { viewModel.loadItems(collectionId, force = true) }
+    LifecycleResumeEffect(collectionId) {
+        viewModel.load(collectionId)
+        onPauseOrDispose {}
+    }
+    OfflineModeReload { viewModel.load(collectionId) }
 
     CollectionDetailLayout(
         state = state,
@@ -103,7 +108,8 @@ fun CollectionScreen(
         onTogglePlayed = { viewModel.setPlayed(!(state.collection?.played ?: false)) },
         onToggleFavorite = { viewModel.setFavorite(!(state.collection?.favorite ?: false)) },
         onToggleDisplayField = viewModel::toggleDisplayField,
-        onRefresh = { viewModel.retry(collectionId) },
+        onRetry = { viewModel.load(collectionId) },
+        onRefresh = { viewModel.load(collectionId, fromPull = true) },
     )
 }
 
@@ -118,6 +124,7 @@ private fun CollectionDetailLayout(
     onToggleFavorite: () -> Unit = {},
     onToggleDisplayField: (ListDisplayField) -> Unit = {},
     onRefresh: () -> Unit = {},
+    onRetry: () -> Unit = onRefresh,
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
 ) {
     val safePadding = rememberSafePadding()
@@ -172,7 +179,7 @@ private fun CollectionDetailLayout(
         }
     ) {
         AppPullToRefreshBox(
-            isRefreshing = state.isLoading && state.collection != null,
+            isRefreshing = state.isRefreshing,
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
             state = pullToRefreshState,
@@ -181,19 +188,24 @@ private fun CollectionDetailLayout(
             // A collection that is not cached yet loads behind a page silhouette; a cached header
             // stays visible while its item grid refreshes.
             SkeletonCrossfade(
-                contentReady = state.collection != null || !state.isLoading,
+                contentReady = state.collection != null,
                 modifier = Modifier.fillMaxSize(),
                 placeholder = {
-                    CollectionPageSkeleton(
-                        paddingStart = paddingStart,
-                        paddingEnd = paddingEnd,
-                        paddingBottom = paddingBottom,
-                    )
+                    val error = state.error
+                    if (error != null) {
+                        FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
+                    } else {
+                        CollectionPageSkeleton(
+                            paddingStart = paddingStart,
+                            paddingEnd = paddingEnd,
+                            paddingBottom = paddingBottom,
+                        )
+                    }
                 },
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     state.collection
-                        ?.takeIf { state.items.isNotEmpty() || state.isLoading }
+                        ?.takeIf { state.items.isNotEmpty() || !state.detailsLoaded }
                         ?.let { collection ->
                             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                                 ItemHeader(
@@ -204,14 +216,19 @@ private fun CollectionDetailLayout(
                                             item = collection,
                                             paddingStart = paddingStart,
                                             paddingEnd = paddingEnd,
-                                            badgesLoading = !state.detailsLoaded,
-                                            factsLoading = !state.detailsLoaded,
                                             facts =
                                                 listOfNotNull(
-                                                        stringResource(
-                                                            CoreR.string.items_count,
-                                                            state.items.size,
-                                                        ),
+                                                        if (
+                                                            state.detailsLoaded ||
+                                                                state.items.isNotEmpty()
+                                                        ) {
+                                                            stringResource(
+                                                                CoreR.string.items_count,
+                                                                state.items.size,
+                                                            )
+                                                        } else {
+                                                            null
+                                                        },
                                                         yearRange,
                                                     )
                                                     .joinToString(" • "),
@@ -221,7 +238,6 @@ private fun CollectionDetailLayout(
                                             onShuffleClick = onShuffle,
                                             playLabel = stringResource(CoreR.string.play_all),
                                             canPlay = state.items.isNotEmpty(),
-                                            animateEntrance = true,
                                         )
                                     },
                                 )
@@ -265,7 +281,7 @@ private fun CollectionDetailLayout(
                                                 ListDisplayField.AgeRating in state.displayFields,
                                         )
                                     }
-                                } else if (state.isLoading) {
+                                } else if (!state.detailsLoaded && state.error == null) {
                                     PosterGridRowsSkeleton(
                                         modifier = Modifier.padding(itemsPadding),
                                         columns = gridColumns(GridSize.POSTER),
@@ -276,7 +292,7 @@ private fun CollectionDetailLayout(
                             }
                         }
 
-                    if (!state.isLoading && state.items.isEmpty()) {
+                    if (state.detailsLoaded && state.items.isEmpty()) {
                         EmptyState(
                             context = stringResource(CoreR.string.empty_context_items),
                             onRefresh = onRefresh,

@@ -20,7 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionAction
-import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
+import dev.hdytrfli.onigiri.feature.film.presentation.collection.MediaListState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGrid
 import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGridSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyStateOverlay
@@ -82,7 +82,7 @@ fun FavoritesScreen(
 
 @Composable
 private fun FavoritesScreenLayout(
-    state: CollectionState,
+    state: MediaListState,
     currentSongId: java.util.UUID?,
     onItemClick: (item: FindroidItem) -> Unit,
     onPlaySong: (FindroidMusicFavorite) -> Unit,
@@ -240,7 +240,7 @@ private fun FavoritesScreenLayout(
 private fun FavoritesScreenLayoutPreview() {
     FindroidTheme {
         FavoritesScreenLayout(
-            state = CollectionState(sections = mediaSections(dummyMovies)),
+            state = MediaListState(sections = mediaSections(dummyMovies)),
             currentSongId = null,
             onItemClick = {},
             onPlaySong = {},

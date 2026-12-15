@@ -14,13 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -30,6 +31,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonBodySkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonCreditStats
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonProfileHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonSkeleton
@@ -64,10 +66,14 @@ fun PersonScreen(
     navigateToItem: (item: FindroidItem) -> Unit,
     viewModel: PersonViewModel = hiltViewModel(),
 ) {
+    remember(personId) { viewModel.seed(personId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadPerson(personId) }
-    OfflineModeReload { viewModel.loadPerson(personId) }
+    LifecycleResumeEffect(personId) {
+        viewModel.load(personId)
+        onPauseOrDispose {}
+    }
+    OfflineModeReload { viewModel.load(personId) }
 
     PersonScreenLayout(
         state = state,
@@ -79,8 +85,8 @@ fun PersonScreen(
                 is PersonAction.NavigateToItem -> navigateToItem(action.item)
             }
         },
-        onRetry = { viewModel.loadPerson(personId) },
-        onRefresh = { viewModel.loadPerson(personId, fromPull = true) },
+        onRetry = { viewModel.load(personId) },
+        onRefresh = { viewModel.load(personId, fromPull = true) },
     )
 }
 
@@ -163,88 +169,96 @@ private fun PersonScreenLayout(
                             topPadding = paddingTop,
                             contentPadding = itemsPadding,
                             creditStats =
-                                PersonCreditStats(
-                                    movies = state.starredInMovies.size,
-                                    shows = state.starredInShows.size,
-                                    episodes = state.starredInEpisodes.size,
-                                    books = state.books.size,
-                                    audiobooks = state.audiobooks.size,
-                                ),
+                                if (state.detailsLoaded || state.error != null) {
+                                    PersonCreditStats(
+                                        movies = state.starredInMovies.size,
+                                        shows = state.starredInShows.size,
+                                        episodes = state.starredInEpisodes.size,
+                                        books = state.books.size,
+                                        audiobooks = state.audiobooks.size,
+                                    )
+                                } else {
+                                    null
+                                },
                             isAuthor = isAuthor,
                             scrollState = scrollState,
                             wideLayout = wide,
                         )
 
-                        if (person.overview.isNotBlank()) {
-                            OverviewText(
-                                text = person.overview,
-                                modifier = Modifier.padding(itemsPadding),
-                                maxCollapsedLines = 3,
-                            )
-                        }
+                        if (!state.detailsLoaded && state.error == null) {
+                            PersonBodySkeleton()
+                        } else {
+                            if (person.overview.isNotBlank()) {
+                                OverviewText(
+                                    text = person.overview,
+                                    modifier = Modifier.padding(itemsPadding),
+                                    maxCollapsedLines = 3,
+                                )
+                            }
 
-                        Spacer(Modifier.height(MaterialTheme.spacings.default))
+                            Spacer(Modifier.height(MaterialTheme.spacings.default))
 
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(MaterialTheme.spacings.default)
-                        ) {
-                            PersonSection(
-                                title = stringResource(CoreR.string.movies_label),
-                                items = state.starredInMovies,
-                                thumbnail = false,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 1,
-                            )
-                            PersonSection(
-                                title = stringResource(CoreR.string.shows_label),
-                                items = state.starredInShows,
-                                thumbnail = false,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 2,
-                            )
-                            PersonSection(
-                                title = stringResource(CoreR.string.episodes_label),
-                                items = state.starredInEpisodes,
-                                thumbnail = true,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 3,
-                            )
-                            PersonSection(
-                                title = stringResource(CoreR.string.trailers_label),
-                                items = state.starredInTrailers,
-                                thumbnail = true,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 4,
-                            )
-                            PersonSection(
-                                title = stringResource(CoreR.string.music_videos_label),
-                                items = state.starredInMusicVideos,
-                                thumbnail = true,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 5,
-                            )
-                            PersonSection(
-                                title = stringResource(CoreR.string.audiobooks_label),
-                                items = state.audiobooks,
-                                thumbnail = false,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 6,
-                            )
-                            PersonSection(
-                                title = stringResource(CoreR.string.books_label),
-                                items = state.books,
-                                thumbnail = false,
-                                itemsPadding = itemsPadding,
-                                onItemClick = openItem,
-                                index = 6,
-                            )
+                            Column(
+                                verticalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.default)
+                            ) {
+                                PersonSection(
+                                    title = stringResource(CoreR.string.movies_label),
+                                    items = state.starredInMovies,
+                                    thumbnail = false,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 1,
+                                )
+                                PersonSection(
+                                    title = stringResource(CoreR.string.shows_label),
+                                    items = state.starredInShows,
+                                    thumbnail = false,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 2,
+                                )
+                                PersonSection(
+                                    title = stringResource(CoreR.string.episodes_label),
+                                    items = state.starredInEpisodes,
+                                    thumbnail = true,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 3,
+                                )
+                                PersonSection(
+                                    title = stringResource(CoreR.string.trailers_label),
+                                    items = state.starredInTrailers,
+                                    thumbnail = true,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 4,
+                                )
+                                PersonSection(
+                                    title = stringResource(CoreR.string.music_videos_label),
+                                    items = state.starredInMusicVideos,
+                                    thumbnail = true,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 5,
+                                )
+                                PersonSection(
+                                    title = stringResource(CoreR.string.audiobooks_label),
+                                    items = state.audiobooks,
+                                    thumbnail = false,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 6,
+                                )
+                                PersonSection(
+                                    title = stringResource(CoreR.string.books_label),
+                                    items = state.books,
+                                    thumbnail = false,
+                                    itemsPadding = itemsPadding,
+                                    onItemClick = openItem,
+                                    index = 7,
+                                )
+                            }
                         }
 
                         Spacer(Modifier.height(paddingBottom))

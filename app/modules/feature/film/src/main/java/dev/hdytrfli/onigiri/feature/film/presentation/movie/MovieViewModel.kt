@@ -4,19 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.models.FindroidMovie
-import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.PersonKind
@@ -33,82 +35,94 @@ constructor(
     private val _state = MutableStateFlow(MovieState())
     val state = _state.asStateFlow()
 
+    private val loader = DetailLoadRunner()
+
     lateinit var movieId: UUID
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(movieId: UUID) {
-        ItemPreviewCache.getAs<FindroidMovie>(movieId)?.let { cached ->
-            _state.value = _state.value.copy(movie = cached)
+        this.movieId = movieId
+        val existing = _state.value.movie
+        if (existing != null) {
+            if (existing.id == movieId) return
+            _state.update { MovieState() }
+        }
+        DetailPreviewCache.getAs<FindroidMovie>(movieId)?.let { cached ->
+            _state.update { it.copy(movie = cached) }
         }
     }
 
-    fun loadMovie(movieId: UUID, fromPull: Boolean = false) {
+    fun load(movieId: UUID, fromPull: Boolean = false) {
         seed(movieId)
-        this.movieId = movieId
-        viewModelScope.launch {
-            _state.emit(
-                _state.value.copy(
+        loader.launch(
+            scope = viewModelScope,
+            state = _state,
+            fromPull = fromPull,
+            hasContent = { it.movie != null },
+            start = { s, refreshing -> s.copy(error = null, isRefreshing = refreshing) },
+            fail = { s, e -> s.copy(error = e, isRefreshing = false) },
+        ) {
+            val movie = repository.getMovie(movieId)
+            val actors = getActors(movie)
+            val guestStars = getGuestStars(movie)
+            val director = getDirector(movie)
+            val writers = getWriters(movie)
+            val source = movie.sources.firstOrNull()
+            val metadata = source?.let { videoMetadataParser.parse(it) }
+            // The header, cast and crew appear as soon as the item itself arrives.
+            _state.update { s ->
+                s.copy(
+                    movie = movie,
+                    detailsLoaded = true,
+                    guestStars = guestStars,
+                    actors = actors,
+                    director = director,
+                    writers = writers,
+                    videoMetadata = metadata,
+                    isRefreshing = false,
                     error = null,
-                    isRefreshing = fromPull && _state.value.movie != null,
                 )
-            )
-            try {
-                val movie = repository.getMovie(movieId)
-                val actors = getActors(movie)
-                // The header, cast and crew appear as soon as the item itself arrives.
-                _state.emit(
-                    _state.value.copy(
-                        movie = movie,
-                        detailsLoaded = true,
-                        guestStars = getGuestStars(movie),
-                        actors = actors,
-                        director = getDirector(movie),
-                        writers = getWriters(movie),
-                    )
-                )
-                val source = movie.sources.firstOrNull()
-                if (source != null) {
-                    val metadata = videoMetadataParser.parse(source)
-                    _state.emit(_state.value.copy(videoMetadata = metadata))
-                }
-                val showRecommendations =
-                    appPreferences.getValue(appPreferences.showRecommendations)
-                if (!showRecommendations) {
-                    _state.emit(_state.value.copy(showRecommendations = false))
-                } else {
-                    coroutineScope {
-                        launch {
-                            val recommendations = runCatching {
-                                repository.getSimilarItems(movieId)
-                            }
-                                .getOrDefault(emptyList())
-                            _state.emit(
-                                _state.value.copy(
+            }
+            DetailPreviewCache.put(movie)
+            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
+            if (!showRecommendations) {
+                _state.update { it.copy(showRecommendations = false) }
+            } else {
+                coroutineScope {
+                    launch {
+                        _state.loadSection(
+                            fetch = { repository.getSimilarItems(movieId) },
+                            apply = { s, recommendations ->
+                                s.copy(
                                     recommendations = recommendations,
                                     recommendationsLoaded = true,
                                     showRecommendations = true,
                                 )
-                            )
-                        }
-                        launch {
-                            val collections = runCatching {
-                                repository.getItemCollections(movieId)
-                            }
-                                .getOrDefault(emptyList())
-                            _state.emit(
-                                _state.value.copy(
+                            },
+                            onFailure = { s ->
+                                if (!s.recommendationsLoaded) {
+                                    s.copy(recommendationsLoaded = true)
+                                } else {
+                                    s
+                                }
+                            },
+                        )
+                    }
+                    launch {
+                        _state.loadSection(
+                            fetch = { repository.getItemCollections(movieId) },
+                            apply = { s, collections ->
+                                s.copy(
                                     collections = collections,
                                     collectionsLoaded = true,
                                 )
-                            )
-                        }
+                            },
+                            onFailure = { s ->
+                                if (!s.collectionsLoaded) s.copy(collectionsLoaded = true) else s
+                            },
+                        )
                     }
                 }
-                _state.emit(_state.value.copy(isRefreshing = false))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e, isRefreshing = false))
             }
         }
     }
@@ -140,22 +154,25 @@ constructor(
     fun onAction(action: MovieAction) {
         when (action) {
             is MovieAction.MarkAsPlayed -> {
-                _state.value =
-                    _state.value.copy(
-                        movie = _state.value.movie?.copy(played = true, playbackPositionTicks = 0)
-                    )
+                _state.update { s ->
+                    s.copy(movie = s.movie?.copy(played = true, playbackPositionTicks = 0))
+                }
+                _state.value.movie?.let { DetailPreviewCache.put(it) }
                 mutate { repository.markAsPlayed(movieId) }
             }
             is MovieAction.UnmarkAsPlayed -> {
-                _state.value = _state.value.copy(movie = _state.value.movie?.copy(played = false))
+                _state.update { s -> s.copy(movie = s.movie?.copy(played = false)) }
+                _state.value.movie?.let { DetailPreviewCache.put(it) }
                 mutate { repository.markAsUnplayed(movieId) }
             }
             is MovieAction.MarkAsFavorite -> {
-                _state.value = _state.value.copy(movie = _state.value.movie?.copy(favorite = true))
+                _state.update { s -> s.copy(movie = s.movie?.copy(favorite = true)) }
+                _state.value.movie?.let { DetailPreviewCache.put(it) }
                 mutate { repository.markAsFavorite(movieId) }
             }
             is MovieAction.UnmarkAsFavorite -> {
-                _state.value = _state.value.copy(movie = _state.value.movie?.copy(favorite = false))
+                _state.update { s -> s.copy(movie = s.movie?.copy(favorite = false)) }
+                _state.value.movie?.let { DetailPreviewCache.put(it) }
                 mutate { repository.unmarkAsFavorite(movieId) }
             }
             else -> Unit

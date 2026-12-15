@@ -81,15 +81,15 @@ fun BookDetailScreen(
     val pullToRefreshState = rememberPullToRefreshState()
 
     LifecycleResumeEffect(bookId) {
-        viewModel.load(bookId, force = true)
+        viewModel.load(bookId)
         onPauseOrDispose {}
     }
-    OfflineModeReload { viewModel.load(bookId, force = true) }
+    OfflineModeReload { viewModel.load(bookId) }
     LaunchedEffect(state.item) { state.item?.let { item -> downloaderViewModel.update(item) } }
     ObserveAsEvents(downloaderViewModel.events) { event ->
         when (event) {
             is DownloaderEvent.Successful,
-            is DownloaderEvent.Deleted -> viewModel.load(bookId, force = true)
+            is DownloaderEvent.Deleted -> viewModel.load(bookId)
         }
     }
 
@@ -145,12 +145,12 @@ fun BookDetailScreen(
     ) {
         AppPullToRefreshBox(
             isRefreshing = state.isRefreshing,
-            onRefresh = { viewModel.load(bookId, force = true, fromPull = true) },
+            onRefresh = { viewModel.load(bookId, fromPull = true) },
             state = pullToRefreshState,
             translateContent = false,
         ) {
             SkeletonCrossfade(
-                contentReady = state.error == null && !state.isLoading && state.item != null,
+                contentReady = state.item != null,
                 placeholder = {
                     val error = state.error
                     if (error != null) {
@@ -189,8 +189,6 @@ fun BookDetailScreen(
                                     item = item,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,
-                                    badgesLoading = !state.detailsLoaded,
-                                    factsLoading = !state.detailsLoaded,
                                     labels =
                                         listOfNotNull(
                                             if (item.isAudiobook) {
@@ -245,56 +243,64 @@ fun BookDetailScreen(
                                             downloadAvailable = true,
                                         )
                                     },
-                                    animateEntrance = true,
                                 )
                             }
-                            Column(
-                                modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
-                            ) {
-                                Column(modifier = Modifier.appearOnLoad(index = 0)) {
-                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                    Text(
-                                        text = stringResource(CoreR.string.overview_label),
-                                        style = MaterialTheme.typography.titleMedium,
+                            if (!state.detailsLoaded && state.error == null) {
+                                DetailSkeleton(
+                                    kind = SkeletonKind.BOOK,
+                                    includeHeader = false,
+                                    scrollable = false,
+                                )
+                            } else {
+                                Column(
+                                    modifier =
+                                        Modifier.padding(start = paddingStart, end = paddingEnd)
+                                ) {
+                                    Column(modifier = Modifier.appearOnLoad(index = 0)) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Text(
+                                            text = stringResource(CoreR.string.overview_label),
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                        OverviewText(text = item.overview, maxCollapsedLines = 4)
+                                    }
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    InfoRows(
+                                        rows =
+                                            listOf(
+                                                stringResource(R.string.book_info_year) to
+                                                    (item.productionYear ?: item.premiereDate?.year)
+                                                        ?.toString()
+                                                        .orEmpty(),
+                                                stringResource(R.string.book_info_author) to
+                                                    item.people
+                                                        .filter { it.type == PersonKind.AUTHOR }
+                                                        .ifEmpty { item.people }
+                                                        .joinToString(", ") { it.name },
+                                                stringResource(R.string.book_info_publisher) to
+                                                    item.studios.joinToString(", "),
+                                            ),
+                                        modifier = Modifier.appearOnLoad(index = 1),
                                     )
-                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                    OverviewText(text = item.overview, maxCollapsedLines = 4)
+                                    if (item.people.isNotEmpty()) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    }
                                 }
-                                Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                InfoRows(
-                                    rows =
-                                        listOf(
-                                            stringResource(R.string.book_info_year) to
-                                                (item.productionYear ?: item.premiereDate?.year)
-                                                    ?.toString()
-                                                    .orEmpty(),
-                                            stringResource(R.string.book_info_author) to
-                                                item.people
-                                                    .filter { it.type == PersonKind.AUTHOR }
-                                                    .ifEmpty { item.people }
-                                                    .joinToString(", ") { it.name },
-                                            stringResource(R.string.book_info_publisher) to
-                                                item.studios.joinToString(", "),
-                                        ),
-                                    modifier = Modifier.appearOnLoad(index = 1),
-                                )
                                 if (item.people.isNotEmpty()) {
-                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    ActorsRow(
+                                        actors = item.people,
+                                        onActorClick = onAuthorClick,
+                                        contentPadding =
+                                            androidx.compose.foundation.layout.PaddingValues(
+                                                start = paddingStart,
+                                                end = paddingEnd,
+                                            ),
+                                        titleRes = CoreR.string.authors,
+                                        modifier = Modifier.appearOnLoad(index = 2),
+                                    )
                                 }
-                            }
-                            if (item.people.isNotEmpty()) {
-                                ActorsRow(
-                                    actors = item.people,
-                                    onActorClick = onAuthorClick,
-                                    contentPadding =
-                                        androidx.compose.foundation.layout.PaddingValues(
-                                            start = paddingStart,
-                                            end = paddingEnd,
-                                        ),
-                                    titleRes = CoreR.string.authors,
-                                    modifier = Modifier.appearOnLoad(index = 2),
-                                )
                             }
                         }
                     }

@@ -19,7 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionAction
-import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
+import dev.hdytrfli.onigiri.feature.film.presentation.collection.MediaListState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGrid
 import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGridSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyStateOverlay
@@ -92,7 +92,7 @@ fun DownloadsContent(
 
 @Composable
 private fun DownloadsContentLayout(
-    state: CollectionState,
+    state: MediaListState,
     onAction: (CollectionAction) -> Unit,
     onRefresh: () -> Unit = {},
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
@@ -165,7 +165,7 @@ private fun DownloadsContentLayout(
 private fun DownloadsContentLayoutPreview() {
     FindroidTheme {
         DownloadsContentLayout(
-            state = CollectionState(sections = mediaSections(dummyMovies)),
+            state = MediaListState(sections = mediaSections(dummyMovies)),
             onAction = {},
         )
     }
