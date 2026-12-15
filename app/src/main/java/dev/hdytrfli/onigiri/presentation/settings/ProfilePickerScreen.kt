@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -16,6 +18,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -574,9 +579,20 @@ private fun ProfileCard(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
+    val currentScale = remember { Animatable(1f) }
+    LaunchedEffect(profile.isCurrent) {
+        if (profile.isCurrent) {
+            currentScale.snapTo(0.92f)
+            currentScale.animateTo(1f, animationSpec = AppMotion.defaultSpatial())
+        }
+    }
 
     Column(
-        modifier = modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
+        modifier =
+            modifier.width(width).padding(vertical = MaterialTheme.spacings.small).graphicsLayer {
+                scaleX = currentScale.value
+                scaleY = currentScale.value
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
@@ -770,6 +786,13 @@ private fun AddProfileCard(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val plusRotation by
+        animateFloatAsState(
+            targetValue = if (pressed) 90f else 0f,
+            animationSpec = AppMotion.defaultSpatial(),
+            label = "add-profile-plus-rotation",
+        )
     Column(
         modifier = modifier.width(width).padding(vertical = MaterialTheme.spacings.small),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -792,7 +815,7 @@ private fun AddProfileCard(
                 painter = painterResource(CoreR.drawable.ic_plus),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = plusRotation },
             )
         }
         Text(
