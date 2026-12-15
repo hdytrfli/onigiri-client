@@ -171,7 +171,7 @@ private fun DialogContent(
 }
 
 @Composable
-private fun DialogHeader(title: String, description: String?) {
+internal fun DialogHeader(title: String, description: String?) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)) {
         Text(text = title, style = MaterialTheme.typography.titleMedium)
         if (!description.isNullOrBlank() && description != title) {

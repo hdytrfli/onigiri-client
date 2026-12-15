@@ -255,6 +255,7 @@
     <string name="edit_images">Edit images</string>
     <string name="search_images">Search images</string>
     <string name="more_options">More options</string>
+    <string name="menu_options_summary">Choose an action</string>
     <string name="replace">Replace</string>
     <string name="make_primary">Primary</string>
     <string name="no_image">No image</string>

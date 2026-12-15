@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import dev.hdytrfli.onigiri.core.R as CoreR
 
 /** Width shared by the app's dropdown menus, including the editor's per-tile menu. */
 val MenuWidth = 220.dp
@@ -38,11 +41,15 @@ fun AppDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String? = null,
+    description: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (useBottomSheetForPopups()) {
         if (expanded) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val sheetTitle = title ?: stringResource(CoreR.string.more_options)
+            val sheetDescription = description ?: stringResource(CoreR.string.menu_options_summary)
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
                 sheetState = sheetState,
@@ -51,10 +58,14 @@ fun AppDropdownMenu(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
-                    content = content,
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    DialogHeader(title = sheetTitle, description = sheetDescription)
+                    HorizontalDivider()
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        content = content,
+                    )
+                }
             }
         }
         return
