@@ -89,7 +89,7 @@ fun ItemCard(
             else -> null
         }?.takeIf { it > 0 }
     val isCollection = item is FindroidCollection || item is FindroidBoxSet
-    val onRefreshRequest = LocalRefreshMetadataRequest.current
+    val onActionsRequest = LocalItemActionsRequest.current
 
     val width =
         when (direction) {
@@ -107,7 +107,7 @@ fun ItemCard(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
                     onClick = { onClick(item) },
-                    onLongClick = { onRefreshRequest(item.id) },
+                    onLongClick = { onActionsRequest(item) },
                 )
     ) {
         Surface(shape = MaterialTheme.shapes.small) {

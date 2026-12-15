@@ -68,7 +68,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.SeasonScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowsScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.SubtitleSearchScreen
-import dev.hdytrfli.onigiri.feature.film.presentation.components.RefreshMetadataHost
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemActionsHost
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeSearchResult
 import dev.hdytrfli.onigiri.feature.film.presentation.music.AlbumDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.ArtistDetailScreen
@@ -405,7 +405,7 @@ private fun MainNavigation(
             !hidesNavigationSuite &&
                 (suiteType == NavigationSuiteType.NavigationRail ||
                     currentRoute.drawsNavigationSuite(tabRoutes))
-        RefreshMetadataHost {
+        ItemActionsHost {
             Box(modifier = Modifier.fillMaxSize()) {
                 // The permanent tablet rail reserves its space once, for every page.
                 Box(
