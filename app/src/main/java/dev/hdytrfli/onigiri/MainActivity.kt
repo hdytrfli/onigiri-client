@@ -38,6 +38,7 @@ import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPredictiveBack
 import dev.hdytrfli.onigiri.ui.utils.LocalSetOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
+import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
 import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
 import dev.hdytrfli.onigiri.viewmodels.MainViewModel
 import javax.inject.Inject
@@ -127,6 +128,7 @@ class MainActivity : AppCompatActivity() {
                             LocalImageSearchAllLanguages provides state.imageSearchAllLanguages,
                             LocalEpisodeShowBackdrop provides state.episodeShowBackdrop,
                             LocalUseOriginalTitles provides state.useOriginalTitles,
+                            LocalShowTitleText provides state.showTitleText,
                         ) {
                             NavigationRoot(
                                 hasServers = state.hasServers,

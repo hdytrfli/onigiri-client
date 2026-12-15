@@ -306,5 +306,5 @@
     <string name="pref_episode_backdrop">Episode backdrop</string>
     <string name="pref_episode_backdrop_summary">Image used behind an episode: its still or the show backdrop</string>
     <string name="pref_title_display">Title display</string>
-    <string name="pref_title_display_summary">Use the localized title or the original title in detail headers and the player</string>
+    <string name="pref_title_display_summary">Use the localized title, the original title, or hide the title text</string>
 </resources>

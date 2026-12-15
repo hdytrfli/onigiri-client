@@ -30,6 +30,7 @@ import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
+import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
 import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
 import dev.hdytrfli.onigiri.ui.utils.rememberResolvedTitle
 import kotlinx.coroutines.delay
@@ -130,12 +131,15 @@ fun HeaderFacts(
                 stringResource(CoreR.string.seasons_count, count)
             }
         } ?: duration
+    val showTitleText = LocalShowTitleText.current
     val alternateTitle =
-        if (LocalUseOriginalTitles.current) {
-            item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
-        } else {
-            item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
+        when {
+            !showTitleText -> null
+            LocalUseOriginalTitles.current ->
+                item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
+            else -> item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
         }
+    val leadingFact = if (showTitleText) alternateTitle ?: kind else null
     val facts =
         factsOverride
             ?: when (item) {
@@ -159,8 +163,7 @@ fun HeaderFacts(
                         )
                         .joinToString(" • ")
                 else ->
-                    listOfNotNull(alternateTitle ?: kind, secondaryFact, year?.toString())
-                        .joinToString(" • ")
+                    listOfNotNull(leadingFact, secondaryFact, year?.toString()).joinToString(" • ")
             }
     val officialRating =
         when (item) {

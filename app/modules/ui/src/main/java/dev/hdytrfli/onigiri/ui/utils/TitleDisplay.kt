@@ -6,8 +6,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 
-/** Whether headers prefer the original title/logo over the localized title text. */
+/** Whether headers prefer the original title text over the localized title text. */
 val LocalUseOriginalTitles = compositionLocalOf { false }
+
+/** Whether headers show the secondary title text below the logo at all. */
+val LocalShowTitleText = compositionLocalOf { true }
 
 /** The title text and logo actually shown by a header or title slot. */
 @Immutable data class ResolvedTitle(val text: String, val logoUri: Uri?)
