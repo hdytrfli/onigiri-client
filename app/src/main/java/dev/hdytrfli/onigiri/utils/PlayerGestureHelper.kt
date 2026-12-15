@@ -431,7 +431,10 @@ class PlayerGestureHelper(
 
                         if (!brightnessHudShown) {
                             brightnessHudShown = true
-                            showGestureHud(activity.binding.gestureBrightnessLayout, fromLeft = false)
+                            showGestureHud(
+                                activity.binding.gestureBrightnessLayout,
+                                fromLeft = false,
+                            )
                         }
                         activity.binding.gestureBrightnessProgressBar.max =
                             BRIGHTNESS_OVERRIDE_FULL.times(100).toInt()
