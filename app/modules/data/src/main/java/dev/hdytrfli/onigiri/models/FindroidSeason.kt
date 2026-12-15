@@ -30,6 +30,8 @@ data class FindroidSeason(
     override val unplayedItemCount: Int?,
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter> = emptyList(),
+    val communityRating: Float? = null,
+    val officialRating: String? = null,
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): FindroidSeason {
@@ -50,6 +52,8 @@ fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): Findro
         seriesName = seriesName.orEmpty(),
         productionYear = productionYear,
         images = toFindroidImages(jellyfinRepository),
+        communityRating = communityRating,
+        officialRating = officialRating,
     )
 }
 

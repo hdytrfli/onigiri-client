@@ -39,6 +39,7 @@ import dev.hdytrfli.onigiri.models.FindroidCollection
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
+import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.isDownloaded
 import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
@@ -66,6 +67,7 @@ fun ItemCard(
         when (item) {
             is FindroidMovie -> item.productionYear ?: item.premiereDate?.year
             is FindroidShow -> item.productionYear
+            is FindroidSeason -> item.productionYear
             is FindroidBook -> item.productionYear ?: item.premiereDate?.year
             else -> null
         }
@@ -73,12 +75,14 @@ fun ItemCard(
         when (item) {
             is FindroidMovie -> item.communityRating
             is FindroidShow -> item.communityRating
+            is FindroidSeason -> item.communityRating
             else -> null
         }
     val ageRating =
         when (item) {
             is FindroidMovie -> item.officialRating
             is FindroidShow -> item.officialRating
+            is FindroidSeason -> item.officialRating
             else -> null
         }?.takeIf { it.isNotBlank() }
     // Collections carry no rating; their card shows how many items are inside instead.
