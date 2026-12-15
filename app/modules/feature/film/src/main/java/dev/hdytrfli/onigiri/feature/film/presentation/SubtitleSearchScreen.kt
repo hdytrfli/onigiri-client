@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -195,9 +196,18 @@ private fun SubtitleSearchScreenLayout(
                     }
 
                     item {
-                        SettingsSection(title = stringResource(CoreR.string.existing_subtitles)) {
+                        val existingLoading = state.isLoading && state.existing.isEmpty()
+                        SettingsSection(
+                            title = stringResource(CoreR.string.existing_subtitles),
+                            containerColor =
+                                if (!existingLoading && state.existing.isEmpty()) {
+                                    Color.Transparent
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                },
+                        ) {
                             when {
-                                state.isLoading && state.existing.isEmpty() -> {
+                                existingLoading -> {
                                     ExistingSubtitlesSkeleton()
                                 }
                                 state.existing.isEmpty() -> {
@@ -252,7 +262,8 @@ private fun SubtitleSearchScreenLayout(
                     } else {
                         item {
                             SettingsSection(
-                                title = stringResource(CoreR.string.available_subtitles)
+                                title = stringResource(CoreR.string.available_subtitles),
+                                containerColor = Color.Transparent,
                             ) {
                                 SubtitleEmptyState(
                                     text =
@@ -295,6 +306,7 @@ private fun SubtitleSearchScreenLayout(
 @Composable
 private fun SettingsSection(
     title: String? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = Modifier.widthIn(max = Dimens.contentMaxWidth)) {
@@ -308,10 +320,7 @@ private fun SettingsSection(
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
+            colors = CardDefaults.cardColors(containerColor = containerColor),
             content = content,
         )
     }
@@ -352,7 +361,6 @@ private fun SubtitleInfoDialog(info: RemoteSubtitleInfo, onDismiss: () -> Unit) 
     BaseDialog(
         title = stringResource(CoreR.string.subtitle_details),
         onDismiss = onDismiss,
-        negativeButton = {},
         positiveButton = {
             AppButton(onClick = onDismiss) { Text(stringResource(CoreR.string.close)) }
         },
