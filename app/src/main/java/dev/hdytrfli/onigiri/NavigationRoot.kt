@@ -405,7 +405,14 @@ private fun MainNavigation(
             !hidesNavigationSuite &&
                 (suiteType == NavigationSuiteType.NavigationRail ||
                     currentRoute.drawsNavigationSuite(tabRoutes))
-        ItemActionsHost {
+        ItemActionsHost(
+            onOpenShow = { showId ->
+                navigator.navigateOrReuse(ShowRoute(showId = showId.toString()))
+            },
+            onOpenSeason = { seasonId ->
+                navigator.navigateOrReuse(SeasonRoute(seasonId = seasonId.toString()))
+            },
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // The permanent tablet rail reserves its space once, for every page.
                 Box(

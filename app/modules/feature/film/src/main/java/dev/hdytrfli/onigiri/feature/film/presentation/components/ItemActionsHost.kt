@@ -2,8 +2,10 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.os.Environment
 import android.os.StatFs
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,20 +26,28 @@ import dev.hdytrfli.onigiri.models.FindroidCollection
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
+import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidVideo
 import dev.hdytrfli.onigiri.models.isDownloaded
 import dev.hdytrfli.onigiri.models.isDownloading
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
+import dev.hdytrfli.onigiri.ui.components.SheetOptionGroup
+import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 /** Long-pressing a media card opens quick actions for that item. */
 val LocalItemActionsRequest = compositionLocalOf<(FindroidItem) -> Unit> { {} }
 
 @Composable
-fun ItemActionsHost(content: @Composable () -> Unit) {
+fun ItemActionsHost(
+    onOpenShow: (UUID) -> Unit = {},
+    onOpenSeason: (UUID) -> Unit = {},
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val playbackLauncher = LocalPlaybackLauncher.current
     val actionsViewModel: ItemActionsViewModel = hiltViewModel()
@@ -87,6 +97,14 @@ fun ItemActionsHost(content: @Composable () -> Unit) {
                             }
                         }
                     }
+                },
+                onOpenShow = { seriesId ->
+                    target = null
+                    onOpenShow(seriesId)
+                },
+                onOpenSeason = { seasonId ->
+                    target = null
+                    onOpenSeason(seasonId)
                 },
             )
         }
@@ -154,8 +172,18 @@ private fun ItemActionsDialog(
     onToggleFavorite: () -> Unit,
     onTogglePlayed: () -> Unit,
     onDownload: () -> Unit,
+    onOpenShow: (UUID) -> Unit,
+    onOpenSeason: (UUID) -> Unit,
 ) {
     val canPlay = item.canPlay && item.playbackKind() != null
+    val showId =
+        when (item) {
+            is FindroidEpisode -> item.seriesId
+            is FindroidSeason -> item.seriesId
+            else -> null
+        }
+    val seasonId = (item as? FindroidEpisode)?.seasonId
+    val hasNavigation = showId != null || seasonId != null
     val favoriteLabel =
         stringResource(
             if (item.favorite) CoreR.string.remove_from_favorites else CoreR.string.add_to_favorites
@@ -184,47 +212,79 @@ private fun ItemActionsDialog(
         description = stringResource(CoreR.string.menu_options_summary),
         onDismiss = onDismiss,
     ) { _ ->
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (canPlay) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+        ) {
+            SheetOptionGroup {
+                if (canPlay) {
+                    AppOptionRow(
+                        text = stringResource(CoreR.string.play),
+                        onClick = {
+                            onDismiss()
+                            onPlay()
+                        },
+                        showCheck = false,
+                        iconDrawableId = CoreR.drawable.ic_play,
+                    )
+                }
                 AppOptionRow(
-                    text = stringResource(CoreR.string.play),
+                    text = favoriteLabel,
                     onClick = {
                         onDismiss()
-                        onPlay()
+                        onToggleFavorite()
                     },
                     showCheck = false,
-                    iconDrawableId = CoreR.drawable.ic_play,
+                    iconDrawableId =
+                        if (item.favorite) CoreR.drawable.ic_heart_filled
+                        else CoreR.drawable.ic_heart,
                 )
+                AppOptionRow(
+                    text = playedLabel,
+                    onClick = {
+                        onDismiss()
+                        onTogglePlayed()
+                    },
+                    showCheck = false,
+                    iconDrawableId = CoreR.drawable.ic_check,
+                )
+                if (item.canDownload || item.isDownloading() || item.isDownloaded()) {
+                    AppOptionRow(
+                        text = downloadLabel,
+                        onClick = {
+                            onDismiss()
+                            onDownload()
+                        },
+                        showCheck = false,
+                        iconDrawableId = downloadIcon,
+                    )
+                }
             }
-            AppOptionRow(
-                text = favoriteLabel,
-                onClick = {
-                    onDismiss()
-                    onToggleFavorite()
-                },
-                showCheck = false,
-                iconDrawableId =
-                    if (item.favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
-            )
-            AppOptionRow(
-                text = playedLabel,
-                onClick = {
-                    onDismiss()
-                    onTogglePlayed()
-                },
-                showCheck = false,
-                iconDrawableId = CoreR.drawable.ic_check,
-            )
-            if (item.canDownload || item.isDownloading() || item.isDownloaded()) {
-                AppOptionRow(
-                    text = downloadLabel,
-                    onClick = {
-                        onDismiss()
-                        onDownload()
-                    },
-                    showCheck = false,
-                    iconDrawableId = downloadIcon,
-                )
+            if (hasNavigation) {
+                SheetOptionGroup {
+                    showId?.let { id ->
+                        AppOptionRow(
+                            text = stringResource(CoreR.string.show_detail),
+                            onClick = {
+                                onDismiss()
+                                onOpenShow(id)
+                            },
+                            showCheck = false,
+                            iconDrawableId = CoreR.drawable.ic_tv,
+                        )
+                    }
+                    seasonId?.let { id ->
+                        AppOptionRow(
+                            text = stringResource(CoreR.string.season_detail),
+                            onClick = {
+                                onDismiss()
+                                onOpenSeason(id)
+                            },
+                            showCheck = false,
+                            iconDrawableId = CoreR.drawable.ic_library,
+                        )
+                    }
+                }
             }
         }
     }
