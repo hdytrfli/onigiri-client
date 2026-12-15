@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,12 +34,14 @@ import dev.hdytrfli.onigiri.ui.components.SkeletonCardShape
 import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.skeleton
+import dev.hdytrfli.onigiri.ui.components.skeletonBackdrop
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pullOverscrollHeight
 
 private const val PosterAspectRatio = 0.66f
 private const val LandscapeAspectRatio = 1.77f
@@ -361,8 +362,8 @@ fun CollectionPageSkeleton(
     val pillShape = RoundedCornerShape(percent = 50)
 
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Box(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
-            Box(modifier = Modifier.fillMaxSize().skeleton(RectangleShape, skeleton))
+        Box(modifier = Modifier.fillMaxWidth().pullOverscrollHeight(headerHeight)) {
+            Box(modifier = Modifier.fillMaxSize().skeletonBackdrop(skeleton))
             Column(
                 modifier =
                     Modifier.align(if (landscape) Alignment.BottomStart else Alignment.BottomCenter)
