@@ -13,12 +13,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +47,21 @@ fun EmptyState(
     onRefresh: (() -> Unit)? = null,
 ) {
     val openDownloads = LocalOpenDownloads.current
+    val ghostMotion = rememberInfiniteTransition(label = "empty-ghost")
+    val ghostBob by
+        ghostMotion.animateFloat(
+            initialValue = -2.5f,
+            targetValue = 2.5f,
+            animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
+            label = "empty-ghost-bob",
+        )
+    val ghostTilt by
+        ghostMotion.animateFloat(
+            initialValue = -6f,
+            targetValue = 6f,
+            animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
+            label = "empty-ghost-tilt",
+        )
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -52,7 +74,11 @@ fun EmptyState(
             Icon(
                 painter = painterResource(CoreR.drawable.ic_ghost),
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
+                modifier =
+                    Modifier.size(32.dp).graphicsLayer {
+                        translationY = ghostBob.dp.toPx()
+                        rotationZ = ghostTilt
+                    },
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(MaterialTheme.spacings.medium))
