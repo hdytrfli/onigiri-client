@@ -69,6 +69,7 @@ import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
 import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import java.util.UUID
@@ -219,6 +220,19 @@ private fun AlbumDetailLayout(
                                         title = album.name,
                                         logoUri = album.images.logo,
                                     )
+                                    if (LocalShowTitleText.current) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Text(
+                                            text = album.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color =
+                                                MaterialTheme.colorScheme.onBackground.copy(
+                                                    alpha = 0.85f
+                                                ),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                     val facts =
                                         listOfNotNull(
                                                 album.artistName,
@@ -226,7 +240,15 @@ private fun AlbumDetailLayout(
                                             )
                                             .joinToString(" • ")
                                     if (facts.isNotBlank()) {
-                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Spacer(
+                                            Modifier.height(
+                                                if (LocalShowTitleText.current) {
+                                                    MaterialTheme.spacings.extraSmall
+                                                } else {
+                                                    MaterialTheme.spacings.small
+                                                }
+                                            )
+                                        )
                                         Text(
                                             text = facts,
                                             style = MaterialTheme.typography.bodyMedium,

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -50,6 +51,7 @@ import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
+import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import java.util.UUID
@@ -184,6 +186,19 @@ private fun ArtistDetailLayout(
                                         title = artist.name,
                                         logoUri = artist.images.logo,
                                     )
+                                    if (LocalShowTitleText.current) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Text(
+                                            text = artist.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color =
+                                                MaterialTheme.colorScheme.onBackground.copy(
+                                                    alpha = 0.85f
+                                                ),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                     val facts =
                                         listOfNotNull(
                                                 artist.albumCount?.let {
@@ -195,7 +210,15 @@ private fun ArtistDetailLayout(
                                             )
                                             .joinToString(" • ")
                                     if (facts.isNotBlank()) {
-                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        Spacer(
+                                            Modifier.height(
+                                                if (LocalShowTitleText.current) {
+                                                    MaterialTheme.spacings.extraSmall
+                                                } else {
+                                                    MaterialTheme.spacings.small
+                                                }
+                                            )
+                                        )
                                         Text(
                                             text = facts,
                                             style = MaterialTheme.typography.bodyMedium,

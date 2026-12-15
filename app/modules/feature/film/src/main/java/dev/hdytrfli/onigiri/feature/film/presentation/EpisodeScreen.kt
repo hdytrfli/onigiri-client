@@ -258,6 +258,7 @@ private fun EpisodeScreenLayout(
                                         item = episode,
                                         paddingStart = paddingStart,
                                         paddingEnd = paddingEnd,
+                                        logoUri = episode.images.showLogo ?: episode.images.logo,
                                         onPlayClick = { startFromBeginning ->
                                             onAction(
                                                 EpisodeAction.Play(

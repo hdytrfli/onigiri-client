@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -84,6 +85,7 @@ private fun Modifier.headerReveal(key: Any, index: Int, enabled: Boolean): Modif
 fun HeaderFacts(
     item: FindroidItem,
     modifier: Modifier = Modifier,
+    title: String = item.name,
     factsOverride: String? = null,
     labelsOverride: List<String>? = null,
     ageRating: String? = null,
@@ -109,13 +111,6 @@ fun HeaderFacts(
             is FindroidBook -> item.productionYear ?: item.premiereDate?.year
             else -> null
         }
-    val kind =
-        when (item) {
-            is FindroidMovie -> stringResource(CoreR.string.hero_kind_movie)
-            is FindroidShow -> stringResource(CoreR.string.hero_kind_show)
-            is FindroidEpisode -> stringResource(CoreR.string.hero_kind_episode)
-            else -> null
-        }
     val duration = formatDuration(item.runtimeTicks)
     val seasonsCount =
         when (item) {
@@ -132,14 +127,15 @@ fun HeaderFacts(
             }
         } ?: duration
     val showTitleText = LocalShowTitleText.current
-    val alternateTitle =
-        when {
-            !showTitleText -> null
-            LocalUseOriginalTitles.current ->
-                item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
-            else -> item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
+    val localizedTitle = title.takeIf { it.isNotBlank() } ?: item.name.takeIf { it.isNotBlank() }
+    val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() }
+    val selectedTitle =
+        if (LocalUseOriginalTitles.current) {
+            originalTitle ?: localizedTitle
+        } else {
+            localizedTitle ?: originalTitle
         }
-    val leadingFact = if (showTitleText) alternateTitle ?: kind else null
+    val titleLine = if (showTitleText) selectedTitle else null
     val facts =
         factsOverride
             ?: when (item) {
@@ -162,8 +158,7 @@ fun HeaderFacts(
                             year?.toString(),
                         )
                         .joinToString(" • ")
-                else ->
-                    listOfNotNull(leadingFact, secondaryFact, year?.toString()).joinToString(" • ")
+                else -> listOfNotNull(secondaryFact, year?.toString()).joinToString(" • ")
             }
     val officialRating =
         when (item) {
@@ -191,6 +186,34 @@ fun HeaderFacts(
         modifier = modifier,
         horizontalAlignment = if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
     ) {
+        if (!titleLine.isNullOrBlank()) {
+            if (animateChanges) {
+                Crossfade(
+                    targetState = titleLine,
+                    animationSpec = AppMotion.fadeIn,
+                    label = "headerTitleLine",
+                ) { text ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                        textAlign = textAlign,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Text(
+                    text = titleLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                    textAlign = textAlign,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+        }
         if (facts.isNotBlank()) {
             if (animateChanges) {
                 Crossfade(
@@ -281,6 +304,7 @@ fun BoxScope.ItemHeaderContent(
         HeaderFacts(
             item = item,
             modifier = Modifier.headerReveal(item.id, 1, animateEntrance),
+            title = title,
             factsOverride = facts,
             labelsOverride = labels,
             ageRating = ageRating,
