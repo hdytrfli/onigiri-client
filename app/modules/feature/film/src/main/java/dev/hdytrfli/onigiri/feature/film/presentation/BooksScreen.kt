@@ -225,7 +225,7 @@ fun BooksScreen(
                                                 viewModel.onItemOpened(item.id)
                                                 onItemClick(item)
                                             },
-                                            modifier = Modifier,
+                                            modifier = Modifier.animateItem(),
                                             fillWidth = true,
                                             showYear = ListDisplayField.Year in state.displayFields,
                                         )

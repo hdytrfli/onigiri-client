@@ -38,6 +38,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowState
@@ -155,129 +156,137 @@ private fun ShowScreenLayout(
             )
         }
     ) {
-        state.show?.let { show ->
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                ItemHeader(
-                    item = show,
-                    scrollState = scrollState,
-                    content = {
-                        ItemHeaderContent(
-                            item = show,
-                            paddingStart = paddingStart,
-                            paddingEnd = paddingEnd,
-                            onPlayClick = { startFromBeginning ->
-                                onAction(ShowAction.Play(startFromBeginning = startFromBeginning))
-                            },
-                            onMarkAsPlayedClick = {
-                                onAction(
-                                    if (show.played) {
-                                        ShowAction.UnmarkAsPlayed
-                                    } else {
-                                        ShowAction.MarkAsPlayed
-                                    }
-                                )
-                            },
-                            onMarkAsFavoriteClick = {
-                                onAction(
-                                    if (show.favorite) {
-                                        ShowAction.UnmarkAsFavorite
-                                    } else {
-                                        ShowAction.MarkAsFavorite
-                                    }
-                                )
-                            },
-                            canPlay = state.seasons.isNotEmpty(),
-                        )
-                    },
-                )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Text(
-                        text = stringResource(CoreR.string.overview_label),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    OverviewText(text = show.overview, maxCollapsedLines = 3)
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    InfoText(
-                        genres = show.genres,
-                        director = state.director,
-                        writers = state.writers,
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                }
-
-                if (state.seasons.isNotEmpty()) {
-                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                        Text(
-                            text = stringResource(CoreR.string.seasons),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    }
-                    GridRows(
-                        items = state.seasons,
-                        columns = gridColumns(GridSize.POSTER),
-                        modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
-                    ) { season ->
-                        ItemCard(
-                            item = season,
-                            direction = Direction.VERTICAL,
-                            onClick = { onAction(ShowAction.NavigateToItem(season)) },
-                            fillWidth = true,
-                        )
-                    }
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                }
-
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(ShowAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                if (state.guestStars.isNotEmpty()) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    ActorsRow(
-                        actors = state.guestStars,
-                        onActorClick = { personId ->
-                            onAction(ShowAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                        titleRes = CoreR.string.guest_stars,
-                    )
-                }
-                if (state.showRecommendations && state.collections.isNotEmpty()) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    DetailItemRow(
-                        title = stringResource(FilmR.string.collections_section),
-                        items = state.collections,
-                        onItemClick = { onAction(ShowAction.NavigateToItem(it)) },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                if (state.showRecommendations && state.recommendations.isNotEmpty()) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    DetailItemRow(
-                        title = stringResource(FilmR.string.more_like_this),
-                        items = state.recommendations,
-                        onItemClick = { onAction(ShowAction.NavigateToItem(it)) },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                Spacer(Modifier.height(paddingBottom))
-            }
-        }
-            ?: run {
+        SkeletonCrossfade(
+            contentReady = state.show != null,
+            placeholder = {
                 val error = state.error
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
                     DetailSkeleton(SkeletonKind.SHOW)
                 }
+            },
+        ) {
+            state.show?.let { show ->
+                Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                    ItemHeader(
+                        item = show,
+                        scrollState = scrollState,
+                        content = {
+                            ItemHeaderContent(
+                                item = show,
+                                paddingStart = paddingStart,
+                                paddingEnd = paddingEnd,
+                                onPlayClick = { startFromBeginning ->
+                                    onAction(
+                                        ShowAction.Play(startFromBeginning = startFromBeginning)
+                                    )
+                                },
+                                onMarkAsPlayedClick = {
+                                    onAction(
+                                        if (show.played) {
+                                            ShowAction.UnmarkAsPlayed
+                                        } else {
+                                            ShowAction.MarkAsPlayed
+                                        }
+                                    )
+                                },
+                                onMarkAsFavoriteClick = {
+                                    onAction(
+                                        if (show.favorite) {
+                                            ShowAction.UnmarkAsFavorite
+                                        } else {
+                                            ShowAction.MarkAsFavorite
+                                        }
+                                    )
+                                },
+                                canPlay = state.seasons.isNotEmpty(),
+                            )
+                        },
+                    )
+                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                        Text(
+                            text = stringResource(CoreR.string.overview_label),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                        OverviewText(text = show.overview, maxCollapsedLines = 3)
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        InfoText(
+                            genres = show.genres,
+                            director = state.director,
+                            writers = state.writers,
+                        )
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    }
+
+                    if (state.seasons.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
+                        ) {
+                            Text(
+                                text = stringResource(CoreR.string.seasons),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
+                        }
+                        GridRows(
+                            items = state.seasons,
+                            columns = gridColumns(GridSize.POSTER),
+                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
+                        ) { season ->
+                            ItemCard(
+                                item = season,
+                                direction = Direction.VERTICAL,
+                                onClick = { onAction(ShowAction.NavigateToItem(season)) },
+                                fillWidth = true,
+                            )
+                        }
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                    }
+
+                    if (state.actors.isNotEmpty()) {
+                        ActorsRow(
+                            actors = state.actors,
+                            onActorClick = { personId ->
+                                onAction(ShowAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
+                    }
+                    if (state.guestStars.isNotEmpty()) {
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        ActorsRow(
+                            actors = state.guestStars,
+                            onActorClick = { personId ->
+                                onAction(ShowAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                            titleRes = CoreR.string.guest_stars,
+                        )
+                    }
+                    if (state.showRecommendations && state.collections.isNotEmpty()) {
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        DetailItemRow(
+                            title = stringResource(FilmR.string.collections_section),
+                            items = state.collections,
+                            onItemClick = { onAction(ShowAction.NavigateToItem(it)) },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
+                    }
+                    if (state.showRecommendations && state.recommendations.isNotEmpty()) {
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        DetailItemRow(
+                            title = stringResource(FilmR.string.more_like_this),
+                            items = state.recommendations,
+                            onItemClick = { onAction(ShowAction.NavigateToItem(it)) },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
+                    }
+                    Spacer(Modifier.height(paddingBottom))
+                }
             }
+        }
     }
 }
 

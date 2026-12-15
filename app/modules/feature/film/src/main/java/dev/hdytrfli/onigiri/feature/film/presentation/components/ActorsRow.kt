@@ -60,6 +60,7 @@ fun ActorsRow(
             items(items = actors, key = { it.id.toString() }) { person ->
                 PersonItem(
                     person = person,
+                    modifier = Modifier.animateItem(),
                     width = itemWidth,
                     onClick = { onActorClick(person.id) },
                 )

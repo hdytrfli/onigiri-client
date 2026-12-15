@@ -1,7 +1,6 @@
 package dev.hdytrfli.onigiri.presentation.player
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -42,6 +41,7 @@ import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackItem
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackState
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -116,7 +116,7 @@ fun MiniMusicPlayer(
                                     animate(
                                         startX,
                                         0f,
-                                        animationSpec = tween(durationMillis = 180),
+                                        animationSpec = AppMotion.defaultSpatial(),
                                     ) { value, _ ->
                                         animatedX = value
                                     }
@@ -131,7 +131,7 @@ fun MiniMusicPlayer(
                                     animate(
                                         startX,
                                         0f,
-                                        animationSpec = tween(durationMillis = 180),
+                                        animationSpec = AppMotion.defaultSpatial(),
                                     ) { value, _ ->
                                         animatedX = value
                                     }

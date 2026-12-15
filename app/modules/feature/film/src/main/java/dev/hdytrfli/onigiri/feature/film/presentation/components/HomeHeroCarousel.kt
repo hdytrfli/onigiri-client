@@ -1,7 +1,9 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,6 +56,7 @@ import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
@@ -241,17 +244,21 @@ private fun HeroDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     ) {
         repeat(count) { i ->
             val selected = i == current
+            val dotWidth by
+                animateDpAsState(
+                    targetValue = if (selected) 18.dp else 8.dp,
+                    animationSpec = AppMotion.defaultSpatial(),
+                    label = "heroDotWidth",
+                )
+            val dotColor by
+                animateColorAsState(
+                    targetValue = if (selected) color else color.copy(alpha = 0.35f),
+                    animationSpec = AppMotion.defaultEffects(),
+                    label = "heroDotColor",
+                )
             Box(
                 modifier =
-                    Modifier.then(
-                            if (selected) {
-                                Modifier.width(18.dp).height(8.dp)
-                            } else {
-                                Modifier.size(8.dp)
-                            }
-                        )
-                        .clip(CircleShape)
-                        .background(if (selected) color else color.copy(alpha = 0.35f))
+                    Modifier.width(dotWidth).height(8.dp).clip(CircleShape).background(dotColor)
             )
         }
     }

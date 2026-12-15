@@ -1,7 +1,9 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -31,6 +33,7 @@ import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.ui.preview.dummyPerson
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 @Composable
 fun PersonItem(
@@ -39,8 +42,17 @@ fun PersonItem(
     modifier: Modifier = Modifier,
     width: Dp = 104.dp,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
-        modifier = modifier.width(width).clickable(onClick = onClick),
+        modifier =
+            modifier
+                .pressScale(interactionSource, pressedScale = 0.97f)
+                .width(width)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val context = LocalContext.current

@@ -36,6 +36,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
@@ -136,17 +137,23 @@ fun BookDetailScreen(
             }
         }
     ) {
-        when {
-            state.error != null ->
-                FullPageError(
-                    onRefresh = { viewModel.load(bookId) },
-                    isRefreshing = false,
-                    error = state.error,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            state.isLoading || state.item == null -> DetailSkeleton(SkeletonKind.BOOK)
-            else -> {
-                val item = state.item!!
+        SkeletonCrossfade(
+            contentReady = state.error == null && !state.isLoading && state.item != null,
+            placeholder = {
+                val error = state.error
+                if (error != null) {
+                    FullPageError(
+                        onRefresh = { viewModel.load(bookId) },
+                        isRefreshing = false,
+                        error = error,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    DetailSkeleton(SkeletonKind.BOOK)
+                }
+            },
+        ) {
+            state.item?.let { item ->
                 val progress = state.readingProgress
                 val readable = item.isReadable
                 val audiobook = item.isAudiobook

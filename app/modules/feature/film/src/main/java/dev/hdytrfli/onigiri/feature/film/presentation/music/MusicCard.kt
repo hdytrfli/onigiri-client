@@ -1,7 +1,9 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
 import android.net.Uri
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 @Composable
 fun MusicCard(
@@ -38,12 +42,28 @@ fun MusicCard(
     onClick: (() -> Unit)? = null,
 ) {
     val shape = if (circular) CircleShape else MaterialTheme.shapes.small
+    val interactionSource = remember { MutableInteractionSource() }
 
     Column(
         modifier =
             modifier
+                .pressScale(
+                    interactionSource,
+                    enabled = onClick != null,
+                    pressedScale = 0.97f,
+                )
                 .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
+                            onClick = onClick,
+                        )
+                    } else {
+                        Modifier
+                    }
+                ),
         horizontalAlignment = if (circular) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Surface(

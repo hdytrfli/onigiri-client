@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -158,7 +159,9 @@ private fun <T> GridWidthRow(
                 contentPadding = PaddingValues(start = start, end = end),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                items(items = items, key = key) { item -> itemContent(item, cardWidth) }
+                items(items = items, key = key) { item ->
+                    Box(modifier = Modifier.animateItem()) { itemContent(item, cardWidth) }
+                }
             }
         }
     }

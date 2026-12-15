@@ -87,7 +87,7 @@ fun MediaSectionRow(
                                 Direction.VERTICAL
                             },
                         onClick = { onItemClick(item) },
-                        modifier = Modifier.width(cardWidth),
+                        modifier = Modifier.width(cardWidth).animateItem(),
                         showRemainingTime = section.showRemainingTime,
                         showYear = ListDisplayField.Year in displayFields,
                         showCommunityRating = ListDisplayField.CommunityRating in displayFields,

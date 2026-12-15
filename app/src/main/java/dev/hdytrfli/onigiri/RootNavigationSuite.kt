@@ -1,6 +1,8 @@
 package dev.hdytrfli.onigiri
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -27,12 +30,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +50,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.models.TabletUiMode
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
 /** Horizontal space a screen must leave at the start edge for the rail-shaped suite. */
@@ -155,7 +165,12 @@ fun RootNavigationSuite(
                 NavigationRailItem(
                     selected = selectedRoute == item.route,
                     onClick = { onClick(item) },
-                    icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                    icon = {
+                        AnimatedNavIcon(
+                            iconRes = item.icon,
+                            selected = selectedRoute == item.route,
+                        )
+                    },
                     label = { Text(stringResource(item.title)) },
                     enabled = item.enabled,
                     // The rail's selection pill follows the secondary button colour, unlike the
@@ -190,7 +205,12 @@ fun RootNavigationSuite(
                     NavigationBarItem(
                         selected = selectedRoute == item.route,
                         onClick = { onClick(item) },
-                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                        icon = {
+                            AnimatedNavIcon(
+                                iconRes = item.icon,
+                                selected = selectedRoute == item.route,
+                            )
+                        },
                         label = { Text(stringResource(item.title)) },
                         enabled = item.enabled,
                     )
@@ -231,6 +251,35 @@ private fun RowScope.WideNavigationBarItem(
     label: String,
     enabled: Boolean,
 ) {
+    val containerColor by
+        animateColorAsState(
+            targetValue =
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "wideNavContainer",
+        )
+    val iconTint by
+        animateColorAsState(
+            targetValue =
+                if (selected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            animationSpec = AppMotion.defaultEffects(),
+            label = "wideNavIcon",
+        )
+    val labelColor by
+        animateColorAsState(
+            targetValue =
+                if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            animationSpec = AppMotion.defaultEffects(),
+            label = "wideNavLabel",
+        )
     Box(
         modifier =
             Modifier.weight(1f)
@@ -243,42 +292,59 @@ private fun RowScope.WideNavigationBarItem(
                 ),
         contentAlignment = Alignment.Center,
     ) {
+        val interactionSource = remember { MutableInteractionSource() }
         Row(
             modifier =
-                Modifier.clip(RoundedCornerShape(percent = 50))
-                    .background(
-                        if (selected) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        RoundedCornerShape(percent = 50),
+                Modifier.pressScale(interactionSource, enabled = enabled, pressedScale = 0.94f)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(containerColor, RoundedCornerShape(percent = 50))
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                        enabled = enabled,
                     )
-                    .clickable(onClick = onClick, enabled = enabled)
                     .padding(horizontal = MaterialTheme.spacings.medium, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(iconResource),
-                contentDescription = null,
-                tint =
-                    if (selected) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
+            AnimatedNavIcon(iconRes = iconResource, selected = selected, tint = iconTint)
             Spacer(Modifier.width(MaterialTheme.spacings.small))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color =
-                    if (selected) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                color = labelColor,
             )
         }
     }
+}
+
+/**
+ * The navigation icon gets a small springy pop the first time its item becomes selected, like a
+ * tactile bump under the finger. The scale runs entirely in the graphics layer.
+ */
+@Composable
+private fun AnimatedNavIcon(
+    @androidx.annotation.DrawableRes iconRes: Int,
+    selected: Boolean,
+    tint: Color = LocalContentColor.current,
+) {
+    val scale = remember { Animatable(1f) }
+    var wasSelected by remember { mutableStateOf(selected) }
+    LaunchedEffect(selected) {
+        if (selected && !wasSelected) {
+            scale.snapTo(0.78f)
+            scale.animateTo(1f, animationSpec = AppMotion.defaultSpatial())
+        }
+        wasSelected = selected
+    }
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = tint,
+        modifier =
+            Modifier.graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+    )
 }

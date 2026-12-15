@@ -46,6 +46,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderConte
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
@@ -218,133 +219,144 @@ private fun EpisodeScreenLayout(
             )
         }
     ) {
-        state.episode?.let { episode ->
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                ItemHeader(
-                    item = episode,
-                    scrollState = scrollState,
-                    content = {
-                        ItemHeaderContent(
-                            item = episode,
-                            paddingStart = paddingStart,
-                            paddingEnd = paddingEnd,
-                            onPlayClick = { startFromBeginning ->
-                                onAction(
-                                    EpisodeAction.Play(startFromBeginning = startFromBeginning)
-                                )
-                            },
-                            onMarkAsPlayedClick = {
-                                onAction(
-                                    if (episode.played) {
-                                        EpisodeAction.UnmarkAsPlayed
-                                    } else {
-                                        EpisodeAction.MarkAsPlayed
-                                    }
-                                )
-                            },
-                            onMarkAsFavoriteClick = {
-                                onAction(
-                                    if (episode.favorite) {
-                                        EpisodeAction.UnmarkAsFavorite
-                                    } else {
-                                        EpisodeAction.MarkAsFavorite
-                                    }
-                                )
-                            },
-                            downloadButton = {
-                                DownloadButton(
-                                    item = episode,
-                                    downloaderState = downloaderState,
-                                    onDownloadClick = { storageIndex ->
-                                        onDownloaderAction(
-                                            DownloaderAction.Download(episode, storageIndex)
-                                        )
-                                    },
-                                    onCancelDownloadClick = {
-                                        onDownloaderAction(DownloaderAction.CancelDownload(episode))
-                                    },
-                                    onDeleteDownloadClick = {
-                                        onDownloaderAction(DownloaderAction.DeleteDownload(episode))
-                                    },
-                                )
-                            },
-                        )
-                    },
-                )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    Text(
-                        text = stringResource(CoreR.string.overview_label),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    OverviewText(text = episode.overview, maxCollapsedLines = 3)
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    if (state.director != null || state.writers.isNotEmpty()) {
-                        InfoText(
-                            genres = emptyList(),
-                            director = state.director,
-                            writers = state.writers,
-                        )
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    }
-                    AnimatedVisibility(
-                        visible = showDetails && state.videoMetadata != null,
-                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
-                    ) {
-                        Column {
-                            state.videoMetadata?.let { videoMetadata ->
-                                ExtraInfoText(videoMetadata = videoMetadata)
-                            }
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                        }
-                    }
-                }
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(EpisodeAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                if (state.guestStars.isNotEmpty()) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    ActorsRow(
-                        actors = state.guestStars,
-                        onActorClick = { personId ->
-                            onAction(EpisodeAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                        titleRes = CoreR.string.guest_stars,
-                    )
-                }
-                if (
-                    state.showRecommendations &&
-                        state.moreFromSeason.isNotEmpty() &&
-                        state.seasonName != null
-                ) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    DetailEpisodeRow(
-                        title = stringResource(FilmR.string.more_episodes_from, state.seasonName),
-                        episodes = state.moreFromSeason,
-                        onEpisodeClick = { onEpisodeClick(it.id) },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                Spacer(Modifier.height(paddingBottom))
-            }
-        }
-            ?: run {
+        SkeletonCrossfade(
+            contentReady = state.episode != null,
+            placeholder = {
                 val error = state.error
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
                     DetailSkeleton(SkeletonKind.EPISODE)
                 }
+            },
+        ) {
+            state.episode?.let { episode ->
+                Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                    ItemHeader(
+                        item = episode,
+                        scrollState = scrollState,
+                        content = {
+                            ItemHeaderContent(
+                                item = episode,
+                                paddingStart = paddingStart,
+                                paddingEnd = paddingEnd,
+                                onPlayClick = { startFromBeginning ->
+                                    onAction(
+                                        EpisodeAction.Play(startFromBeginning = startFromBeginning)
+                                    )
+                                },
+                                onMarkAsPlayedClick = {
+                                    onAction(
+                                        if (episode.played) {
+                                            EpisodeAction.UnmarkAsPlayed
+                                        } else {
+                                            EpisodeAction.MarkAsPlayed
+                                        }
+                                    )
+                                },
+                                onMarkAsFavoriteClick = {
+                                    onAction(
+                                        if (episode.favorite) {
+                                            EpisodeAction.UnmarkAsFavorite
+                                        } else {
+                                            EpisodeAction.MarkAsFavorite
+                                        }
+                                    )
+                                },
+                                downloadButton = {
+                                    DownloadButton(
+                                        item = episode,
+                                        downloaderState = downloaderState,
+                                        onDownloadClick = { storageIndex ->
+                                            onDownloaderAction(
+                                                DownloaderAction.Download(episode, storageIndex)
+                                            )
+                                        },
+                                        onCancelDownloadClick = {
+                                            onDownloaderAction(
+                                                DownloaderAction.CancelDownload(episode)
+                                            )
+                                        },
+                                        onDeleteDownloadClick = {
+                                            onDownloaderAction(
+                                                DownloaderAction.DeleteDownload(episode)
+                                            )
+                                        },
+                                    )
+                                },
+                            )
+                        },
+                    )
+                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                        Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
+                        Text(
+                            text = stringResource(CoreR.string.overview_label),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                        OverviewText(text = episode.overview, maxCollapsedLines = 3)
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        if (state.director != null || state.writers.isNotEmpty()) {
+                            InfoText(
+                                genres = emptyList(),
+                                director = state.director,
+                                writers = state.writers,
+                            )
+                            Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        }
+                        AnimatedVisibility(
+                            visible = showDetails && state.videoMetadata != null,
+                            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+                            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
+                        ) {
+                            Column {
+                                state.videoMetadata?.let { videoMetadata ->
+                                    ExtraInfoText(videoMetadata = videoMetadata)
+                                }
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                            }
+                        }
+                    }
+                    if (state.actors.isNotEmpty()) {
+                        ActorsRow(
+                            actors = state.actors,
+                            onActorClick = { personId ->
+                                onAction(EpisodeAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
+                    }
+                    if (state.guestStars.isNotEmpty()) {
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        ActorsRow(
+                            actors = state.guestStars,
+                            onActorClick = { personId ->
+                                onAction(EpisodeAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                            titleRes = CoreR.string.guest_stars,
+                        )
+                    }
+                    if (
+                        state.showRecommendations &&
+                            state.moreFromSeason.isNotEmpty() &&
+                            state.seasonName != null
+                    ) {
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        DetailEpisodeRow(
+                            title =
+                                stringResource(FilmR.string.more_episodes_from, state.seasonName),
+                            episodes = state.moreFromSeason,
+                            onEpisodeClick = { onEpisodeClick(it.id) },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
+                    }
+                    Spacer(Modifier.height(paddingBottom))
+                }
             }
+        }
     }
 }
 

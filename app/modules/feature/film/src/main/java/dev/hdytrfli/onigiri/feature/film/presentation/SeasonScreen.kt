@@ -33,6 +33,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderConte
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonAction
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonState
@@ -142,104 +143,114 @@ private fun SeasonScreenLayout(
             )
         }
     ) {
-        state.season?.let { season ->
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                state = lazyListState,
-                contentPadding = PaddingValues(bottom = paddingBottom),
-                verticalArrangement =
-                    Arrangement.spacedBy(MaterialTheme.spacings.default * spacingScale),
-            ) {
-                item {
-                    ItemHeader(
-                        item = season,
-                        lazyListState = lazyListState,
-                        content = {
-                            ItemHeaderContent(
-                                item = season,
-                                paddingStart = paddingStart,
-                                paddingEnd = paddingEnd,
-                                title = season.seriesName,
-                                logoUri = season.images.showLogo,
-                                maxLines = 1,
-                                facts =
-                                    listOfNotNull(
-                                            season.name,
-                                            season.productionYear?.toString(),
-                                        )
-                                        .joinToString(" • "),
-                                labels =
-                                    listOf(
-                                        stringResource(
-                                            CoreR.string.items_count,
-                                            state.episodes.size,
-                                        )
-                                    ),
-                                ageRating = state.seriesOfficialRating,
-                                rating = state.seriesCommunityRating,
-                                onPlayClick = { startFromBeginning ->
-                                    onAction(
-                                        SeasonAction.Play(startFromBeginning = startFromBeginning)
-                                    )
-                                },
-                                onMarkAsPlayedClick = {
-                                    onAction(
-                                        if (season.played) {
-                                            SeasonAction.UnmarkAsPlayed
-                                        } else {
-                                            SeasonAction.MarkAsPlayed
-                                        }
-                                    )
-                                },
-                                onMarkAsFavoriteClick = {
-                                    onAction(
-                                        if (season.favorite) {
-                                            SeasonAction.UnmarkAsFavorite
-                                        } else {
-                                            SeasonAction.MarkAsFavorite
-                                        }
-                                    )
-                                },
-                                canPlay = state.episodes.isNotEmpty(),
-                            )
-                        },
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    if (season.overview.isNotBlank()) {
-                        Column(
-                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
-                        ) {
-                            OverviewText(text = season.overview, maxCollapsedLines = 3)
-                        }
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    }
-                }
-                items(state.episodes.chunked(episodeColumns)) { rowEpisodes ->
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth().padding(start = paddingStart, end = paddingEnd),
-                        horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                    ) {
-                        rowEpisodes.forEach { episode ->
-                            EpisodeGridCard(
-                                episode = episode,
-                                onClick = { onAction(SeasonAction.NavigateToItem(episode)) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        repeat(episodeColumns - rowEpisodes.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
-        }
-            ?: run {
+        SkeletonCrossfade(
+            contentReady = state.season != null,
+            placeholder = {
                 val error = state.error
                 if (error != null) {
                     FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
                 } else {
                     DetailSkeleton(SkeletonKind.SEASON)
                 }
+            },
+        ) {
+            state.season?.let { season ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = lazyListState,
+                    contentPadding = PaddingValues(bottom = paddingBottom),
+                    verticalArrangement =
+                        Arrangement.spacedBy(MaterialTheme.spacings.default * spacingScale),
+                ) {
+                    item {
+                        ItemHeader(
+                            item = season,
+                            lazyListState = lazyListState,
+                            content = {
+                                ItemHeaderContent(
+                                    item = season,
+                                    paddingStart = paddingStart,
+                                    paddingEnd = paddingEnd,
+                                    title = season.seriesName,
+                                    logoUri = season.images.showLogo,
+                                    maxLines = 1,
+                                    facts =
+                                        listOfNotNull(
+                                                season.name,
+                                                season.productionYear?.toString(),
+                                            )
+                                            .joinToString(" • "),
+                                    labels =
+                                        listOf(
+                                            stringResource(
+                                                CoreR.string.items_count,
+                                                state.episodes.size,
+                                            )
+                                        ),
+                                    ageRating = state.seriesOfficialRating,
+                                    rating = state.seriesCommunityRating,
+                                    onPlayClick = { startFromBeginning ->
+                                        onAction(
+                                            SeasonAction.Play(
+                                                startFromBeginning = startFromBeginning
+                                            )
+                                        )
+                                    },
+                                    onMarkAsPlayedClick = {
+                                        onAction(
+                                            if (season.played) {
+                                                SeasonAction.UnmarkAsPlayed
+                                            } else {
+                                                SeasonAction.MarkAsPlayed
+                                            }
+                                        )
+                                    },
+                                    onMarkAsFavoriteClick = {
+                                        onAction(
+                                            if (season.favorite) {
+                                                SeasonAction.UnmarkAsFavorite
+                                            } else {
+                                                SeasonAction.MarkAsFavorite
+                                            }
+                                        )
+                                    },
+                                    canPlay = state.episodes.isNotEmpty(),
+                                )
+                            },
+                        )
+                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        if (season.overview.isNotBlank()) {
+                            Column(
+                                modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
+                            ) {
+                                OverviewText(text = season.overview, maxCollapsedLines = 3)
+                            }
+                            Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                        }
+                    }
+                    items(state.episodes.chunked(episodeColumns)) { rowEpisodes ->
+                        Row(
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(start = paddingStart, end = paddingEnd)
+                                    .animateItem(),
+                            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
+                        ) {
+                            rowEpisodes.forEach { episode ->
+                                EpisodeGridCard(
+                                    episode = episode,
+                                    onClick = { onAction(SeasonAction.NavigateToItem(episode)) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(episodeColumns - rowEpisodes.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             }
+        }
     }
 }
 

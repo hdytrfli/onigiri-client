@@ -503,6 +503,7 @@ private fun ArtistsGrid(
                             circular = true,
                             placeholderIcon = CoreR.drawable.ic_user,
                             onClick = { onArtistClick(artist.id.toString()) },
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
@@ -570,6 +571,7 @@ private fun AlbumsGrid(
                             circular = false,
                             placeholderIcon = CoreR.drawable.ic_lucide_disc,
                             onClick = { onAlbumClick(album.id.toString()) },
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }

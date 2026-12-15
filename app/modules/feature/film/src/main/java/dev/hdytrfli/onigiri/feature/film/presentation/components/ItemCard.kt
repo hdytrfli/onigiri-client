@@ -1,6 +1,13 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +46,8 @@ import dev.hdytrfli.onigiri.ui.preview.dummyMovie
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 @Composable
 fun ItemCard(
@@ -86,12 +96,16 @@ fun ItemCard(
             Direction.HORIZONTAL -> 260
             Direction.VERTICAL -> 150
         }
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(width.dp))
+                .pressScale(interactionSource, pressedScale = 0.97f)
                 .clip(MaterialTheme.shapes.small)
                 .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
                     onClick = { onClick(item) },
                     onLongClick = { onRefreshRequest(item.id) },
                 )
@@ -104,8 +118,28 @@ fun ItemCard(
                         Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacings.small),
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
                 ) {
-                    if (item.isDownloaded()) DownloadedBadge()
-                    if (item.played) PlayedBadge()
+                    AnimatedVisibility(
+                        visible = item.isDownloaded(),
+                        enter =
+                            scaleIn(AppMotion.fastSpatial(), initialScale = 0.6f) +
+                                fadeIn(AppMotion.fadeIn),
+                        exit =
+                            scaleOut(AppMotion.fastEffects(), targetScale = 0.6f) +
+                                fadeOut(AppMotion.fadeOut),
+                    ) {
+                        DownloadedBadge()
+                    }
+                    AnimatedVisibility(
+                        visible = item.played,
+                        enter =
+                            scaleIn(AppMotion.fastSpatial(), initialScale = 0.6f) +
+                                fadeIn(AppMotion.fadeIn),
+                        exit =
+                            scaleOut(AppMotion.fastEffects(), targetScale = 0.6f) +
+                                fadeOut(AppMotion.fadeOut),
+                    ) {
+                        PlayedBadge()
+                    }
                     if (isCollection) {
                         collectionItemCount?.let { ItemCountBadge(it) }
                     } else {

@@ -2,6 +2,12 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.os.Environment
 import android.os.StatFs
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -22,6 +28,14 @@ import dev.hdytrfli.onigiri.models.isDownloaded
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+
+private enum class DownloadVisualState {
+    Downloading,
+    Downloaded,
+    Available,
+    Hidden,
+}
 
 /**
  * The download action in the expanded detail-action row. It is always one icon: an arrow to start,
@@ -45,46 +59,64 @@ fun DownloadButton(
     var selectedStorageIndex by remember { mutableIntStateOf(0) }
     var storageLocations = remember { context.getExternalFilesDirs(null) }
 
-    when {
-        downloaderState?.isDownloading == true ->
-            AppIconButton(
-                onClick = { cancelDialogOpen = true },
-                modifier = modifier,
-                variant = AppButtonVariant.Secondary,
-                content = { AppLoadingIndicator(modifier = Modifier.size(20.dp)) },
-            )
-        item.isDownloaded() ->
-            AppIconButton(
-                onClick = { deleteDialogOpen = true },
-                modifier = modifier,
-                variant = AppButtonVariant.Secondary,
-                content = {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_trash),
-                        contentDescription = stringResource(CoreR.string.delete_download),
-                    )
-                },
-            )
-        downloadAvailable ->
-            AppIconButton(
-                onClick = {
-                    storageLocations = context.getExternalFilesDirs(null)
-                    if (storageLocations.size > 1) {
-                        storageSelectionDialogOpen = true
-                    } else {
-                        selectedStorageIndex = 0
-                        onDownloadClick(selectedStorageIndex)
-                    }
-                },
-                modifier = modifier,
-                variant = AppButtonVariant.Secondary,
-                content = {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_arrow_down_to_line),
-                        contentDescription = stringResource(CoreR.string.download),
-                    )
-                },
-            )
+    val visualState =
+        when {
+            downloaderState?.isDownloading == true -> DownloadVisualState.Downloading
+            item.isDownloaded() -> DownloadVisualState.Downloaded
+            downloadAvailable -> DownloadVisualState.Available
+            else -> DownloadVisualState.Hidden
+        }
+
+    AnimatedContent(
+        targetState = visualState,
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(AppMotion.fadeIn) +
+                scaleIn(initialScale = 0.6f, animationSpec = AppMotion.fastSpatial())) togetherWith
+                (fadeOut(AppMotion.fadeOut) +
+                    scaleOut(targetScale = 0.6f, animationSpec = AppMotion.fastEffects()))
+        },
+        label = "downloadState",
+    ) { state ->
+        when (state) {
+            DownloadVisualState.Downloading ->
+                AppIconButton(
+                    onClick = { cancelDialogOpen = true },
+                    variant = AppButtonVariant.Secondary,
+                    content = { AppLoadingIndicator(modifier = Modifier.size(20.dp)) },
+                )
+            DownloadVisualState.Downloaded ->
+                AppIconButton(
+                    onClick = { deleteDialogOpen = true },
+                    variant = AppButtonVariant.Secondary,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_trash),
+                            contentDescription = stringResource(CoreR.string.delete_download),
+                        )
+                    },
+                )
+            DownloadVisualState.Available ->
+                AppIconButton(
+                    onClick = {
+                        storageLocations = context.getExternalFilesDirs(null)
+                        if (storageLocations.size > 1) {
+                            storageSelectionDialogOpen = true
+                        } else {
+                            selectedStorageIndex = 0
+                            onDownloadClick(selectedStorageIndex)
+                        }
+                    },
+                    variant = AppButtonVariant.Secondary,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_arrow_down_to_line),
+                            contentDescription = stringResource(CoreR.string.download),
+                        )
+                    },
+                )
+            DownloadVisualState.Hidden -> Unit
+        }
     }
 
     if (storageSelectionDialogOpen) {
