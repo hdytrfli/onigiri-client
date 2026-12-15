@@ -3,11 +3,15 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +32,8 @@ import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
@@ -91,6 +97,8 @@ fun HeaderFacts(
     ageRating: String? = null,
     rating: Float? = null,
     animateChanges: Boolean = false,
+    badgesLoading: Boolean = false,
+    factsLoading: Boolean = false,
 ) {
     val alignStart = LocalHeaderWide.current
     val textAlign = if (alignStart) TextAlign.Start else TextAlign.Center
@@ -214,7 +222,15 @@ fun HeaderFacts(
             }
             Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
         }
-        if (facts.isNotBlank()) {
+        if (factsLoading) {
+            val skeleton = rememberSkeletonStyle()
+            SkeletonBox(
+                modifier = Modifier.width(176.dp).height(14.dp),
+                style = skeleton,
+                shape = MaterialTheme.shapes.small,
+            )
+            Spacer(Modifier.height(MaterialTheme.spacings.small))
+        } else if (facts.isNotBlank()) {
             if (animateChanges) {
                 Crossfade(
                     targetState = facts,
@@ -238,7 +254,22 @@ fun HeaderFacts(
             }
             Spacer(Modifier.height(MaterialTheme.spacings.small))
         }
-        if (animateChanges) {
+        if (badgesLoading) {
+            val skeleton = rememberSkeletonStyle()
+            val badgeShape = RoundedCornerShape(percent = 50)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(64.dp, 52.dp, 58.dp, 42.dp).forEach { width ->
+                    SkeletonBox(
+                        modifier = Modifier.width(width).height(24.dp),
+                        style = skeleton,
+                        shape = badgeShape,
+                    )
+                }
+            }
+        } else if (animateChanges) {
             Crossfade(
                 targetState = badgeState,
                 animationSpec = AppMotion.fadeIn,
@@ -287,6 +318,8 @@ fun BoxScope.ItemHeaderContent(
     canPlay: Boolean = true,
     downloadButton: (@Composable () -> Unit)? = null,
     animateEntrance: Boolean = false,
+    badgesLoading: Boolean = false,
+    factsLoading: Boolean = false,
 ) {
     val resolvedTitle = rememberResolvedTitle(title, logoUri)
     Column(
@@ -310,6 +343,8 @@ fun BoxScope.ItemHeaderContent(
             ageRating = ageRating,
             rating = rating,
             animateChanges = animateEntrance,
+            badgesLoading = badgesLoading,
+            factsLoading = factsLoading,
         )
         Spacer(Modifier.height(MaterialTheme.spacings.default))
         DetailActionBar(

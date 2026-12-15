@@ -204,6 +204,8 @@ private fun SeasonScreenLayout(
                                                 ),
                                             ageRating = state.seriesOfficialRating,
                                             rating = state.seriesCommunityRating,
+                                            badgesLoading = !state.detailsLoaded,
+                                            factsLoading = !state.detailsLoaded,
                                             onPlayClick = { startFromBeginning ->
                                                 onAction(
                                                     SeasonAction.Play(

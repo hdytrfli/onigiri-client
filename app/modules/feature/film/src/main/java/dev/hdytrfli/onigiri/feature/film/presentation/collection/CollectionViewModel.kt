@@ -145,6 +145,7 @@ constructor(
         _state.value =
             _state.value.copy(
                 collection = cache.collection,
+                detailsLoaded = true,
                 items = cache.items,
                 isLoading = entry.isRefreshing || (entry.data == null && entry.error == null),
                 error = entry.error as? Exception,

@@ -57,6 +57,7 @@ constructor(
                 _state.emit(
                     _state.value.copy(
                         season = season,
+                        detailsLoaded = true,
                         episodes = episodes,
                         seriesOfficialRating = series?.officialRating,
                         seriesCommunityRating = series?.communityRating,

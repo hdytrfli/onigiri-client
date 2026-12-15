@@ -85,6 +85,7 @@ constructor(
                             _state.emit(
                                 _state.value.copy(
                                     recommendations = recommendations,
+                                    recommendationsLoaded = true,
                                     showRecommendations = true,
                                 )
                             )
@@ -94,7 +95,12 @@ constructor(
                                 repository.getItemCollections(movieId)
                             }
                                 .getOrDefault(emptyList())
-                            _state.emit(_state.value.copy(collections = collections))
+                            _state.emit(
+                                _state.value.copy(
+                                    collections = collections,
+                                    collectionsLoaded = true,
+                                )
+                            )
                         }
                     }
                 }

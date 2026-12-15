@@ -204,6 +204,8 @@ private fun CollectionDetailLayout(
                                             item = collection,
                                             paddingStart = paddingStart,
                                             paddingEnd = paddingEnd,
+                                            badgesLoading = !state.detailsLoaded,
+                                            factsLoading = !state.detailsLoaded,
                                             facts =
                                                 listOfNotNull(
                                                         stringResource(

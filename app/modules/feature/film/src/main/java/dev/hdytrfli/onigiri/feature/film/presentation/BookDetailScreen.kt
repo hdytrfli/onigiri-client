@@ -189,6 +189,8 @@ fun BookDetailScreen(
                                     item = item,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,
+                                    badgesLoading = !state.detailsLoaded,
+                                    factsLoading = !state.detailsLoaded,
                                     labels =
                                         listOfNotNull(
                                             if (item.isAudiobook) {

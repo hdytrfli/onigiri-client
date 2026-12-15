@@ -467,6 +467,23 @@ private fun SkeletonPosterRow(
     }
 }
 
+/** A standalone poster-row placeholder for detail sections that stream after the main item. */
+@Composable
+fun DetailPosterRowSkeleton(
+    modifier: Modifier = Modifier,
+    gutter: Dp = MaterialTheme.spacings.gutter,
+) {
+    val colors = rememberSkeletonColors()
+    val progress = rememberSkeletonProgress()
+    // The row's label is drawn in the same geometry as the real section title.
+    SkeletonPosterRow(
+        labelWidth = 190.dp,
+        colors = colors,
+        progress = progress,
+        gutter = gutter,
+    )
+}
+
 @Composable
 private fun SkeletonSeasonsGrid(
     colors: SkeletonColors,

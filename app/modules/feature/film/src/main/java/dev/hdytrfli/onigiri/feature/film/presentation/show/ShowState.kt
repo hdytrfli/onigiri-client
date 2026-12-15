@@ -10,6 +10,7 @@ data class ShowState(
     val show: FindroidShow? = null,
     /** The cached preview can paint the header; only this marks the lower content as ready. */
     val detailsLoaded: Boolean = false,
+    val seasonsLoaded: Boolean = false,
     val nextUp: FindroidEpisode? = null,
     val seasons: List<FindroidSeason> = emptyList(),
     val actors: List<FindroidItemPerson> = emptyList(),
@@ -18,6 +19,8 @@ data class ShowState(
     val writers: List<FindroidItemPerson> = emptyList(),
     val recommendations: List<FindroidItem> = emptyList(),
     val collections: List<FindroidItem> = emptyList(),
+    val recommendationsLoaded: Boolean = false,
+    val collectionsLoaded: Boolean = false,
     val showRecommendations: Boolean = true,
     val error: Exception? = null,
     val isRefreshing: Boolean = false,

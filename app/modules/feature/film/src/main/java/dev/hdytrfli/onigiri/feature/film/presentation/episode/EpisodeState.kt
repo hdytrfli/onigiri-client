@@ -6,6 +6,7 @@ import dev.hdytrfli.onigiri.models.VideoMetadata
 
 data class EpisodeState(
     val episode: FindroidEpisode? = null,
+    val detailsLoaded: Boolean = false,
     val videoMetadata: VideoMetadata? = null,
     val actors: List<FindroidItemPerson> = emptyList(),
     val guestStars: List<FindroidItemPerson> = emptyList(),

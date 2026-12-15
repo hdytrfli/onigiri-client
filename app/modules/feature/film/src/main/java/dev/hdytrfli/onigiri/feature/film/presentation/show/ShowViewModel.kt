@@ -58,12 +58,15 @@ constructor(
             )
             try {
                 val show = repository.getShow(showId)
-                // Header and cast appear first; the remaining rows stream in independently.
+                val current = _state.value
+                // Header and cast appear first; keep any already-loaded seasons in place so
+                // returning from an episode never drops the seasons row below the cast.
                 _state.emit(
-                    _state.value.copy(
+                    current.copy(
                         show = show,
                         detailsLoaded = true,
-                        seasons = show.seasons,
+                        seasons = current.seasons.ifEmpty { show.seasons },
+                        seasonsLoaded = current.seasonsLoaded || show.seasons.isNotEmpty(),
                         actors = getActors(show),
                         guestStars = getGuestStars(show),
                         director = getDirector(show),
@@ -76,8 +79,18 @@ constructor(
                         _state.emit(_state.value.copy(nextUp = nextUp))
                     }
                     launch {
-                        val seasons = repository.getSeasons(showId)
-                        _state.emit(_state.value.copy(seasons = seasons))
+                        val seasons = runCatching {
+                            repository.getSeasons(showId)
+                        }
+                            .getOrDefault(emptyList())
+                            .map { season ->
+                                season.copy(
+                                    communityRating =
+                                        season.communityRating ?: show.communityRating,
+                                    officialRating = season.officialRating ?: show.officialRating,
+                                )
+                            }
+                        _state.emit(_state.value.copy(seasons = seasons, seasonsLoaded = true))
                     }
                 }
                 val showRecommendations =
@@ -94,6 +107,7 @@ constructor(
                             _state.emit(
                                 _state.value.copy(
                                     recommendations = recommendations,
+                                    recommendationsLoaded = true,
                                     showRecommendations = true,
                                 )
                             )
@@ -103,7 +117,12 @@ constructor(
                                 repository.getItemCollections(showId)
                             }
                                 .getOrDefault(emptyList())
-                            _state.emit(_state.value.copy(collections = collections))
+                            _state.emit(
+                                _state.value.copy(
+                                    collections = collections,
+                                    collectionsLoaded = true,
+                                )
+                            )
                         }
                     }
                 }

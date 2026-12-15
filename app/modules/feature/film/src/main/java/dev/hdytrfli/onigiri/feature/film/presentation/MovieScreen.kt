@@ -41,6 +41,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
@@ -245,6 +246,8 @@ private fun MovieScreenLayout(
                                     item = movie,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,
+                                    badgesLoading = !state.detailsLoaded,
+                                    factsLoading = !state.detailsLoaded,
                                     onPlayClick = { startFromBeginning ->
                                         onAction(
                                             MovieAction.Play(
@@ -384,31 +387,64 @@ private fun MovieScreenLayout(
                                     modifier = Modifier.appearOnLoad(index = 4),
                                 )
                             }
-                            if (state.showRecommendations && state.collections.isNotEmpty()) {
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                DetailItemRow(
-                                    title = stringResource(FilmR.string.collections_section),
-                                    items = state.collections,
-                                    onItemClick = onItemClick,
-                                    contentPadding =
-                                        PaddingValues(start = paddingStart, end = paddingEnd),
-                                    modifier = Modifier.appearOnLoad(index = 5),
-                                )
-                            }
-                            if (state.showRecommendations && state.recommendations.isNotEmpty()) {
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                DetailItemRow(
-                                    title = stringResource(FilmR.string.more_like_this),
-                                    items = state.recommendations,
-                                    onItemClick = onItemClick,
-                                    contentPadding =
-                                        PaddingValues(start = paddingStart, end = paddingEnd),
-                                    modifier = Modifier.appearOnLoad(index = 6),
-                                )
+                            if (state.showRecommendations) {
+                                when {
+                                    !state.collectionsLoaded -> {
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
+                                        )
+                                        DetailPosterRowSkeleton(gutter = paddingStart)
+                                    }
+                                    state.collections.isNotEmpty() -> {
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
+                                        )
+                                        DetailItemRow(
+                                            title =
+                                                stringResource(FilmR.string.collections_section),
+                                            items = state.collections,
+                                            onItemClick = onItemClick,
+                                            contentPadding =
+                                                PaddingValues(
+                                                    start = paddingStart,
+                                                    end = paddingEnd,
+                                                ),
+                                            modifier = Modifier.appearOnLoad(index = 5),
+                                        )
+                                    }
+                                }
+                                when {
+                                    !state.recommendationsLoaded -> {
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
+                                        )
+                                        DetailPosterRowSkeleton(gutter = paddingStart)
+                                    }
+                                    state.recommendations.isNotEmpty() -> {
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
+                                        )
+                                        DetailItemRow(
+                                            title = stringResource(FilmR.string.more_like_this),
+                                            items = state.recommendations,
+                                            onItemClick = onItemClick,
+                                            contentPadding =
+                                                PaddingValues(
+                                                    start = paddingStart,
+                                                    end = paddingEnd,
+                                                ),
+                                            modifier = Modifier.appearOnLoad(index = 6),
+                                        )
+                                    }
+                                }
                             }
                         }
                         Spacer(Modifier.height(paddingBottom))

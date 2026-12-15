@@ -16,6 +16,8 @@ data class MovieState(
     val writers: List<FindroidItemPerson> = emptyList(),
     val recommendations: List<FindroidItem> = emptyList(),
     val collections: List<FindroidItem> = emptyList(),
+    val recommendationsLoaded: Boolean = false,
+    val collectionsLoaded: Boolean = false,
     val showRecommendations: Boolean = true,
     val error: Exception? = null,
     val isRefreshing: Boolean = false,

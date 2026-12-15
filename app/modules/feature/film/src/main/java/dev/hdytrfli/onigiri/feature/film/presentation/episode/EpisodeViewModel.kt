@@ -92,6 +92,7 @@ constructor(
                 _state.emit(
                     _state.value.copy(
                         episode = episode,
+                        detailsLoaded = true,
                         guestStars = guestStars,
                         videoMetadata = videoMetadata,
                         actors = actors,

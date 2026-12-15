@@ -22,6 +22,7 @@ import org.json.JSONObject
 
 data class BookDetailState(
     val item: FindroidBook? = null,
+    val detailsLoaded: Boolean = false,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: Exception? = null,
@@ -70,6 +71,7 @@ constructor(
                     val progress = readerProgress(bookId)
                     BookDetailState(
                         item = book,
+                        detailsLoaded = true,
                         isLoading = false,
                         isRefreshing = false,
                         readingProgress = progress,

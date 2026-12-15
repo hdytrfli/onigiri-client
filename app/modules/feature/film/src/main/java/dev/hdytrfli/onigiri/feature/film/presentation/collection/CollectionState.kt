@@ -8,6 +8,7 @@ import java.util.UUID
 
 data class CollectionState(
     val collection: FindroidBoxSet? = null,
+    val detailsLoaded: Boolean = false,
     val items: List<FindroidItem> = emptyList(),
     val displayFields: Set<ListDisplayField> = emptySet(),
     val sections: List<CollectionSection> = emptyList(),
