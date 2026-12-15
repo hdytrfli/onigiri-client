@@ -370,9 +370,14 @@ private fun MainNavigation(
     val suiteType = rememberNavigationSuiteType()
     val predictiveBack = LocalPredictiveBack.current
     val currentRoute = navigationState.currentBackStack().last()
+    // Profile selection (including the app lock) and add-profile are focused flows with no
+    // navigation destinations, so they hide the permanent rail too and don't reserve its space.
+    val hidesNavigationSuite = currentRoute is ProfilePickerRoute || currentRoute is AddProfileRoute
     CompositionLocalProvider(
-        LocalSuiteStartInset provides suiteType.suiteStartInset(),
-        LocalSuiteBottomInset provides suiteType.suiteBottomInset(),
+        LocalSuiteStartInset provides
+            if (hidesNavigationSuite) 0.dp else suiteType.suiteStartInset(),
+        LocalSuiteBottomInset provides
+            if (hidesNavigationSuite) 0.dp else suiteType.suiteBottomInset(),
         LocalTabReselect provides tabReselect,
         LocalOpenDownloads provides
             {
@@ -394,8 +399,9 @@ private fun MainNavigation(
         // A tablet rail is permanent: immersive pages may hide the bottom bar, but the rail always
         // stays put so navigation never appears or disappears while moving between pages.
         val suiteVisible =
-            suiteType == NavigationSuiteType.NavigationRail ||
-                currentRoute.drawsNavigationSuite(tabRoutes)
+            !hidesNavigationSuite &&
+                (suiteType == NavigationSuiteType.NavigationRail ||
+                    currentRoute.drawsNavigationSuite(tabRoutes))
         RefreshMetadataHost {
             Box(modifier = Modifier.fillMaxSize()) {
                 // The permanent tablet rail reserves its space once, for every page.
