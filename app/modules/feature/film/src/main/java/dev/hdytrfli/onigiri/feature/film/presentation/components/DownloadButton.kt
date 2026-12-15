@@ -2,6 +2,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.os.Environment
 import android.os.StatFs
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,17 +14,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.isDownloaded
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 
 /**
  * The download action in the expanded detail-action row. It is always one icon: an arrow to start,
- * an X to cancel while downloading (Android shows the progress in its notification), and a bin to
- * delete a finished download.
+ * a spinner while downloading (tapping still asks to cancel), and a bin to delete a finished
+ * download. Android's notification carries the percentage progress.
  */
 @Composable
 fun DownloadButton(
@@ -48,12 +51,7 @@ fun DownloadButton(
                 onClick = { cancelDialogOpen = true },
                 modifier = modifier,
                 variant = AppButtonVariant.Secondary,
-                content = {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_x),
-                        contentDescription = stringResource(CoreR.string.cancel_download),
-                    )
-                },
+                content = { AppLoadingIndicator(modifier = Modifier.size(20.dp)) },
             )
         item.isDownloaded() ->
             AppIconButton(
@@ -90,19 +88,18 @@ fun DownloadButton(
     }
 
     if (storageSelectionDialogOpen) {
-        val locations =
-            remember {
-                storageLocations.map { dir ->
-                    val locationStringRes =
-                        if (Environment.isExternalStorageRemovable(dir)) CoreR.string.external
-                        else CoreR.string.internal
-                    val locationString = context.getString(locationStringRes)
+        val locations = remember {
+            storageLocations.map { dir ->
+                val locationStringRes =
+                    if (Environment.isExternalStorageRemovable(dir)) CoreR.string.external
+                    else CoreR.string.internal
+                val locationString = context.getString(locationStringRes)
 
-                    val stat = StatFs(dir.path)
-                    val availableMegaBytes = stat.availableBytes.div(1000000)
-                    context.getString(CoreR.string.storage_name, locationString, availableMegaBytes)
-                }
+                val stat = StatFs(dir.path)
+                val availableMegaBytes = stat.availableBytes.div(1000000)
+                context.getString(CoreR.string.storage_name, locationString, availableMegaBytes)
             }
+        }
         StorageSelectionDialog(
             storageLocations = locations,
             onSelect = { storageIndex ->
