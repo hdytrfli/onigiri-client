@@ -217,14 +217,11 @@ private fun personFactsLine(person: FindroidPerson): String {
     val diedYear = person.deathDate?.year
     val bornLabel = stringResource(CoreR.string.person_fact_born)
     val diedLabel = stringResource(CoreR.string.person_fact_died)
-    val lifeYears =
-        when {
-            bornYear != null && diedYear != null -> "$bornYear – $diedYear"
-            bornYear != null -> "$bornLabel $bornYear"
-            diedYear != null -> "$diedLabel $diedYear"
-            else -> null
-        }
-    return listOfNotNull(lifeYears, person.birthPlace?.takeIf { it.isNotBlank() })
+    return listOfNotNull(
+            bornYear?.let { "$bornLabel $it" },
+            diedYear?.let { "$diedLabel $it" },
+            person.birthPlace?.takeIf { it.isNotBlank() },
+        )
         .joinToString(" • ")
 }
 
