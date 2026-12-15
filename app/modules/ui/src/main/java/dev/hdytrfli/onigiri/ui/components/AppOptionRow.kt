@@ -86,23 +86,13 @@ fun AppOptionRow(
                 .padding(horizontal = if (sheet) 12.dp else 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!sheet && iconDrawableId != null) {
-            Icon(
-                painter = painterResource(iconDrawableId),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-        }
-
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
 
-        if (sheet && iconDrawableId != null) {
+        if (iconDrawableId != null) {
             Spacer(modifier = Modifier.width(16.dp))
             Icon(
                 painter = painterResource(iconDrawableId),
