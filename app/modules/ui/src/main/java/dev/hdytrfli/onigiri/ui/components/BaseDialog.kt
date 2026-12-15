@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,7 +60,26 @@ fun BaseDialog(
         title = title,
         onDismiss = onDismiss,
         description = description,
-        actions = null,
+        negativeButton = null,
+        positiveButton = null,
+        content = content,
+    )
+}
+
+@Composable
+fun BaseDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    description: String? = null,
+    positiveButton: @Composable () -> Unit,
+    content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)? = null,
+) {
+    BaseDialogImpl(
+        title = title,
+        onDismiss = onDismiss,
+        description = description,
+        negativeButton = null,
+        positiveButton = positiveButton,
         content = content,
     )
 }
@@ -80,10 +97,8 @@ fun BaseDialog(
         title = title,
         onDismiss = onDismiss,
         description = description,
-        actions = {
-            negativeButton()
-            positiveButton()
-        },
+        negativeButton = negativeButton,
+        positiveButton = positiveButton,
         content = content,
     )
 }
@@ -96,13 +111,21 @@ internal fun useBottomSheetForPopups(): Boolean {
         configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 }
 
+/** Dialog dim and bottom-sheet scrim share the same alpha for a consistent backdrop. */
+internal const val PopupScrimAlpha = 0.65f
+
+@Composable
+internal fun popupScrimColor(): Color =
+    MaterialTheme.colorScheme.scrim.copy(alpha = PopupScrimAlpha)
+
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun BaseDialogImpl(
     title: String,
     onDismiss: () -> Unit,
     description: String?,
-    actions: (@Composable RowScope.() -> Unit)?,
+    negativeButton: (@Composable () -> Unit)?,
+    positiveButton: (@Composable () -> Unit)?,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
     if (useBottomSheetForPopups()) {
@@ -111,14 +134,15 @@ private fun BaseDialogImpl(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
             dragHandle = null,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            scrimColor = popupScrimColor(),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 0.dp,
         ) {
-            DialogContent(
+            SheetDialogContent(
                 title = title,
                 description = description,
-                actions = actions,
+                negativeButton = negativeButton,
+                positiveButton = positiveButton,
                 content = content,
             )
         }
@@ -127,7 +151,7 @@ private fun BaseDialogImpl(
 
     Dialog(onDismissRequest = onDismiss) {
         val view = LocalView.current
-        SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0.65f) }
+        SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(PopupScrimAlpha) }
         Column(modifier = Modifier.widthIn(max = Dimens.dialogMaxWidth).fillMaxWidth()) {
             Card(
                 modifier = Modifier.fillMaxWidth().heightIn(max = Dimens.dialogCompactMaxHeight),
@@ -146,16 +170,20 @@ private fun BaseDialogImpl(
                 }
             }
 
-            DialogActions(actions)
+            DialogActions(
+                negativeButton = negativeButton,
+                positiveButton = positiveButton,
+            )
         }
     }
 }
 
 @Composable
-private fun DialogContent(
+private fun SheetDialogContent(
     title: String,
     description: String?,
-    actions: (@Composable RowScope.() -> Unit)?,
+    negativeButton: (@Composable () -> Unit)?,
+    positiveButton: (@Composable () -> Unit)?,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -166,7 +194,37 @@ private fun DialogContent(
                 content(PaddingValues(MaterialTheme.spacings.medium))
             }
         }
-        DialogActions(actions)
+        if (negativeButton != null || positiveButton != null) {
+            HorizontalDivider()
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = MaterialTheme.spacings.medium,
+                        ),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            ) {
+                negativeButton?.let { action ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        propagateMinConstraints = true,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        action()
+                    }
+                }
+                positiveButton?.let { action ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        propagateMinConstraints = true,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        action()
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -188,14 +246,19 @@ internal fun DialogHeader(title: String, description: String?) {
 }
 
 @Composable
-private fun DialogActions(actions: (@Composable RowScope.() -> Unit)?) {
-    if (actions != null) {
+private fun DialogActions(
+    negativeButton: (@Composable () -> Unit)?,
+    positiveButton: (@Composable () -> Unit)?,
+) {
+    if (negativeButton != null || positiveButton != null) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
+        ) {
+            if (negativeButton != null) negativeButton()
+            if (positiveButton != null) positiveButton()
+        }
     }
 }
 

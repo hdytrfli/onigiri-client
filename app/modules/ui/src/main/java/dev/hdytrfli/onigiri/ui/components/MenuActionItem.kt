@@ -2,10 +2,10 @@ package dev.hdytrfli.onigiri.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -13,10 +13,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -24,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
+
+/** Bottom-sheet menu rows align their content with the 24dp sheet header. */
+private val LocalMenuSheetItem = compositionLocalOf { false }
 
 /** Width shared by the app's dropdown menus, including the editor's per-tile menu. */
 val MenuWidth = 220.dp
@@ -54,17 +60,19 @@ fun AppDropdownMenu(
                 onDismissRequest = onDismissRequest,
                 sheetState = sheetState,
                 dragHandle = null,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                scrimColor = popupScrimColor(),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    DialogHeader(title = sheetTitle, description = sheetDescription)
-                    HorizontalDivider()
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        content = content,
-                    )
+                CompositionLocalProvider(LocalMenuSheetItem provides true) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DialogHeader(title = sheetTitle, description = sheetDescription)
+                        HorizontalDivider()
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            content = content,
+                        )
+                    }
                 }
             }
         }
@@ -94,6 +102,12 @@ fun MenuActionItem(
     iconTint: Color? = null,
 ) {
     DropdownMenuItem(
+        contentPadding =
+            if (LocalMenuSheetItem.current) {
+                PaddingValues(horizontal = 24.dp)
+            } else {
+                MenuDefaults.DropdownMenuItemContentPadding
+            },
         text = {
             Text(
                 text = label,

@@ -318,7 +318,6 @@ private fun IdentifyInfoDialog(info: RemoteSearchResult, onDismiss: () -> Unit) 
     BaseDialog(
         title = info.name.orEmpty(),
         onDismiss = onDismiss,
-        negativeButton = {},
         positiveButton = {
             AppButton(onClick = onDismiss) { Text(stringResource(CoreR.string.close)) }
         },
