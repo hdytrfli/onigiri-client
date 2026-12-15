@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -137,9 +136,6 @@ fun HeaderFacts(
         } else {
             item.name.takeIf { it.isNotBlank() && it != item.originalTitle }
         }
-    // A long selected title (localized/original) gets its own wrapping line so the metadata
-    // beside it - runtime or season count plus year - never gets pushed around or truncated.
-    val titleLine = if (factsOverride == null && item !is FindroidEpisode) alternateTitle else null
     val facts =
         factsOverride
             ?: when (item) {
@@ -163,11 +159,7 @@ fun HeaderFacts(
                         )
                         .joinToString(" • ")
                 else ->
-                    listOfNotNull(
-                            if (titleLine == null) kind else null,
-                            secondaryFact,
-                            year?.toString(),
-                        )
+                    listOfNotNull(alternateTitle ?: kind, secondaryFact, year?.toString())
                         .joinToString(" • ")
             }
     val officialRating =
@@ -196,36 +188,6 @@ fun HeaderFacts(
         modifier = modifier,
         horizontalAlignment = if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
     ) {
-        if (titleLine != null) {
-            if (animateChanges) {
-                Crossfade(
-                    targetState = titleLine,
-                    animationSpec = AppMotion.fadeIn,
-                    label = "headerTitleLine",
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                        textAlign = textAlign,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            } else {
-                Text(
-                    text = titleLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                    textAlign = textAlign,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (facts.isNotBlank()) {
-                Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
-            }
-        }
         if (facts.isNotBlank()) {
             if (animateChanges) {
                 Crossfade(
