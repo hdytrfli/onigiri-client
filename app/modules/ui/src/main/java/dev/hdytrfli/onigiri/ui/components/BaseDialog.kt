@@ -190,7 +190,7 @@ private fun SheetDialogContent(
     positiveButton: (@Composable () -> Unit)?,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
         Column(modifier = Modifier.fillMaxWidth().heightIn(max = Dimens.dialogCompactMaxHeight)) {
             DialogHeader(title = title, description = description, sheet = true)
             if (content != null) {
@@ -203,7 +203,11 @@ private fun SheetDialogContent(
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = MaterialTheme.spacings.medium),
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            top = MaterialTheme.spacings.medium,
+                        ),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

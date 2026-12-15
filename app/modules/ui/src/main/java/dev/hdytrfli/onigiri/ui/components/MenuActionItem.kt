@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,14 +69,21 @@ fun AppDropdownMenu(
                 tonalElevation = 0.dp,
             ) {
                 CompositionLocalProvider(LocalMenuSheetItem provides true) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                         DialogHeader(
                             title = sheetTitle,
                             description = sheetDescription,
                             sheet = true,
                         )
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .padding(start = 12.dp, end = 12.dp, top = 4.dp)
+                                    .clip(MaterialTheme.shapes.extraLarge)
+                                    .background(
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                    ),
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
                             content = content,
                         )
                     }
@@ -111,10 +119,7 @@ fun MenuActionItem(
     DropdownMenuItem(
         modifier =
             if (sheet) {
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clip(MaterialTheme.shapes.extraLarge)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
             } else {
                 Modifier
             },

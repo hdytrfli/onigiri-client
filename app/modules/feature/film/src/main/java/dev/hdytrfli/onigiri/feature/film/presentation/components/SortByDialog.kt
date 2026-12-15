@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +25,7 @@ import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
+import dev.hdytrfli.onigiri.ui.components.sheetOptionGroup
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 
 @Composable
@@ -51,7 +53,11 @@ fun SortByDialog(
         description = stringResource(CoreR.string.sort_by_summary),
         onDismiss = onDismissRequest,
     ) {
-        LazyColumn(modifier = Modifier.fillMaxWidth(), state = lazyListState) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().sheetOptionGroup(),
+            state = lazyListState,
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             items(options) { option ->
                 val isSelected = option.first == selectedOption
                 AppOptionRow(

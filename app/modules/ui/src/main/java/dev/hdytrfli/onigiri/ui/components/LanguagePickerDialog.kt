@@ -1,6 +1,8 @@
 package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,7 +49,10 @@ fun LanguagePickerDialog(
         description = description,
         onDismiss = onDismiss,
     ) { _ ->
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().sheetOptionGroup(),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             if (suggested.isNotEmpty()) {
                 item(key = "suggested-header") { LanguageHeader(suggestedLabel) }
                 items(suggested, key = { "suggested-${it.code}" }) { option ->
@@ -86,15 +91,24 @@ fun LanguagePickerDialog(
 
 @Composable
 private fun LanguageHeader(label: String) {
+    val sheet = LocalSheetOptionRow.current
     Text(
         text = label,
         modifier =
-            Modifier.padding(
-                start = 24.dp,
-                end = 24.dp,
-                top = MaterialTheme.spacings.small,
-                bottom = MaterialTheme.spacings.extraSmall,
-            ),
+            Modifier.fillMaxWidth()
+                .then(
+                    if (sheet) {
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(
+                    start = if (sheet) 12.dp else 24.dp,
+                    end = if (sheet) 12.dp else 24.dp,
+                    top = MaterialTheme.spacings.small,
+                    bottom = MaterialTheme.spacings.extraSmall,
+                ),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
     )

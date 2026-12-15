@@ -2,6 +2,9 @@ package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,8 +26,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 
-/** Phone-portrait bottom sheets draw option rows as individual cards. */
+/** Phone-portrait bottom sheets group option rows into one card with dividers. */
 internal val LocalSheetOptionRow = compositionLocalOf { false }
+
+@Composable
+fun Modifier.sheetOptionGroup(): Modifier =
+    if (LocalSheetOptionRow.current) {
+        padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+    } else {
+        this
+    }
+
+@Composable
+fun SheetOptionGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheet = LocalSheetOptionRow.current
+    Column(
+        modifier = modifier.fillMaxWidth().then(Modifier.sheetOptionGroup()),
+        verticalArrangement = if (sheet) Arrangement.spacedBy(1.dp) else Arrangement.Top,
+        content = content,
+    )
+}
 
 /**
  * One row in a dialog that offers options, styled like the player sheet's track list: an optional
@@ -48,21 +74,19 @@ fun AppOptionRow(
     Row(
         modifier =
             modifier
+                .fillMaxWidth()
                 .then(
                     if (sheet) {
-                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
                     } else {
                         Modifier
                     }
                 )
-                .fillMaxWidth()
                 .selectable(selected = selected, role = role, onClick = onClick)
                 .padding(horizontal = if (sheet) 12.dp else 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (iconDrawableId != null) {
+        if (!sheet && iconDrawableId != null) {
             Icon(
                 painter = painterResource(iconDrawableId),
                 contentDescription = null,
@@ -77,6 +101,16 @@ fun AppOptionRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
+
+        if (sheet && iconDrawableId != null) {
+            Spacer(modifier = Modifier.width(16.dp))
+            Icon(
+                painter = painterResource(iconDrawableId),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            )
+        }
 
         if (trailingContent != null) {
             Spacer(modifier = Modifier.width(16.dp))
