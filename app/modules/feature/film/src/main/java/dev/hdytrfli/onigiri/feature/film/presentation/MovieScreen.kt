@@ -50,7 +50,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
-import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
@@ -227,211 +226,192 @@ private fun MovieScreenLayout(
             state = pullToRefreshState,
             translateContent = false,
         ) {
-            SkeletonCrossfade(
-                contentReady = state.movie != null,
-                placeholder = {
-                    val error = state.error
-                    if (error != null) {
-                        FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
-                    } else {
-                        DetailSkeleton(SkeletonKind.MOVIE)
-                    }
-                },
-            ) {
-                state.movie?.let { movie ->
-                    key(movie.id) {
-                        Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                            ItemHeader(
-                                item = movie,
-                                scrollState = scrollState,
-                                content = {
-                                    ItemHeaderContent(
-                                        item = movie,
-                                        paddingStart = paddingStart,
-                                        paddingEnd = paddingEnd,
-                                        onPlayClick = { startFromBeginning ->
-                                            onAction(
-                                                MovieAction.Play(
-                                                    startFromBeginning = startFromBeginning
-                                                )
+            val movie = state.movie
+            if (movie == null) {
+                val error = state.error
+                if (error != null) {
+                    FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
+                } else {
+                    DetailSkeleton(SkeletonKind.MOVIE)
+                }
+            } else {
+                key(movie.id) {
+                    Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                        ItemHeader(
+                            item = movie,
+                            scrollState = scrollState,
+                            content = {
+                                ItemHeaderContent(
+                                    item = movie,
+                                    paddingStart = paddingStart,
+                                    paddingEnd = paddingEnd,
+                                    onPlayClick = { startFromBeginning ->
+                                        onAction(
+                                            MovieAction.Play(
+                                                startFromBeginning = startFromBeginning
                                             )
-                                        },
-                                        onMarkAsPlayedClick = {
-                                            onAction(
-                                                if (movie.played) {
-                                                    MovieAction.UnmarkAsPlayed
-                                                } else {
-                                                    MovieAction.MarkAsPlayed
-                                                }
-                                            )
-                                        },
-                                        onMarkAsFavoriteClick = {
-                                            onAction(
-                                                if (movie.favorite) {
-                                                    MovieAction.UnmarkAsFavorite
-                                                } else {
-                                                    MovieAction.MarkAsFavorite
-                                                }
-                                            )
-                                        },
-                                        downloadButton = {
-                                            DownloadButton(
-                                                item = movie,
-                                                downloaderState = downloaderState,
-                                                onDownloadClick = { storageIndex ->
-                                                    onDownloaderAction(
-                                                        DownloaderAction.Download(
-                                                            movie,
-                                                            storageIndex,
-                                                        )
-                                                    )
-                                                },
-                                                onCancelDownloadClick = {
-                                                    onDownloaderAction(
-                                                        DownloaderAction.CancelDownload(movie)
-                                                    )
-                                                },
-                                                onDeleteDownloadClick = {
-                                                    onDownloaderAction(
-                                                        DownloaderAction.DeleteDownload(movie)
-                                                    )
-                                                },
-                                            )
-                                        },
-                                        animateEntrance = true,
-                                    )
-                                },
-                            )
-                            if (!state.detailsLoaded && state.error == null) {
-                                DetailSkeleton(
-                                    kind = SkeletonKind.MOVIE,
-                                    includeHeader = false,
-                                    scrollable = false,
-                                )
-                            } else {
-                                Column(
-                                    modifier =
-                                        Modifier.padding(start = paddingStart, end = paddingEnd)
-                                ) {
-                                    Spacer(
-                                        Modifier.height(MaterialTheme.spacings.small * spacingScale)
-                                    )
-                                    Column(modifier = Modifier.appearOnLoad(index = 0)) {
-                                        Text(
-                                            text = stringResource(CoreR.string.overview_label),
-                                            style = MaterialTheme.typography.titleMedium,
                                         )
-                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
-                                        OverviewText(text = movie.overview, maxCollapsedLines = 3)
-                                    }
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    InfoText(
-                                        genres = movie.genres,
-                                        director = state.director,
-                                        writers = state.writers,
-                                        modifier = Modifier.appearOnLoad(index = 1),
-                                    )
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    Column(modifier = Modifier.appearOnLoad(index = 2)) {
-                                        AnimatedVisibility(
-                                            visible = showDetails && state.videoMetadata != null,
-                                            enter =
-                                                fadeIn(AppMotion.fadeIn) +
-                                                    expandVertically(
-                                                        animationSpec = MediaDetailsResizeSpec,
-                                                        expandFrom = Alignment.Top,
-                                                    ),
-                                            exit =
-                                                fadeOut(AppMotion.fadeOut) +
-                                                    shrinkVertically(
-                                                        animationSpec = MediaDetailsResizeSpec,
-                                                        shrinkTowards = Alignment.Top,
-                                                    ),
-                                        ) {
-                                            Column {
-                                                state.videoMetadata?.let { videoMetadata ->
-                                                    ExtraInfoText(videoMetadata = videoMetadata)
-                                                }
-                                                Spacer(
-                                                    Modifier.height(
-                                                        MaterialTheme.spacings.medium * spacingScale
-                                                    )
-                                                )
+                                    },
+                                    onMarkAsPlayedClick = {
+                                        onAction(
+                                            if (movie.played) {
+                                                MovieAction.UnmarkAsPlayed
+                                            } else {
+                                                MovieAction.MarkAsPlayed
                                             }
+                                        )
+                                    },
+                                    onMarkAsFavoriteClick = {
+                                        onAction(
+                                            if (movie.favorite) {
+                                                MovieAction.UnmarkAsFavorite
+                                            } else {
+                                                MovieAction.MarkAsFavorite
+                                            }
+                                        )
+                                    },
+                                    downloadButton = {
+                                        DownloadButton(
+                                            item = movie,
+                                            downloaderState = downloaderState,
+                                            onDownloadClick = { storageIndex ->
+                                                onDownloaderAction(
+                                                    DownloaderAction.Download(
+                                                        movie,
+                                                        storageIndex,
+                                                    )
+                                                )
+                                            },
+                                            onCancelDownloadClick = {
+                                                onDownloaderAction(
+                                                    DownloaderAction.CancelDownload(movie)
+                                                )
+                                            },
+                                            onDeleteDownloadClick = {
+                                                onDownloaderAction(
+                                                    DownloaderAction.DeleteDownload(movie)
+                                                )
+                                            },
+                                        )
+                                    },
+                                    animateEntrance = true,
+                                )
+                            },
+                        )
+                        if (!state.detailsLoaded && state.error == null) {
+                            DetailSkeleton(
+                                kind = SkeletonKind.MOVIE,
+                                includeHeader = false,
+                                scrollable = false,
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier.padding(start = paddingStart, end = paddingEnd)
+                            ) {
+                                Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
+                                Column(modifier = Modifier.appearOnLoad(index = 0)) {
+                                    Text(
+                                        text = stringResource(CoreR.string.overview_label),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                    OverviewText(text = movie.overview, maxCollapsedLines = 3)
+                                }
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                                InfoText(
+                                    genres = movie.genres,
+                                    director = state.director,
+                                    writers = state.writers,
+                                    modifier = Modifier.appearOnLoad(index = 1),
+                                )
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                                Column(modifier = Modifier.appearOnLoad(index = 2)) {
+                                    AnimatedVisibility(
+                                        visible = showDetails && state.videoMetadata != null,
+                                        enter =
+                                            fadeIn(AppMotion.fadeIn) +
+                                                expandVertically(
+                                                    animationSpec = MediaDetailsResizeSpec,
+                                                    expandFrom = Alignment.Top,
+                                                ),
+                                        exit =
+                                            fadeOut(AppMotion.fadeOut) +
+                                                shrinkVertically(
+                                                    animationSpec = MediaDetailsResizeSpec,
+                                                    shrinkTowards = Alignment.Top,
+                                                ),
+                                    ) {
+                                        Column {
+                                            state.videoMetadata?.let { videoMetadata ->
+                                                ExtraInfoText(videoMetadata = videoMetadata)
+                                            }
+                                            Spacer(
+                                                Modifier.height(
+                                                    MaterialTheme.spacings.medium * spacingScale
+                                                )
+                                            )
                                         }
                                     }
                                 }
-                                if (state.actors.isNotEmpty()) {
-                                    ActorsRow(
-                                        actors = state.actors,
-                                        onActorClick = { personId ->
-                                            onAction(MovieAction.NavigateToPerson(personId))
-                                        },
-                                        contentPadding =
-                                            PaddingValues(start = paddingStart, end = paddingEnd),
-                                        modifier = Modifier.appearOnLoad(index = 3),
-                                    )
-                                }
-                                if (state.guestStars.isNotEmpty()) {
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    ActorsRow(
-                                        actors = state.guestStars,
-                                        onActorClick = { personId ->
-                                            onAction(MovieAction.NavigateToPerson(personId))
-                                        },
-                                        contentPadding =
-                                            PaddingValues(start = paddingStart, end = paddingEnd),
-                                        titleRes = CoreR.string.guest_stars,
-                                        modifier = Modifier.appearOnLoad(index = 4),
-                                    )
-                                }
-                                if (state.showRecommendations && state.collections.isNotEmpty()) {
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    DetailItemRow(
-                                        title = stringResource(FilmR.string.collections_section),
-                                        items = state.collections,
-                                        onItemClick = onItemClick,
-                                        contentPadding =
-                                            PaddingValues(start = paddingStart, end = paddingEnd),
-                                        modifier = Modifier.appearOnLoad(index = 5),
-                                    )
-                                }
-                                if (
-                                    state.showRecommendations && state.recommendations.isNotEmpty()
-                                ) {
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    DetailItemRow(
-                                        title = stringResource(FilmR.string.more_like_this),
-                                        items = state.recommendations,
-                                        onItemClick = onItemClick,
-                                        contentPadding =
-                                            PaddingValues(start = paddingStart, end = paddingEnd),
-                                        modifier = Modifier.appearOnLoad(index = 6),
-                                    )
-                                }
                             }
-                            Spacer(Modifier.height(paddingBottom))
+                            if (state.actors.isNotEmpty()) {
+                                ActorsRow(
+                                    actors = state.actors,
+                                    onActorClick = { personId ->
+                                        onAction(MovieAction.NavigateToPerson(personId))
+                                    },
+                                    contentPadding =
+                                        PaddingValues(start = paddingStart, end = paddingEnd),
+                                    modifier = Modifier.appearOnLoad(index = 3),
+                                )
+                            }
+                            if (state.guestStars.isNotEmpty()) {
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                                ActorsRow(
+                                    actors = state.guestStars,
+                                    onActorClick = { personId ->
+                                        onAction(MovieAction.NavigateToPerson(personId))
+                                    },
+                                    contentPadding =
+                                        PaddingValues(start = paddingStart, end = paddingEnd),
+                                    titleRes = CoreR.string.guest_stars,
+                                    modifier = Modifier.appearOnLoad(index = 4),
+                                )
+                            }
+                            if (state.showRecommendations && state.collections.isNotEmpty()) {
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                                DetailItemRow(
+                                    title = stringResource(FilmR.string.collections_section),
+                                    items = state.collections,
+                                    onItemClick = onItemClick,
+                                    contentPadding =
+                                        PaddingValues(start = paddingStart, end = paddingEnd),
+                                    modifier = Modifier.appearOnLoad(index = 5),
+                                )
+                            }
+                            if (state.showRecommendations && state.recommendations.isNotEmpty()) {
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                                DetailItemRow(
+                                    title = stringResource(FilmR.string.more_like_this),
+                                    items = state.recommendations,
+                                    onItemClick = onItemClick,
+                                    contentPadding =
+                                        PaddingValues(start = paddingStart, end = paddingEnd),
+                                    modifier = Modifier.appearOnLoad(index = 6),
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(paddingBottom))
                     }
                 }
             }

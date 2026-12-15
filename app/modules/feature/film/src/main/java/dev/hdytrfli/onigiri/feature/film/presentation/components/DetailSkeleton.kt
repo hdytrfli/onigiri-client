@@ -96,6 +96,7 @@ fun DetailSkeleton(
                     label = true,
                     lines = 3,
                 )
+                Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                 Column(modifier = Modifier.padding(horizontal = gutter)) {
                     SkeletonInfoRows(
                         rows = listOf(64.dp to 140.dp, 76.dp to 120.dp, 64.dp to 160.dp),
@@ -128,6 +129,7 @@ fun DetailSkeleton(
                     label = true,
                     lines = 3,
                 )
+                Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                 Column(modifier = Modifier.padding(horizontal = gutter)) {
                     SkeletonInfoRows(
                         rows = listOf(64.dp to 140.dp, 76.dp to 120.dp, 64.dp to 160.dp),
@@ -166,6 +168,7 @@ fun DetailSkeleton(
                     label = true,
                     lines = 3,
                 )
+                Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                 Column(modifier = Modifier.padding(horizontal = gutter)) {
                     SkeletonInfoRows(
                         rows = listOf(76.dp to 120.dp, 64.dp to 150.dp),
