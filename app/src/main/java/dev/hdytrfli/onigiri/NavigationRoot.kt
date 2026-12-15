@@ -372,7 +372,10 @@ private fun MainNavigation(
     val currentRoute = navigationState.currentBackStack().last()
     // Profile selection (including the app lock) and add-profile are focused flows with no
     // navigation destinations, so they hide the permanent rail too and don't reserve its space.
-    val hidesNavigationSuite = currentRoute is ProfilePickerRoute || currentRoute is AddProfileRoute
+    val hidesNavigationSuite =
+        currentRoute is ProfilePickerRoute ||
+            currentRoute is AddProfileRoute ||
+            topLevelRoute is ProfilePickerRoute
     CompositionLocalProvider(
         LocalSuiteStartInset provides
             if (hidesNavigationSuite) 0.dp else suiteType.suiteStartInset(),
