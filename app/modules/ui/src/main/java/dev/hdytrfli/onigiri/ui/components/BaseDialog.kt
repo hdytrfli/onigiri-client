@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -134,8 +135,9 @@ private fun BaseDialogImpl(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
             dragHandle = null,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             scrimColor = popupScrimColor(),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.background,
             tonalElevation = 0.dp,
         ) {
             SheetDialogContent(
@@ -205,7 +207,7 @@ private fun SheetDialogContent(
                         ),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
             ) {
-                negativeButton?.let { action ->
+                positiveButton?.let { action ->
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         propagateMinConstraints = true,
@@ -214,7 +216,7 @@ private fun SheetDialogContent(
                         action()
                     }
                 }
-                positiveButton?.let { action ->
+                negativeButton?.let { action ->
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         propagateMinConstraints = true,

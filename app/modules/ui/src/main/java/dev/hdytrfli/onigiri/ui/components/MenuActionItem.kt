@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,8 +61,9 @@ fun AppDropdownMenu(
                 onDismissRequest = onDismissRequest,
                 sheetState = sheetState,
                 dragHandle = null,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 scrimColor = popupScrimColor(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = MaterialTheme.colorScheme.background,
                 tonalElevation = 0.dp,
             ) {
                 CompositionLocalProvider(LocalMenuSheetItem provides true) {
