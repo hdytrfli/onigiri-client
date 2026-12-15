@@ -102,7 +102,8 @@ private val playerSpeedTexts = listOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "1
 private const val OVERLAY_FADE_DURATION_MS = 300L
 
 /** How long the options sheets take to slide and fade their scrim alongside each other. */
-private const val SHEET_ANIM_DURATION_MS = 200L
+private const val SHEET_SHOW_DURATION_MS = 280L
+private const val SHEET_HIDE_DURATION_MS = 190L
 
 /** How far the stats panel slides down when the controls row is showing: 48dp row + 12dp gap. */
 private const val STATS_SHOWN_OFFSET_DP = 60f
@@ -1111,19 +1112,21 @@ class PlayerActivity : BasePlayerActivity() {
         scrim.animate().cancel()
         val sheetWidth = if (panel.layoutParams.width > 0) panel.layoutParams.width else panel.width
         panel.translationX = sheetWidth.toFloat()
+        panel.alpha = 0.92f
         scrim.alpha = 0f
         overlay.visibility = View.VISIBLE
         panel
             .animate()
             .translationX(0f)
-            .setDuration(SHEET_ANIM_DURATION_MS)
-            .setInterpolator(OverlayFadeInInterpolator)
+            .alpha(1f)
+            .setDuration(SHEET_SHOW_DURATION_MS)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.72f))
             .start()
         scrim
             .animate()
             .alpha(1f)
-            .setDuration(SHEET_ANIM_DURATION_MS)
-            .setInterpolator(OverlayFadeInInterpolator)
+            .setDuration(220L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
         hidePlayerControls()
     }
@@ -1135,15 +1138,19 @@ class PlayerActivity : BasePlayerActivity() {
         panel
             .animate()
             .translationX(sheetWidth.toFloat())
-            .setDuration(SHEET_ANIM_DURATION_MS)
-            .setInterpolator(OverlayFadeInInterpolator)
-            .withEndAction { overlay.visibility = View.GONE }
+            .alpha(0.94f)
+            .setDuration(SHEET_HIDE_DURATION_MS)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction {
+                overlay.visibility = View.GONE
+                panel.alpha = 1f
+            }
             .start()
         scrim
             .animate()
             .alpha(0f)
-            .setDuration(SHEET_ANIM_DURATION_MS)
-            .setInterpolator(OverlayFadeInInterpolator)
+            .setDuration(160L)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
             .start()
         // Leave the overlay hidden once the sheet closes; just restore its alpha so the next tap
         // brings it back in.
