@@ -2,13 +2,18 @@ package dev.hdytrfli.onigiri
 
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -28,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,15 +84,16 @@ fun rememberNavigationSuiteType(): NavigationSuiteType {
         val isTablet = configuration.smallestScreenWidthDp >= 600
         val preferRail =
             if (isTablet) {
-                true
-            } else {
                 when (tabletUiMode) {
-                    TabletUiMode.AUTOMATIC -> false
+                    TabletUiMode.AUTOMATIC,
                     TabletUiMode.ALWAYS -> true
                     TabletUiMode.LANDSCAPE ->
                         configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                     TabletUiMode.NEVER -> false
                 }
+            } else {
+                // Phones are portrait-only in the main UI, so they always use the bottom bar.
+                false
             }
         if (preferRail) {
             NavigationSuiteType.NavigationRail
@@ -166,23 +173,33 @@ fun RootNavigationSuite(
             }
         }
     } else {
-        // Every phone orientation uses the same full-width compact stacked item - no wide pill mode
-        // and no side padding. Tablets get the permanent rail instead, so only the rail is
-        // vertical.
-        NavigationBar(modifier = Modifier.fillMaxWidth()) {
+        // Every phone uses the same full-width compact stacked item. Each cell gets an equal weight
+        // so the six tabs stay symmetrically balanced at any width, and only the bottom system
+        // inset is consumed so landscape/tablet cutouts never shift the bar sideways.
+        NavigationBar(
+            modifier = Modifier.fillMaxWidth(),
+            windowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
+        ) {
             items.forEach { item ->
-                NavigationBarItem(
-                    selected = selectedRoute == item.route,
-                    onClick = { onClick(item) },
-                    icon = {
-                        AnimatedNavIcon(
-                            iconRes = item.icon,
-                            selected = selectedRoute == item.route,
-                        )
-                    },
-                    label = { Text(stringResource(item.title)) },
-                    enabled = item.enabled,
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NavigationBarItem(
+                        modifier = Modifier.weight(1f),
+                        selected = selectedRoute == item.route,
+                        onClick = { onClick(item) },
+                        icon = {
+                            AnimatedNavIcon(
+                                iconRes = item.icon,
+                                selected = selectedRoute == item.route,
+                            )
+                        },
+                        label = { Text(stringResource(item.title)) },
+                        enabled = item.enabled,
+                    )
+                }
             }
         }
     }

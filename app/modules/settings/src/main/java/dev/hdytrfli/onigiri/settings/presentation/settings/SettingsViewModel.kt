@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.hdytrfli.onigiri.settings.R
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.settings.domain.SubtitleFonts
+import dev.hdytrfli.onigiri.settings.domain.models.Preference as PreferenceBackend
 import dev.hdytrfli.onigiri.settings.presentation.models.OptionIcon
 import dev.hdytrfli.onigiri.settings.presentation.models.PreferenceAction
 import dev.hdytrfli.onigiri.settings.presentation.models.PreferenceAppLanguage
@@ -59,6 +60,53 @@ constructor(
 
     // Remembered so dependent selects can re-evaluate visibility after they update their flags.
     private var lastIndexes: List<Int> = emptyList()
+
+    private val isTablet: Boolean
+        get() = context.resources.configuration.smallestScreenWidthDp >= 600
+
+    /**
+     * Phone grids only have a portrait axis, so phones show one slider and the simplified summary.
+     * Tablets rotate freely and keep separate portrait and landscape sliders.
+     */
+    private fun gridColumnsPreference(
+        title: Int,
+        portraitLabel: Int,
+        landscapeLabel: Int,
+        tabletSummary: Int,
+        phoneSummary: Int,
+        portrait: PreferenceBackend<String>,
+        landscape: PreferenceBackend<String>,
+    ): PreferenceSliders {
+        val description = if (isTablet) tabletSummary else phoneSummary
+        return PreferenceSliders(
+            nameStringResource = title,
+            descriptionStringRes = description,
+            sliders =
+                buildList {
+                    add(
+                        PreferenceSlider(
+                            nameStringResource =
+                                if (isTablet) portraitLabel else R.string.grid_columns_label,
+                            descriptionStringRes = description,
+                            options = R.array.grid_columns,
+                            optionValues = R.array.grid_columns,
+                            backendPreference = portrait,
+                        )
+                    )
+                    if (isTablet) {
+                        add(
+                            PreferenceSlider(
+                                nameStringResource = landscapeLabel,
+                                descriptionStringRes = description,
+                                options = R.array.grid_columns,
+                                optionValues = R.array.grid_columns,
+                                backendPreference = landscape,
+                            )
+                        )
+                    }
+                },
+        )
+    }
 
     private fun topLevelPreferences(): List<PreferenceGroup> =
         listOf(
@@ -167,30 +215,43 @@ constructor(
                                     PreferenceGroup(
                                         nameStringResource = R.string.general,
                                         preferences =
-                                            listOf(
-                                                PreferenceSelect(
-                                                    nameStringResource = R.string.tablet_mode,
-                                                    descriptionStringRes =
-                                                        R.string.tablet_mode_summary,
-                                                    optionIcon = OptionIcon.TabletMode,
-                                                    backendPreference = appPreferences.tabletUiMode,
-                                                    options = R.array.tablet_ui_modes_options,
-                                                    optionValues = R.array.tablet_ui_modes_values,
-                                                ),
-                                                PreferenceSwitch(
-                                                    nameStringResource = R.string.predictive_back,
-                                                    descriptionStringRes =
-                                                        R.string.predictive_back_summary,
-                                                    backendPreference =
-                                                        appPreferences.predictiveBack,
-                                                ),
-                                                PreferenceSwitch(
-                                                    nameStringResource = R.string.blur_hash,
-                                                    descriptionStringRes =
-                                                        R.string.blur_hash_summary,
-                                                    backendPreference = appPreferences.blurHash,
-                                                ),
-                                            ),
+                                            buildList {
+                                                if (isTablet) {
+                                                    add(
+                                                        PreferenceSelect(
+                                                            nameStringResource =
+                                                                R.string.tablet_mode,
+                                                            descriptionStringRes =
+                                                                R.string.tablet_mode_summary,
+                                                            optionIcon = OptionIcon.TabletMode,
+                                                            backendPreference =
+                                                                appPreferences.tabletUiMode,
+                                                            options =
+                                                                R.array.tablet_ui_modes_options,
+                                                            optionValues =
+                                                                R.array.tablet_ui_modes_values,
+                                                        )
+                                                    )
+                                                }
+                                                add(
+                                                    PreferenceSwitch(
+                                                        nameStringResource =
+                                                            R.string.predictive_back,
+                                                        descriptionStringRes =
+                                                            R.string.predictive_back_summary,
+                                                        backendPreference =
+                                                            appPreferences.predictiveBack,
+                                                    )
+                                                )
+                                                add(
+                                                    PreferenceSwitch(
+                                                        nameStringResource = R.string.blur_hash,
+                                                        descriptionStringRes =
+                                                            R.string.blur_hash_summary,
+                                                        backendPreference = appPreferences.blurHash,
+                                                    )
+                                                )
+                                            },
                                     ),
                                     PreferenceGroup(
                                         nameStringResource = R.string.settings_category_appearance,
@@ -257,129 +318,57 @@ constructor(
                                         nameStringResource = R.string.settings_group_layout_grid,
                                         preferences =
                                             listOf(
-                                                PreferenceSliders(
-                                                    nameStringResource = R.string.grid_posters,
-                                                    descriptionStringRes =
-                                                        R.string.grid_posters_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.grid_poster_portrait,
-                                                                descriptionStringRes =
-                                                                    R.string.grid_posters_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridPosterColumnsPortrait,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.grid_poster_landscape,
-                                                                descriptionStringRes =
-                                                                    R.string.grid_posters_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridPosterColumnsLandscape,
-                                                            ),
-                                                        ),
+                                                gridColumnsPreference(
+                                                    title = R.string.grid_posters,
+                                                    portraitLabel = R.string.grid_poster_portrait,
+                                                    landscapeLabel = R.string.grid_poster_landscape,
+                                                    tabletSummary = R.string.grid_posters_summary,
+                                                    phoneSummary =
+                                                        R.string.grid_posters_summary_phone,
+                                                    portrait =
+                                                        appPreferences.gridPosterColumnsPortrait,
+                                                    landscape =
+                                                        appPreferences.gridPosterColumnsLandscape,
                                                 ),
-                                                PreferenceSliders(
-                                                    nameStringResource = R.string.grid_thumbnails,
-                                                    descriptionStringRes =
+                                                gridColumnsPreference(
+                                                    title = R.string.grid_thumbnails,
+                                                    portraitLabel =
+                                                        R.string.grid_thumbnail_portrait,
+                                                    landscapeLabel =
+                                                        R.string.grid_thumbnail_landscape,
+                                                    tabletSummary =
                                                         R.string.grid_thumbnails_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string
-                                                                        .grid_thumbnail_portrait,
-                                                                descriptionStringRes =
-                                                                    R.string
-                                                                        .grid_thumbnails_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridThumbnailColumnsPortrait,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string
-                                                                        .grid_thumbnail_landscape,
-                                                                descriptionStringRes =
-                                                                    R.string
-                                                                        .grid_thumbnails_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridThumbnailColumnsLandscape,
-                                                            ),
-                                                        ),
+                                                    phoneSummary =
+                                                        R.string.grid_thumbnails_summary_phone,
+                                                    portrait =
+                                                        appPreferences.gridThumbnailColumnsPortrait,
+                                                    landscape =
+                                                        appPreferences
+                                                            .gridThumbnailColumnsLandscape,
                                                 ),
-                                                PreferenceSliders(
-                                                    nameStringResource = R.string.grid_avatars,
-                                                    descriptionStringRes =
-                                                        R.string.grid_avatars_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.grid_avatar_portrait,
-                                                                descriptionStringRes =
-                                                                    R.string.grid_avatars_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridAvatarColumnsPortrait,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.grid_avatar_landscape,
-                                                                descriptionStringRes =
-                                                                    R.string.grid_avatars_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridAvatarColumnsLandscape,
-                                                            ),
-                                                        ),
+                                                gridColumnsPreference(
+                                                    title = R.string.grid_avatars,
+                                                    portraitLabel = R.string.grid_avatar_portrait,
+                                                    landscapeLabel = R.string.grid_avatar_landscape,
+                                                    tabletSummary = R.string.grid_avatars_summary,
+                                                    phoneSummary =
+                                                        R.string.grid_avatars_summary_phone,
+                                                    portrait =
+                                                        appPreferences.gridAvatarColumnsPortrait,
+                                                    landscape =
+                                                        appPreferences.gridAvatarColumnsLandscape,
                                                 ),
-                                                PreferenceSliders(
-                                                    nameStringResource = R.string.grid_profiles,
-                                                    descriptionStringRes =
-                                                        R.string.grid_profiles_summary,
-                                                    sliders =
-                                                        listOf(
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.grid_profile_portrait,
-                                                                descriptionStringRes =
-                                                                    R.string.grid_profiles_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridProfileColumnsPortrait,
-                                                            ),
-                                                            PreferenceSlider(
-                                                                nameStringResource =
-                                                                    R.string.grid_profile_landscape,
-                                                                descriptionStringRes =
-                                                                    R.string.grid_profiles_summary,
-                                                                options = R.array.grid_columns,
-                                                                optionValues = R.array.grid_columns,
-                                                                backendPreference =
-                                                                    appPreferences
-                                                                        .gridProfileColumnsLandscape,
-                                                            ),
-                                                        ),
+                                                gridColumnsPreference(
+                                                    title = R.string.grid_profiles,
+                                                    portraitLabel = R.string.grid_profile_portrait,
+                                                    landscapeLabel =
+                                                        R.string.grid_profile_landscape,
+                                                    tabletSummary = R.string.grid_profiles_summary,
+                                                    phoneSummary = R.string.grid_profiles_summary,
+                                                    portrait =
+                                                        appPreferences.gridProfileColumnsPortrait,
+                                                    landscape =
+                                                        appPreferences.gridProfileColumnsLandscape,
                                                 ),
                                                 PreferenceSelect(
                                                     nameStringResource = R.string.grid_spacing,

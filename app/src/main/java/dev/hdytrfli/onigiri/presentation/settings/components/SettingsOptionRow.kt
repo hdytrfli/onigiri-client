@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.components.LocalSheetOptionRow
 import dev.hdytrfli.onigiri.ui.components.OptionRowDefaults
@@ -80,6 +81,8 @@ internal fun SettingsOptionRow(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.width(OptionRowDefaults.TrailingSpacing))
         Box(

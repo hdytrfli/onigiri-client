@@ -157,7 +157,10 @@ private fun BaseDialogImpl(
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(PopupScrimAlpha) }
         Column(modifier = Modifier.widthIn(max = Dimens.dialogMaxWidth).fillMaxWidth()) {
             Card(
-                modifier = Modifier.fillMaxWidth().heightIn(max = Dimens.dialogCompactMaxHeight),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .heightIn(max = Dimens.dialogCompactMaxHeight),
                 shape = RoundedCornerShape(28.dp),
                 colors =
                     CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
@@ -166,7 +169,21 @@ private fun BaseDialogImpl(
                     DialogHeader(title = title, description = description, sheet = true)
                     if (content != null) {
                         CompositionLocalProvider(LocalSheetOptionRow provides true) {
-                            content(PaddingValues(24.dp))
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .weight(1f, fill = false)
+                                        .padding(bottom = 16.dp)
+                            ) {
+                                content(
+                                    PaddingValues(
+                                        start = 24.dp,
+                                        end = 24.dp,
+                                        top = 24.dp,
+                                        bottom = 8.dp,
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -279,7 +296,9 @@ private fun DialogActions(
 ) {
     if (negativeButton != null || positiveButton != null) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {

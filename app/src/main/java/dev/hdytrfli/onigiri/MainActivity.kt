@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyOrientationPolicy()
         handleMusicIntent(intent)
 
         enableEdgeToEdge()
@@ -151,6 +153,17 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleMusicIntent(intent)
+    }
+
+    /** Phones are portrait-only; tablets stay free to rotate to any side. */
+    private fun applyOrientationPolicy() {
+        val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+        requestedOrientation =
+            if (isTablet) {
+                ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
     }
 
     private fun handleMusicIntent(intent: Intent?) {

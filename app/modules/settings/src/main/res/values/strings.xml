@@ -56,6 +56,10 @@
     <string name="grid_profile_landscape">Profiles landscape</string>
     <string name="grid_thumbnail_portrait">Thumbnail portrait</string>
     <string name="grid_thumbnail_landscape">Thumbnail landscape</string>
+    <string name="grid_columns_label">Columns</string>
+    <string name="grid_posters_summary_phone">Primary cards per row</string>
+    <string name="grid_thumbnails_summary_phone">Thumbnails per row</string>
+    <string name="grid_avatars_summary_phone">Cast, crew and author cards per row</string>
     <string name="grid_spacing">Grid spacing</string>
     <string name="settings_category_interface">Interface</string>
     <string name="settings_category_device">Device</string>
