@@ -28,6 +28,7 @@
     <string name="all_languages_summary">Include images in every language</string>
     <string name="refresh_metadata">Refresh metadata</string>
     <string name="refresh_mode">Refresh mode</string>
+    <string name="refresh_options_group">Refresh options</string>
     <string name="refresh_mode_scan">Scan for new and updated files</string>
     <string name="refresh_mode_missing">Search for missing metadata</string>
     <string name="refresh_mode_all">Replace all metadata</string>
@@ -110,6 +111,7 @@
     <string name="unrated">Unrated</string>
     <string name="display_info">Display info</string>
     <string name="display_info_summary">Tap a field to show or hide it on every item</string>
+    <string name="display_fields_group">Display fields</string>
     <string name="display_year">Release year</string>
     <string name="display_rating">Community rating</string>
     <string name="display_age_rating">Age rating</string>
@@ -128,6 +130,18 @@
     <string name="person_died">Died: %1$s</string>
     <string name="person_age">%1$d years old</string>
     <string name="person_birth_place">Birth place: %1$s</string>
+    <string name="person_fact_born">Born</string>
+    <string name="person_fact_died">Died</string>
+    <string name="person_fact_birthplace">Birthplace</string>
+    <string name="person_fact_age">Age</string>
+    <string name="person_fact_age_at_death">at death</string>
+    <string name="person_known_for">Known for</string>
+    <string name="person_credits_movies">Movies</string>
+    <string name="person_credits_shows">Shows</string>
+    <string name="person_credits_episodes">Episodes</string>
+    <string name="person_credits_books">Books</string>
+    <string name="person_credits_audiobooks">Audiobooks</string>
+    <string name="person_portrait_description">%1$s portrait</string>
     <string name="hide">Hide</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_by_summary">Tap a field to sort; tap the selected field again to reverse</string>
@@ -163,6 +177,7 @@
     <string name="not_enough_storage">This item requires %1$s of free storage but only %2$s is available</string>
     <string name="no_server_connection">No connection to the Jellyfin server, to watch offline enable Offline Mode</string>
     <string name="select_storage_location">Select storage location</string>
+    <string name="storage_locations_group">Storage locations</string>
     <string name="select_storage_location_summary">Choose where this download is saved</string>
     <string name="storage_unavailable">Storage location is unavailable</string>
     <string name="internal">Internal</string>
@@ -245,6 +260,10 @@
     <string name="edit_images">Edit images</string>
     <string name="search_images">Search images</string>
     <string name="more_options">More options</string>
+    <string name="menu_options_summary">Choose an action</string>
+    <string name="item_actions_group">Actions</string>
+    <string name="item_navigation_group">Navigation</string>
+    <string name="settings_options_group">Options</string>
     <string name="replace">Replace</string>
     <string name="make_primary">Primary</string>
     <string name="no_image">No image</string>

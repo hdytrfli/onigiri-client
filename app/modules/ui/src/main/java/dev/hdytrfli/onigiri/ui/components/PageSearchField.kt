@@ -60,6 +60,7 @@ fun PageSearchField(
                     onClick = onClose,
                     size = AppButtonSize.Decorator,
                     variant = AppButtonVariant.Ghost,
+                    effect = AppButtonEffect.None,
                     content = {
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_x),

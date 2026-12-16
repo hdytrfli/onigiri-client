@@ -3,6 +3,10 @@ package dev.hdytrfli.onigiri.feature.film.presentation.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailUiState
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.player.local.music.MusicPlayerManager
@@ -11,9 +15,6 @@ import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -24,9 +25,10 @@ data class AlbumDetailState(
     val songs: List<FindroidMusicSong> = emptyList(),
     val moreFromArtist: List<FindroidMusicAlbum> = emptyList(),
     val showRecommendations: Boolean = true,
-    val isLoading: Boolean = false,
-    val error: Exception? = null,
-)
+    override val detailsLoaded: Boolean = false,
+    override val error: Exception? = null,
+    override val isRefreshing: Boolean = false,
+) : DetailUiState
 
 @HiltViewModel
 class AlbumDetailViewModel
@@ -40,48 +42,77 @@ constructor(
     private val _state = MutableStateFlow(AlbumDetailState())
     val state = _state.asStateFlow()
 
-    private var loadJob: Job? = null
-    private var loadedId: UUID? = null
+    private val loader = DetailLoadRunner()
 
-    fun load(albumId: UUID, force: Boolean = false) {
-        if (!force && loadedId == albumId) return
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+    /** Seed state during composition so cached pages never show the skeleton. */
+    fun seed(albumId: UUID) {
+        val current = _state.value.album
+        if (current != null) {
+            if (current.id == albumId) return
+            _state.update { AlbumDetailState() }
+        }
+        DetailPreviewCache.getAs<FindroidMusicAlbum>(albumId)?.let { cached ->
+            _state.update { it.copy(album = cached) }
+        }
+    }
 
-            try {
-                val (album, songs) =
-                    coroutineScope {
-                        val album = async { repository.getMusicAlbum(albumId) }
-                        val songs = async { repository.getMusicSongs(albumId) }
-                        album.await() to songs.await()
-                    }
+    fun load(albumId: UUID, fromPull: Boolean = false) {
+        seed(albumId)
+        loader.launch(
+            scope = viewModelScope,
+            state = _state,
+            fromPull = fromPull,
+            hasContent = { it.album != null },
+            start = { s, refreshing -> s.copy(error = null, isRefreshing = refreshing) },
+            fail = { s, e -> s.copy(error = e, isRefreshing = false) },
+        ) {
+            val album = repository.getMusicAlbum(albumId) ?: error("Album not found")
+            var songsError: Exception? = null
+            val songs =
+                try {
+                    repository.getMusicSongs(albumId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    songsError = e
+                    null
+                }
+            DetailPreviewCache.put(album)
+            _state.update { s ->
+                s.copy(
+                    album = album,
+                    songs =
+                        songs?.sortedBy { song -> song.indexNumber ?: Int.MAX_VALUE } ?: s.songs,
+                    detailsLoaded = true,
+                    isRefreshing = false,
+                    error = songsError,
+                )
+            }
 
-                loadedId = albumId
-                val showRecommendations =
-                    appPreferences.getValue(appPreferences.showRecommendations)
-                val artistId = album?.artistId
-                val moreFromArtist =
+            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
+            val artistId = album.artistId
+            _state.loadSection(
+                fetch = {
                     if (showRecommendations && artistId != null) {
-                        runCatching {
-                                repository.getMusicAlbums(artistId).filter { it.id != album.id }
-                            }
-                            .getOrDefault(emptyList())
+                        repository.getMusicAlbums(artistId).filter { it.id != albumId }
                     } else {
                         emptyList()
                     }
-                _state.value =
-                    AlbumDetailState(
-                        album = album,
-                        songs = songs.sortedBy { it.indexNumber ?: Int.MAX_VALUE },
-                        moreFromArtist = moreFromArtist,
+                },
+                apply = { s, list ->
+                    list.forEach { DetailPreviewCache.put(it) }
+                    s.copy(
+                        moreFromArtist = list,
                         showRecommendations = showRecommendations,
                     )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, error = e) }
-            }
+                },
+                onFailure = { s ->
+                    s.copy(
+                        moreFromArtist = if (showRecommendations) s.moreFromArtist else emptyList(),
+                        showRecommendations = showRecommendations,
+                    )
+                },
+            )
         }
     }
 
@@ -123,10 +154,11 @@ constructor(
             }
                 .onSuccess {
                     _state.update { it.copy(album = it.album?.copy(favorite = favorite)) }
+                    _state.value.album?.let { DetailPreviewCache.put(it) }
                     swrStore.invalidateMediaLists()
                 }
         }
     }
 
-    fun retry(albumId: UUID) = load(albumId, force = true)
+    fun retry(albumId: UUID) = load(albumId, fromPull = true)
 }

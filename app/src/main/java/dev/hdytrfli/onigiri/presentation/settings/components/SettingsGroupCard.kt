@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.presentation.settings.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import dev.hdytrfli.onigiri.settings.presentation.models.PreferenceSwitch
 import dev.hdytrfli.onigiri.settings.presentation.settings.SettingsAction
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 @Composable
 fun SettingsGroupCard(
@@ -51,7 +53,7 @@ fun SettingsGroupCard(
             Spacer(modifier.height(MaterialTheme.spacings.small))
         }
         Card(
-            modifier = modifier,
+            modifier = modifier.animateContentSize(AppMotion.defaultSpatial()),
             colors =
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer

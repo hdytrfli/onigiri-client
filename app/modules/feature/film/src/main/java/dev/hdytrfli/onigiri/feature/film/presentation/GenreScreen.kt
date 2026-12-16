@@ -1,6 +1,11 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
@@ -25,9 +30,9 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.SearchablePageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import java.util.UUID
 
 /** A genre's media grid, with a floating title bar, search field, and display/sort actions. */
@@ -61,12 +66,15 @@ fun GenreScreen(
     }
 
     val toolbarActions: @Composable RowScope.() -> Unit = {
-        PullToRefreshButton(
-            state = pullToRefreshState,
-            isRefreshing = state.isLoading,
-            onRefresh = { viewModel.onAction(LibraryAction.RefreshItems) },
-        )
-        if (!state.searchExpanded) {
+        AnimatedVisibility(
+            visible = !state.searchExpanded,
+            enter =
+                fadeIn(AppMotion.fastEffects()) +
+                    scaleIn(AppMotion.fastSpatial(), initialScale = 0.7f),
+            exit =
+                fadeOut(AppMotion.fastEffects()) +
+                    scaleOut(AppMotion.fastSpatial(), targetScale = 0.7f),
+        ) {
             AppIconButton(
                 onClick = { viewModel.onAction(LibraryAction.ToggleSearch) },
                 variant = AppButtonVariant.Secondary,
@@ -111,7 +119,6 @@ fun GenreScreen(
             onShowSortDialogChange = { showSortDialog = it },
             onShowDisplayDialogChange = { showDisplayDialog = it },
             pullToRefreshState = pullToRefreshState,
-            showPullIndicator = false,
             sectionTitle = genreName.takeIf { it.isNotBlank() },
             showSearchField = false,
             modifier = Modifier.fillMaxSize(),

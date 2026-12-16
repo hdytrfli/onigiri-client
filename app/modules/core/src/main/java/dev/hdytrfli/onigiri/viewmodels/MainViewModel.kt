@@ -119,6 +119,11 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         episodeBackdrop ->
                         prefs.copy(episodeShowBackdrop = episodeBackdrop == "show")
                     }
+                    .combine(appPreferences.observe(appPreferences.titleDisplayMode)) {
+                        prefs,
+                        titleDisplayMode ->
+                        prefs.copy(titleDisplayMode = titleDisplayMode)
+                    }
 
             // Layout grid column counts: the two tile sizes, portrait and landscape, plus the gap.
             val gridPrefs =
@@ -193,6 +198,8 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         showMediaDetails = interfacePrefs.showMediaDetails,
                         imageSearchAllLanguages = interfacePrefs.imageSearchAllLanguages,
                         episodeShowBackdrop = interfacePrefs.episodeShowBackdrop,
+                        useOriginalTitles = interfacePrefs.titleDisplayMode == "original",
+                        showTitleText = interfacePrefs.titleDisplayMode != "none",
                         confirmExit = interfacePrefs.confirmExit,
                         hideStatusBar = interfacePrefs.hideStatusBar,
                         blurHash = interfacePrefs.blurHash,
@@ -230,6 +237,7 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val showMediaDetails: Boolean = false,
         val imageSearchAllLanguages: Boolean = false,
         val episodeShowBackdrop: Boolean = false,
+        val titleDisplayMode: String = "localized",
     )
 
     private data class GridColumnsPrefs(
@@ -265,6 +273,8 @@ data class MainState(
     val showMediaDetails: Boolean = false,
     val imageSearchAllLanguages: Boolean = false,
     val episodeShowBackdrop: Boolean = false,
+    val useOriginalTitles: Boolean = false,
+    val showTitleText: Boolean = true,
     val confirmExit: Boolean = false,
     val hideStatusBar: Boolean = false,
     val blurHash: Boolean = true,

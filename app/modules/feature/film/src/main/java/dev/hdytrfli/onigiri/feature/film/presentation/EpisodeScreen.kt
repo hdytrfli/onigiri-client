@@ -1,6 +1,8 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,15 +19,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.IntSize
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +51,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderConte
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
@@ -55,6 +61,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.episode.EpisodeAction
 import dev.hdytrfli.onigiri.feature.film.presentation.episode.EpisodeState
 import dev.hdytrfli.onigiri.feature.film.presentation.episode.EpisodeViewModel
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
@@ -62,9 +69,11 @@ import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
@@ -94,11 +103,11 @@ fun EpisodeScreen(
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so the resume position shown in the play button is up to date.
-    LifecycleResumeEffect(Unit) {
-        viewModel.loadEpisode(episodeId = episodeId)
+    LifecycleResumeEffect(episodeId) {
+        viewModel.load(episodeId)
         onPauseOrDispose {}
     }
-    OfflineModeReload { viewModel.loadEpisode(episodeId = episodeId) }
+    OfflineModeReload { viewModel.load(episodeId) }
 
     LaunchedEffect(state.episode) {
         state.episode?.let { episode -> downloaderViewModel.update(episode) }
@@ -107,13 +116,13 @@ fun EpisodeScreen(
     ObserveAsEvents(downloaderViewModel.events) { event ->
         when (event) {
             is DownloaderEvent.Successful -> {
-                viewModel.loadEpisode(episodeId = episodeId)
+                viewModel.load(episodeId)
             }
             is DownloaderEvent.Deleted -> {
                 if (isOfflineMode) {
                     navigateBack()
                 } else {
-                    viewModel.loadEpisode(episodeId = episodeId)
+                    viewModel.load(episodeId)
                 }
             }
         }
@@ -144,7 +153,8 @@ fun EpisodeScreen(
         onSubtitleSearch = navigateToSubtitleSearch,
         onEditImages = navigateToEditImages,
         onNavigateToDownloads = navigateToDownloads,
-        onRetry = { viewModel.loadEpisode(episodeId = episodeId) },
+        onRetry = { viewModel.load(episodeId) },
+        onRefresh = { viewModel.load(episodeId, fromPull = true) },
         onEpisodeClick = navigateToEpisode,
     )
 }
@@ -159,6 +169,7 @@ private fun EpisodeScreenLayout(
     onEditImages: (UUID) -> Unit = {},
     onNavigateToDownloads: () -> Unit = {},
     onRetry: () -> Unit = {},
+    onRefresh: () -> Unit = onRetry,
     onEpisodeClick: (UUID) -> Unit = {},
 ) {
     val safePadding = rememberSafePadding()
@@ -168,6 +179,7 @@ private fun EpisodeScreenLayout(
     val paddingBottom = safePadding.bottom + MaterialTheme.spacings.gutter
 
     val scrollState = rememberScrollState()
+    val pullToRefreshState = rememberPullToRefreshState()
     val showDetails = LocalShowMediaDetails.current
 
     val spacingScale = LocalContentSpacingScale.current
@@ -200,22 +212,6 @@ private fun EpisodeScreenLayout(
                 trailingContent = {
                     state.episode?.let { episode ->
                         AppButtonGroup {
-                            DownloadButton(
-                                item = episode,
-                                downloaderState = downloaderState,
-                                onDownloadClick = { storageIndex ->
-                                    onDownloaderAction(
-                                        DownloaderAction.Download(episode, storageIndex)
-                                    )
-                                },
-                                onCancelDownloadClick = {
-                                    onDownloaderAction(DownloaderAction.CancelDownload(episode))
-                                },
-                                onDeleteDownloadClick = {
-                                    onDownloaderAction(DownloaderAction.DeleteDownload(episode))
-                                },
-                                onNavigateToDownloads = onNavigateToDownloads,
-                            )
                             DetailActionsMenu(
                                 itemId = episode.id,
                                 actions =
@@ -234,118 +230,223 @@ private fun EpisodeScreenLayout(
             )
         }
     ) {
-        state.episode?.let { episode ->
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                ItemHeader(
-                    item = episode,
-                    scrollState = scrollState,
-                    content = {
-                        ItemHeaderContent(
-                            item = episode,
-                            paddingStart = paddingStart,
-                            paddingEnd = paddingEnd,
-                            onPlayClick = { startFromBeginning ->
-                                onAction(
-                                    EpisodeAction.Play(startFromBeginning = startFromBeginning)
-                                )
-                            },
-                            onMarkAsPlayedClick = {
-                                onAction(
-                                    if (episode.played) {
-                                        EpisodeAction.UnmarkAsPlayed
-                                    } else {
-                                        EpisodeAction.MarkAsPlayed
-                                    }
-                                )
-                            },
-                            onMarkAsFavoriteClick = {
-                                onAction(
-                                    if (episode.favorite) {
-                                        EpisodeAction.UnmarkAsFavorite
-                                    } else {
-                                        EpisodeAction.MarkAsFavorite
-                                    }
-                                )
-                            },
-                        )
-                    },
-                )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.small * spacingScale))
-                    Text(
-                        text = stringResource(CoreR.string.overview_label),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    OverviewText(text = episode.overview, maxCollapsedLines = 3)
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    if (state.director != null || state.writers.isNotEmpty()) {
-                        InfoText(
-                            genres = emptyList(),
-                            director = state.director,
-                            writers = state.writers,
-                        )
-                        Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+        AppPullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = onRefresh,
+            state = pullToRefreshState,
+            translateContent = false,
+        ) {
+            SkeletonCrossfade(
+                contentReady = state.episode != null,
+                placeholder = {
+                    val error = state.error
+                    if (error != null) {
+                        FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
+                    } else {
+                        DetailSkeleton(SkeletonKind.EPISODE)
                     }
-                    AnimatedVisibility(
-                        visible = showDetails && state.videoMetadata != null,
-                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
-                    ) {
-                        Column {
-                            state.videoMetadata?.let { videoMetadata ->
-                                ExtraInfoText(videoMetadata = videoMetadata)
+                },
+            ) {
+                state.episode?.let { episode ->
+                    key(episode.id) {
+                        Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                            ItemHeader(
+                                item = episode,
+                                scrollState = scrollState,
+                                content = {
+                                    ItemHeaderContent(
+                                        item = episode,
+                                        paddingStart = paddingStart,
+                                        paddingEnd = paddingEnd,
+                                        logoUri = episode.images.showLogo ?: episode.images.logo,
+                                        onPlayClick = { startFromBeginning ->
+                                            onAction(
+                                                EpisodeAction.Play(
+                                                    startFromBeginning = startFromBeginning
+                                                )
+                                            )
+                                        },
+                                        onMarkAsPlayedClick = {
+                                            onAction(
+                                                if (episode.played) {
+                                                    EpisodeAction.UnmarkAsPlayed
+                                                } else {
+                                                    EpisodeAction.MarkAsPlayed
+                                                }
+                                            )
+                                        },
+                                        onMarkAsFavoriteClick = {
+                                            onAction(
+                                                if (episode.favorite) {
+                                                    EpisodeAction.UnmarkAsFavorite
+                                                } else {
+                                                    EpisodeAction.MarkAsFavorite
+                                                }
+                                            )
+                                        },
+                                        downloadButton = {
+                                            DownloadButton(
+                                                item = episode,
+                                                downloaderState = downloaderState,
+                                                onDownloadClick = { storageIndex ->
+                                                    onDownloaderAction(
+                                                        DownloaderAction.Download(
+                                                            episode,
+                                                            storageIndex,
+                                                        )
+                                                    )
+                                                },
+                                                onCancelDownloadClick = {
+                                                    onDownloaderAction(
+                                                        DownloaderAction.CancelDownload(episode)
+                                                    )
+                                                },
+                                                onDeleteDownloadClick = {
+                                                    onDownloaderAction(
+                                                        DownloaderAction.DeleteDownload(episode)
+                                                    )
+                                                },
+                                            )
+                                        },
+                                    )
+                                },
+                            )
+                            if (!state.detailsLoaded && state.error == null) {
+                                DetailSkeleton(
+                                    kind = SkeletonKind.EPISODE,
+                                    includeHeader = false,
+                                    scrollable = false,
+                                )
+                            } else {
+                                Column(
+                                    modifier =
+                                        Modifier.padding(start = paddingStart, end = paddingEnd)
+                                ) {
+                                    Spacer(
+                                        Modifier.height(MaterialTheme.spacings.small * spacingScale)
+                                    )
+                                    Column(modifier = Modifier.appearOnLoad(index = 0)) {
+                                        Text(
+                                            text = stringResource(CoreR.string.overview_label),
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                        OverviewText(text = episode.overview, maxCollapsedLines = 3)
+                                    }
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    if (state.director != null || state.writers.isNotEmpty()) {
+                                        InfoText(
+                                            genres = emptyList(),
+                                            director = state.director,
+                                            writers = state.writers,
+                                            modifier = Modifier.appearOnLoad(index = 1),
+                                        )
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
+                                        )
+                                    }
+                                    Column(modifier = Modifier.appearOnLoad(index = 2)) {
+                                        AnimatedVisibility(
+                                            visible = showDetails && state.videoMetadata != null,
+                                            enter =
+                                                fadeIn(AppMotion.fadeIn) +
+                                                    expandVertically(
+                                                        animationSpec = EpisodeDetailsResizeSpec,
+                                                        expandFrom = Alignment.Top,
+                                                    ),
+                                            exit =
+                                                fadeOut(AppMotion.fadeOut) +
+                                                    shrinkVertically(
+                                                        animationSpec = EpisodeDetailsResizeSpec,
+                                                        shrinkTowards = Alignment.Top,
+                                                    ),
+                                        ) {
+                                            Column {
+                                                state.videoMetadata?.let { videoMetadata ->
+                                                    ExtraInfoText(videoMetadata = videoMetadata)
+                                                }
+                                                Spacer(
+                                                    Modifier.height(
+                                                        MaterialTheme.spacings.medium * spacingScale
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (state.actors.isNotEmpty()) {
+                                    ActorsRow(
+                                        actors = state.actors,
+                                        onActorClick = { personId ->
+                                            onAction(EpisodeAction.NavigateToPerson(personId))
+                                        },
+                                        contentPadding =
+                                            PaddingValues(start = paddingStart, end = paddingEnd),
+                                        modifier = Modifier.appearOnLoad(index = 3),
+                                    )
+                                }
+                                if (state.guestStars.isNotEmpty()) {
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    ActorsRow(
+                                        actors = state.guestStars,
+                                        onActorClick = { personId ->
+                                            onAction(EpisodeAction.NavigateToPerson(personId))
+                                        },
+                                        contentPadding =
+                                            PaddingValues(start = paddingStart, end = paddingEnd),
+                                        titleRes = CoreR.string.guest_stars,
+                                        modifier = Modifier.appearOnLoad(index = 4),
+                                    )
+                                }
+                                if (
+                                    state.showRecommendations &&
+                                        state.moreFromSeason.isNotEmpty() &&
+                                        state.seasonName != null
+                                ) {
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    DetailEpisodeRow(
+                                        title =
+                                            stringResource(
+                                                FilmR.string.more_episodes_from,
+                                                state.seasonName,
+                                            ),
+                                        episodes = state.moreFromSeason,
+                                        onEpisodeClick = { onEpisodeClick(it.id) },
+                                        contentPadding =
+                                            PaddingValues(start = paddingStart, end = paddingEnd),
+                                        modifier = Modifier.appearOnLoad(index = 5),
+                                    )
+                                }
                             }
-                            Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
+                            Spacer(Modifier.height(paddingBottom))
                         }
                     }
                 }
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(EpisodeAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                if (state.guestStars.isNotEmpty()) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    ActorsRow(
-                        actors = state.guestStars,
-                        onActorClick = { personId ->
-                            onAction(EpisodeAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                        titleRes = CoreR.string.guest_stars,
-                    )
-                }
-                if (
-                    state.showRecommendations &&
-                        state.moreFromSeason.isNotEmpty() &&
-                        state.seasonName != null
-                ) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                    DetailEpisodeRow(
-                        title = stringResource(FilmR.string.more_episodes_from, state.seasonName),
-                        episodes = state.moreFromSeason,
-                        onEpisodeClick = { onEpisodeClick(it.id) },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                Spacer(Modifier.height(paddingBottom))
             }
         }
-            ?: run {
-                val error = state.error
-                if (error != null) {
-                    FullPageError(onRefresh = onRetry, isRefreshing = false, error = error)
-                } else {
-                    DetailSkeleton(SkeletonKind.EPISODE)
-                }
-            }
     }
 }
+
+private val EpisodeDetailsResizeSpec =
+    spring<IntSize>(
+        dampingRatio = 0.8f,
+        stiffness = 380f,
+        visibilityThreshold = IntSize.VisibilityThreshold,
+    )
 
 @PreviewScreenSizes
 @Composable

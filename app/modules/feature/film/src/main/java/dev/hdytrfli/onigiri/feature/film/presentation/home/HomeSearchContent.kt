@@ -1,6 +1,12 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,13 +20,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,14 +44,18 @@ import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
+import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeSearchSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
 import dev.hdytrfli.onigiri.feature.film.presentation.music.MusicCard
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
@@ -53,50 +66,97 @@ fun HomeSearchContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when {
-        state.query.isBlank() && !state.loading ->
-            SearchMessage(
-                message = stringResource(FilmR.string.search_home_prompt),
-                modifier = modifier.padding(contentPadding),
-            )
-        state.loading && state.groups.isEmpty() ->
-            Box(
-                modifier = modifier.fillMaxSize().padding(contentPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                AppLoadingIndicator()
-            }
-        state.error != null && state.groups.isEmpty() ->
-            FullPageError(
-                onRefresh = onRetry,
-                isRefreshing = state.loading,
-                error = state.error,
-                modifier = modifier.padding(contentPadding),
-            )
-        state.groups.isEmpty() ->
-            SearchMessage(
-                message = stringResource(FilmR.string.search_home_empty, state.query),
-                modifier = modifier.padding(contentPadding),
-            )
-        else ->
-            LazyColumn(
-                modifier = modifier.fillMaxSize(),
-                contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-            ) {
-                items(items = state.groups, key = { it.type }) { group ->
-                    SearchGroup(group = group, onResultClick = onResultClick)
+    // Keep the results for the same query while it reloads (pull-to-refresh), so the list stays on
+    // screen and the shared pull indicator can show. A new query still gets the skeleton.
+    val lastResults = remember { mutableStateOf<SearchResultSnapshot?>(null) }
+    SideEffect {
+        if (state.groups.isNotEmpty()) {
+            lastResults.value = SearchResultSnapshot(state.query, state.groups)
+        }
+    }
+    val retainedGroups =
+        lastResults.value
+            ?.takeIf { state.loading && state.groups.isEmpty() && it.query == state.query }
+            ?.groups
+            .orEmpty()
+    val groups = state.groups.ifEmpty { retainedGroups }
+    val hasResults = groups.isNotEmpty()
+    val uiState =
+        when {
+            state.query.isBlank() && !state.loading -> HomeSearchUiState.Prompt
+            state.loading && !hasResults -> HomeSearchUiState.Loading
+            state.error != null && !hasResults -> HomeSearchUiState.Error
+            !hasResults -> HomeSearchUiState.Empty
+            else -> HomeSearchUiState.Results
+        }
+    AnimatedContent(
+        targetState = uiState,
+        transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
+        modifier = modifier.fillMaxSize(),
+        label = "home-search-state",
+    ) { target ->
+        when (target) {
+            HomeSearchUiState.Prompt ->
+                SearchMessage(
+                    message = stringResource(FilmR.string.search_home_prompt),
+                    modifier = Modifier.padding(contentPadding),
+                )
+            HomeSearchUiState.Loading ->
+                HomeSearchSkeleton(
+                    contentPadding = contentPadding,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            HomeSearchUiState.Error ->
+                FullPageError(
+                    onRefresh = onRetry,
+                    isRefreshing = state.loading,
+                    error = state.error,
+                    modifier = Modifier.padding(contentPadding),
+                )
+            HomeSearchUiState.Empty ->
+                SearchMessage(
+                    message = stringResource(FilmR.string.search_home_empty, state.query),
+                    modifier = Modifier.padding(contentPadding),
+                )
+            HomeSearchUiState.Results ->
+                AppPullToRefreshBox(
+                    isRefreshing = state.loading && hasResults,
+                    onRefresh = onRetry,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = contentPadding,
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                    ) {
+                        itemsIndexed(
+                            items = groups,
+                            key = { index, group -> "${group.type}-$index" },
+                        ) { _, group ->
+                            SearchGroup(
+                                group = group,
+                                onResultClick = onResultClick,
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
                 }
-            }
+        }
     }
 }
+
+private data class SearchResultSnapshot(
+    val query: String,
+    val groups: List<HomeSearchGroup>,
+)
 
 @Composable
 private fun SearchGroup(
     group: HomeSearchGroup,
     onResultClick: (HomeSearchResult) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints {
+    BoxWithConstraints(modifier = modifier) {
         val columns = gridColumns(group.type.gridSize()).coerceAtLeast(1)
         val gap = LocalGridGap.current
         val gutter = MaterialTheme.spacings.gutter
@@ -113,7 +173,7 @@ private fun SearchGroup(
         ) {
             if (group.type == HomeSearchGroupType.SONGS) {
                 Column(modifier = Modifier.padding(horizontal = gutter)) {
-                    group.results.forEach { result ->
+                    group.results.forEachIndexed { index, result ->
                         MusicTrackRow(
                             title = result.name,
                             subtitle = result.subtitle.orEmpty(),
@@ -121,6 +181,7 @@ private fun SearchGroup(
                             isCurrent = false,
                             actions = emptyList(),
                             onClick = { onResultClick(result) },
+                            modifier = Modifier.appearOnLoad(index.coerceIn(0, 6)),
                         )
                     }
                 }
@@ -129,11 +190,15 @@ private fun SearchGroup(
                     contentPadding = PaddingValues(horizontal = gutter),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    items(items = group.results, key = { "${it.kind}-${it.id}" }) { result ->
+                    itemsIndexed(
+                        items = group.results,
+                        key = { index, result -> "${result.kind}-${result.id}-$index" },
+                    ) { _, result ->
                         SearchResultCard(
                             result = result,
                             width = itemWidth,
                             onClick = onResultClick,
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
@@ -147,14 +212,16 @@ private fun SearchResultCard(
     result: HomeSearchResult,
     width: Dp,
     onClick: (HomeSearchResult) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     if (result.kind == BaseItemKind.MUSIC_ALBUM || result.kind == BaseItemKind.MUSIC_ARTIST) {
         MusicCard(
             title = result.name,
             subtitle = result.subtitle,
             image = result.image,
             circular = result.kind == BaseItemKind.MUSIC_ARTIST,
-            modifier = Modifier.width(width),
+            modifier = modifier.width(width),
             placeholderIcon = result.kind.placeholderIcon(),
             onClick = if (result.kind.isNavigable()) ({ onClick(result) }) else null,
         )
@@ -167,8 +234,21 @@ private fun SearchResultCard(
 
     Column(
         modifier =
-            Modifier.width(width)
-                .then(if (navigable) Modifier.clickable { onClick(result) } else Modifier),
+            modifier
+                .width(width)
+                .pressScale(interactionSource, enabled = navigable, pressedScale = 0.97f)
+                .then(
+                    if (navigable) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            onClick(result)
+                        }
+                    } else {
+                        Modifier
+                    }
+                ),
         horizontalAlignment = if (circular) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         val shape = if (circular) CircleShape else MaterialTheme.shapes.small
@@ -228,6 +308,14 @@ private fun SearchMessage(message: String, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = MaterialTheme.spacings.gutter),
         )
     }
+}
+
+private enum class HomeSearchUiState {
+    Prompt,
+    Loading,
+    Error,
+    Empty,
+    Results,
 }
 
 @Composable

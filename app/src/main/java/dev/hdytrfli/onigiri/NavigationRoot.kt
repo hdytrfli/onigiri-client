@@ -7,6 +7,12 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,12 +68,13 @@ import dev.hdytrfli.onigiri.feature.film.presentation.SeasonScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowsScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.SubtitleSearchScreen
-import dev.hdytrfli.onigiri.feature.film.presentation.components.RefreshMetadataHost
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemActionsHost
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeSearchResult
 import dev.hdytrfli.onigiri.feature.film.presentation.music.AlbumDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.ArtistDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.MusicScreen
 import dev.hdytrfli.onigiri.models.CollectionType
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidCollection
@@ -79,7 +86,6 @@ import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidVideo
-import dev.hdytrfli.onigiri.models.ItemPreviewCache
 import dev.hdytrfli.onigiri.models.MusicFavoriteKind
 import dev.hdytrfli.onigiri.navigation.navigateOrReuse
 import dev.hdytrfli.onigiri.navigation.resumedAction
@@ -364,9 +370,17 @@ private fun MainNavigation(
     val suiteType = rememberNavigationSuiteType()
     val predictiveBack = LocalPredictiveBack.current
     val currentRoute = navigationState.currentBackStack().last()
+    // Profile selection (including the app lock) and add-profile are focused flows with no
+    // navigation destinations, so they hide the permanent rail too and don't reserve its space.
+    val hidesNavigationSuite =
+        currentRoute is ProfilePickerRoute ||
+            currentRoute is AddProfileRoute ||
+            topLevelRoute is ProfilePickerRoute
     CompositionLocalProvider(
-        LocalSuiteStartInset provides suiteType.suiteStartInset(),
-        LocalSuiteBottomInset provides suiteType.suiteBottomInset(),
+        LocalSuiteStartInset provides
+            if (hidesNavigationSuite) 0.dp else suiteType.suiteStartInset(),
+        LocalSuiteBottomInset provides
+            if (hidesNavigationSuite) 0.dp else suiteType.suiteBottomInset(),
         LocalTabReselect provides tabReselect,
         LocalOpenDownloads provides
             {
@@ -388,9 +402,17 @@ private fun MainNavigation(
         // A tablet rail is permanent: immersive pages may hide the bottom bar, but the rail always
         // stays put so navigation never appears or disappears while moving between pages.
         val suiteVisible =
-            suiteType == NavigationSuiteType.NavigationRail ||
-                currentRoute.drawsNavigationSuite(tabRoutes)
-        RefreshMetadataHost {
+            !hidesNavigationSuite &&
+                (suiteType == NavigationSuiteType.NavigationRail ||
+                    currentRoute.drawsNavigationSuite(tabRoutes))
+        ItemActionsHost(
+            onOpenShow = { showId ->
+                navigator.navigateOrReuse(ShowRoute(showId = showId.toString()))
+            },
+            onOpenSeason = { seasonId ->
+                navigator.navigateOrReuse(SeasonRoute(seasonId = seasonId.toString()))
+            },
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // The permanent tablet rail reserves its space once, for every page.
                 Box(
@@ -411,10 +433,10 @@ private fun MainNavigation(
                             else NO_PREVIEW_TRANSITION_SPEC
                         },
                         predictivePopTransitionSpec = { _ ->
-                            if (predictiveBack && isTabSwitch(tabRoutes)) {
-                                TAB_TRANSITION_SPEC
-                            } else {
-                                NO_PREVIEW_TRANSITION_SPEC
+                            when {
+                                !predictiveBack -> NO_PREVIEW_TRANSITION_SPEC
+                                isTabSwitch(tabRoutes) -> TAB_TRANSITION_SPEC
+                                else -> PAGE_TRANSITION_SPEC
                             }
                         },
                     )
@@ -441,6 +463,16 @@ private fun MainNavigation(
                     )
                 AnimatedVisibility(
                     visible = showMiniPlayer,
+                    enter =
+                        slideInVertically(
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                            initialOffsetY = { it },
+                        ) + fadeIn(tween(180)),
+                    exit =
+                        slideOutVertically(
+                            animationSpec = tween(180),
+                            targetOffsetY = { it / 2 },
+                        ) + fadeOut(tween(140)),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Box(
@@ -1010,7 +1042,9 @@ private fun navigateToSearchResult(
 }
 
 private fun navigateToItem(navigator: Navigator, item: FindroidItem) {
-    ItemPreviewCache.put(item)
+    // Music favorites resolve to the album/artist they point at; only the concrete item types are
+    // stored directly as detail previews (music favorites cache their real album/artist models).
+    if (item !is FindroidMusicFavorite) DetailPreviewCache.put(item)
     when (item) {
         is FindroidBook ->
             navigator.navigate(

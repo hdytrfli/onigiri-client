@@ -22,7 +22,7 @@ fun LoadingButton(
 ) {
     Box {
         if (isLoading) {
-            AppLoadingIndicator(
+            AppRotatingLoader(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 modifier =
                     Modifier.size(24.dp)

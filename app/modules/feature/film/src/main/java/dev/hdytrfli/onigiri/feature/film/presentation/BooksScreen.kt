@@ -2,13 +2,16 @@ package dev.hdytrfli.onigiri.feature.film.presentation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -37,6 +40,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridSkeleton
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SortByDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.section
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
@@ -48,10 +53,10 @@ import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageSearchField
 import dev.hdytrfli.onigiri.ui.components.PageToolbar
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.TabContent
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
@@ -101,7 +106,13 @@ fun BooksScreen(
 
     TopBarPageShell(
         topBar = {
-            AnimatedContent(targetState = searchExpanded, label = "books-search") { expanded ->
+            AnimatedContent(
+                targetState = searchExpanded,
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                label = "books-search",
+            ) { expanded ->
                 if (expanded) {
                     PageSearchField(
                         value = searchQuery,
@@ -124,11 +135,6 @@ fun BooksScreen(
                         onSelect = { selectedTab = it },
                         dropdownOnCompact = true,
                         actions = {
-                            PullToRefreshButton(
-                                state = pullToRefreshState,
-                                isRefreshing = state.isLoading,
-                                onRefresh = { viewModel.retry() },
-                            )
                             AppIconButton(
                                 onClick = { searchExpanded = true },
                                 content = {
@@ -149,86 +155,127 @@ fun BooksScreen(
         }
     ) {
         TabContent(selectedTab = selectedTab) { tab ->
-            val audiobooks = tab == 1
-            val sectionTitle =
-                stringResource(
-                    if (audiobooks) CoreR.string.audiobooks_label else CoreR.string.books_label
-                )
-            val items =
-                state.items.values
-                    .flatten()
-                    .filter { item -> item is FindroidBook && item.isAudiobook == audiobooks }
-                    .distinctBy { it.id }
-                    .filter { item ->
-                        searchQuery.isBlank() || item.name.contains(searchQuery, true)
-                    }
-            val contentPadding =
-                PaddingValues(
-                    start = safePadding.start + MaterialTheme.spacings.gutter,
-                    top = LocalRootPageContentInset.current,
-                    end = safePadding.end + MaterialTheme.spacings.gutter,
-                    bottom = safePadding.bottom + MaterialTheme.spacings.gutter,
-                )
-
-            AppPullToRefreshBox(
-                isRefreshing = state.isLoading,
-                onRefresh = { viewModel.retry() },
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
                 modifier = Modifier.fillMaxSize(),
-                state = pullToRefreshState,
-                showIndicator = false,
-            ) {
-                if (state.error != null && items.isEmpty()) {
-                    FullPageError(
-                        onRefresh = { viewModel.retry() },
-                        isRefreshing = state.isLoading,
-                        error = state.error,
-                        modifier = Modifier.fillMaxSize(),
+                label = "books-tab",
+            ) { currentTab ->
+                val audiobooks = currentTab == 1
+                val sectionTitle =
+                    stringResource(
+                        if (audiobooks) CoreR.string.audiobooks_label else CoreR.string.books_label
                     )
-                } else {
-                    EmptyStateOverlay(
-                        visible = items.isEmpty(),
-                        loading = state.isLoading,
-                        context =
-                            stringResource(
-                                if (audiobooks) {
-                                    CoreR.string.empty_context_audiobooks
-                                } else {
-                                    CoreR.string.empty_context_books
-                                }
-                            ),
-                        onRefresh = { viewModel.retry() },
-                        title = sectionTitle,
-                        contentPadding = contentPadding,
-                    ) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = contentPadding,
-                            horizontalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                            verticalArrangement = Arrangement.spacedBy(LocalGridGap.current),
-                        ) {
-                            if (items.isNotEmpty()) {
-                                section(
+                val items =
+                    state.items.values
+                        .flatten()
+                        .filter { item -> item is FindroidBook && item.isAudiobook == audiobooks }
+                        .distinctBy { it.id }
+                        .filter { item ->
+                            searchQuery.isBlank() || item.name.contains(searchQuery, true)
+                        }
+                val contentPadding =
+                    PaddingValues(
+                        start = safePadding.start + MaterialTheme.spacings.gutter,
+                        top = LocalRootPageContentInset.current,
+                        end = safePadding.end + MaterialTheme.spacings.gutter,
+                        bottom = safePadding.bottom + MaterialTheme.spacings.gutter,
+                    )
+                val hasContent = items.isNotEmpty()
+
+                AppPullToRefreshBox(
+                    isRefreshing = state.isLoading && hasContent,
+                    onRefresh = { viewModel.retry() },
+                    modifier = Modifier.fillMaxSize(),
+                    state = pullToRefreshState,
+                ) {
+                    val error = state.error
+                    AnimatedContent(
+                        targetState = error != null && items.isEmpty(),
+                        transitionSpec = {
+                            fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "books-state",
+                    ) { showError ->
+                        if (showError && error != null) {
+                            FullPageError(
+                                onRefresh = { viewModel.retry() },
+                                isRefreshing = state.isLoading,
+                                error = error,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            // With no cached items the page shows a grid silhouette until the
+                            // first load lands, so the tab is never an empty poster grid.
+                            SkeletonCrossfade(
+                                contentReady = hasContent || !state.isLoading,
+                                modifier = Modifier.fillMaxSize(),
+                                placeholder = {
+                                    PosterGridSkeleton(
+                                        contentPadding = contentPadding,
+                                        sectionTitle = sectionTitle,
+                                        columns = gridColumns(GridSize.POSTER),
+                                        rows = 3,
+                                    )
+                                },
+                            ) {
+                                EmptyStateOverlay(
+                                    visible = items.isEmpty(),
+                                    loading = state.isLoading,
+                                    context =
+                                        stringResource(
+                                            if (audiobooks) {
+                                                CoreR.string.empty_context_audiobooks
+                                            } else {
+                                                CoreR.string.empty_context_books
+                                            }
+                                        ),
+                                    onRefresh = { viewModel.retry() },
                                     title = sectionTitle,
-                                    trailingContent = {
-                                        ItemCountBadge(
-                                            count = items.size,
-                                            modifier = Modifier.padding(start = 8.dp),
-                                        )
-                                    },
+                                    contentPadding = contentPadding,
                                 ) {
-                                    items(items = items, key = { it.id }) { item ->
-                                        ItemCard(
-                                            item = item,
-                                            direction = Direction.VERTICAL,
-                                            onClick = {
-                                                viewModel.onItemOpened(item.id)
-                                                onItemClick(item)
-                                            },
-                                            modifier = Modifier,
-                                            fillWidth = true,
-                                            showYear = ListDisplayField.Year in state.displayFields,
-                                        )
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(gridColumns(GridSize.POSTER)),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = contentPadding,
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(LocalGridGap.current),
+                                        verticalArrangement =
+                                            Arrangement.spacedBy(LocalGridGap.current),
+                                    ) {
+                                        if (items.isNotEmpty()) {
+                                            section(
+                                                title = sectionTitle,
+                                                trailingContent = {
+                                                    ItemCountBadge(
+                                                        count = items.size,
+                                                        modifier = Modifier.padding(start = 8.dp),
+                                                    )
+                                                },
+                                            ) {
+                                                itemsIndexed(
+                                                    items = items,
+                                                    key = { index, item -> "${item.id}-$index" },
+                                                ) { _, item ->
+                                                    ItemCard(
+                                                        item = item,
+                                                        direction = Direction.VERTICAL,
+                                                        onClick = {
+                                                            viewModel.onItemOpened(item.id)
+                                                            onItemClick(item)
+                                                        },
+                                                        modifier = Modifier.animateItem(),
+                                                        fillWidth = true,
+                                                        showYear =
+                                                            ListDisplayField.Year in
+                                                                state.displayFields,
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

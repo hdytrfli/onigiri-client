@@ -3,7 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.favorites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
+import dev.hdytrfli.onigiri.feature.film.presentation.collection.MediaListState
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
@@ -33,7 +33,7 @@ constructor(
     private val swrStore: SwrStore,
     private val playerManager: MusicPlayerManager,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(CollectionState())
+    private val _state = MutableStateFlow(MediaListState())
     val state = _state.asStateFlow()
 
     val currentSongId =
@@ -60,7 +60,7 @@ constructor(
                             emptyList()
                         }
                 _state.value =
-                    CollectionState(
+                    MediaListState(
                         items = items,
                         sections = mediaSections(items),
                         displayFields =

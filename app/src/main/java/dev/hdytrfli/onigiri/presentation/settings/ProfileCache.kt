@@ -7,6 +7,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.swr.SwrStore
 import dev.hdytrfli.onigiri.utils.restart
 
@@ -22,6 +23,7 @@ fun Context.clearProfileCachesAndRestart() {
     imageLoader.memoryCache?.clear()
     imageLoader.diskCache?.clear()
     cacheDir.resolve("books").deleteRecursively()
+    DetailPreviewCache.clear()
     EntryPointAccessors.fromApplication(applicationContext, SwrEntryPoint::class.java)
         .swrStore()
         .clearBlocking()

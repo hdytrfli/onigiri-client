@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.mediadetail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -40,6 +41,28 @@ constructor(
     }
 
     private var adminLoaded = false
+    private var prefilledItemId: UUID? = null
+
+    /** Starts the identify form with the media's current title, without clobbering user edits. */
+    fun prefillQuery(itemId: UUID) {
+        if (prefilledItemId == itemId) return
+        prefilledItemId = itemId
+        val cached = DetailPreviewCache.nameOf(itemId)?.takeIf { it.isNotBlank() }
+        if (cached != null) {
+            _state.update { if (it.query.isBlank()) it.copy(query = cached) else it }
+            return
+        }
+        viewModelScope.launch {
+            val name = runCatching {
+                repository.getItem(itemId)?.name
+            }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+            if (name != null) {
+                _state.update { if (it.query.isBlank()) it.copy(query = name) else it }
+            }
+        }
+    }
 
     /** Loads whether the user may identify items (admins only); the policy is cached upstream. */
     fun loadAdmin() {

@@ -38,6 +38,7 @@ import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalEpisodeShowBackdrop
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.parallaxLayoutModifier
+import dev.hdytrfli.onigiri.ui.utils.pullOverscrollHeight
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 
 @Composable
@@ -204,7 +205,7 @@ private fun ItemHeaderBase(
             else -> item.images.logo
         }
 
-    Box(modifier = Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
+    Box(modifier = Modifier.fillMaxWidth().pullOverscrollHeight(headerHeight).clipToBounds()) {
         Box(modifier = Modifier.fillMaxSize().backdropScrim(backgroundColor, wide)) {
             backdropImage()
         }

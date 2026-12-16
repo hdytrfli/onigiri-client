@@ -1,16 +1,16 @@
 package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 /** One selectable language code/display-name pair. */
@@ -21,7 +21,7 @@ val DefaultSuggestedLanguageCodes = listOf("eng", "spa", "fra", "deu", "jpn")
 
 /**
  * Shared language picker used by settings and subtitle search: a suggested section followed by the
- * complete catalog. An optional "not set" row is kept above the suggestions.
+ * complete catalog. An optional "not set" row is the first row of the available group.
  */
 @Composable
 fun LanguagePickerDialog(
@@ -47,22 +47,22 @@ fun LanguagePickerDialog(
         description = description,
         onDismiss = onDismiss,
     ) { _ ->
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             if (suggested.isNotEmpty()) {
-                item(key = "suggested-header") { LanguageHeader(suggestedLabel) }
-                items(suggested, key = { "suggested-${it.code}" }) { option ->
-                    LanguageRow(
-                        option = option,
-                        selected = option.code == selectedCode,
-                        icon = optionIcon,
-                        onSelect = onSelect,
-                    )
+                SheetGroup(label = suggestedLabel) {
+                    suggested.forEach { option ->
+                        LanguageRow(
+                            option = option,
+                            selected = option.code == selectedCode,
+                            icon = optionIcon,
+                            onSelect = onSelect,
+                        )
+                    }
                 }
             }
 
-            item(key = "available-header") { LanguageHeader(availableLabel) }
-            if (notSetLabel != null) {
-                item(key = "not-set") {
+            SheetGroup(label = availableLabel) {
+                if (notSetLabel != null) {
                     AppOptionRow(
                         text = notSetLabel,
                         onClick = { onSelect(null) },
@@ -71,33 +71,18 @@ fun LanguagePickerDialog(
                         role = Role.RadioButton,
                     )
                 }
+                remaining.forEach { option ->
+                    LanguageRow(
+                        option = option,
+                        selected = option.code == selectedCode,
+                        icon = optionIcon,
+                        onSelect = onSelect,
+                    )
+                }
             }
-            items(remaining, key = { it.code }) { option ->
-                LanguageRow(
-                    option = option,
-                    selected = option.code == selectedCode,
-                    icon = optionIcon,
-                    onSelect = onSelect,
-                )
-            }
+            Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
         }
     }
-}
-
-@Composable
-private fun LanguageHeader(label: String) {
-    Text(
-        text = label,
-        modifier =
-            Modifier.padding(
-                start = 24.dp,
-                end = 24.dp,
-                top = MaterialTheme.spacings.small,
-                bottom = MaterialTheme.spacings.extraSmall,
-            ),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 @Composable

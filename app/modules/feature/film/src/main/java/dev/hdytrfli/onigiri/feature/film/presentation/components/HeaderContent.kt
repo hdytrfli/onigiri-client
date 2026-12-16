@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidBook
@@ -23,6 +24,9 @@ import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
+import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
+import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
+import dev.hdytrfli.onigiri.ui.utils.rememberResolvedTitle
 
 /** Header content sits bottom-left in landscape and bottom-centre otherwise. */
 @Composable
@@ -38,11 +42,13 @@ fun headerHorizontalAlignment(): Alignment.Horizontal =
 /**
  * The facts line and the badge row, with the same content and spacing on every header. Every item
  * type gets badges - including episodes and seasons - so no header ends up with an empty row.
+ * Overlay content updates without enter animations so it stays stable over the backdrop.
  */
 @Composable
 fun HeaderFacts(
     item: FindroidItem,
     modifier: Modifier = Modifier,
+    title: String = item.name,
     factsOverride: String? = null,
     labelsOverride: List<String>? = null,
     ageRating: String? = null,
@@ -67,13 +73,6 @@ fun HeaderFacts(
             is FindroidBook -> item.productionYear ?: item.premiereDate?.year
             else -> null
         }
-    val kind =
-        when (item) {
-            is FindroidMovie -> stringResource(CoreR.string.hero_kind_movie)
-            is FindroidShow -> stringResource(CoreR.string.hero_kind_show)
-            is FindroidEpisode -> stringResource(CoreR.string.hero_kind_episode)
-            else -> null
-        }
     val duration = formatDuration(item.runtimeTicks)
     val seasonsCount =
         when (item) {
@@ -89,7 +88,16 @@ fun HeaderFacts(
                 stringResource(CoreR.string.seasons_count, count)
             }
         } ?: duration
-    val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() && it != item.name }
+    val showTitleText = LocalShowTitleText.current
+    val localizedTitle = title.takeIf { it.isNotBlank() } ?: item.name.takeIf { it.isNotBlank() }
+    val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() }
+    val selectedTitle =
+        if (LocalUseOriginalTitles.current) {
+            originalTitle ?: localizedTitle
+        } else {
+            localizedTitle ?: originalTitle
+        }
+    val titleLine = if (showTitleText) selectedTitle else null
     val facts =
         factsOverride
             ?: when (item) {
@@ -112,9 +120,7 @@ fun HeaderFacts(
                             year?.toString(),
                         )
                         .joinToString(" • ")
-                else ->
-                    listOfNotNull(originalTitle ?: kind, secondaryFact, year?.toString())
-                        .joinToString(" • ")
+                else -> listOfNotNull(secondaryFact, year?.toString()).joinToString(" • ")
             }
     val officialRating =
         when (item) {
@@ -133,10 +139,25 @@ fun HeaderFacts(
             else -> null
         }
 
+    val badgeLabels = (labelsOverride ?: genres).take(3)
+    val resolvedAgeRating = ageRating ?: officialRating
+    val resolvedRating = rating ?: communityRating
+
     Column(
         modifier = modifier,
         horizontalAlignment = if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
     ) {
+        if (!titleLine.isNullOrBlank()) {
+            Text(
+                text = titleLine,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                textAlign = textAlign,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+        }
         if (facts.isNotBlank()) {
             Text(
                 text = facts,
@@ -147,9 +168,9 @@ fun HeaderFacts(
             Spacer(Modifier.height(MaterialTheme.spacings.small))
         }
         DetailBadgeRow(
-            labels = (labelsOverride ?: genres).take(3),
-            ageRating = ageRating ?: officialRating,
-            rating = rating ?: communityRating,
+            labels = badgeLabels,
+            ageRating = resolvedAgeRating,
+            rating = resolvedRating,
         )
     }
 }
@@ -179,20 +200,23 @@ fun BoxScope.ItemHeaderContent(
     playLabel: String? = null,
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
+    downloadButton: (@Composable () -> Unit)? = null,
 ) {
+    val resolvedTitle = rememberResolvedTitle(title, logoUri)
     Column(
         modifier = modifier.then(headerContentModifier(paddingStart, paddingEnd)),
         horizontalAlignment = headerHorizontalAlignment(),
     ) {
         ItemTitle(
-            title = title,
-            logoUri = logoUri,
+            title = resolvedTitle.text,
+            logoUri = resolvedTitle.logoUri,
             maxLines = maxLines,
             compact = titleCompact,
         )
         Spacer(Modifier.height(MaterialTheme.spacings.small))
         HeaderFacts(
             item = item,
+            title = title,
             factsOverride = facts,
             labelsOverride = labels,
             ageRating = ageRating,
@@ -208,6 +232,7 @@ fun BoxScope.ItemHeaderContent(
             playLabel = playLabel,
             playIconRes = playIconRes,
             canPlay = canPlay,
+            downloadButton = downloadButton,
         )
     }
 }

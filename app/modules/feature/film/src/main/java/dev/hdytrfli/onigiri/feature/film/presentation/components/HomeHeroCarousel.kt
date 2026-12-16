@@ -6,16 +6,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,6 +48,7 @@ import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.ui.components.PageDots
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -58,6 +56,7 @@ import dev.hdytrfli.onigiri.ui.utils.HeaderRailHeight
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
+import dev.hdytrfli.onigiri.ui.utils.pullOverscrollHeight
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.Job
@@ -220,40 +219,16 @@ private fun FadeHero(
 
         // Page dots live in the rail below the content, as on detail pages.
         val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-        HeroDots(
+        PageDots(
             count = itemCount,
             current = index,
             modifier =
                 Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
                     .padding(start = MaterialTheme.spacings.gutter, bottom = 8.dp),
+            inactiveSize = 8.dp,
+            activeWidth = 18.dp,
+            activeColor = MaterialTheme.colorScheme.onBackground,
         )
-    }
-}
-
-@Composable
-private fun HeroDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    if (count <= 1) return
-    val color = MaterialTheme.colorScheme.onBackground
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(count) { i ->
-            val selected = i == current
-            Box(
-                modifier =
-                    Modifier.then(
-                            if (selected) {
-                                Modifier.width(18.dp).height(8.dp)
-                            } else {
-                                Modifier.size(8.dp)
-                            }
-                        )
-                        .clip(CircleShape)
-                        .background(if (selected) color else color.copy(alpha = 0.35f))
-            )
-        }
     }
 }
 
@@ -274,7 +249,8 @@ private fun HeroSlide(
     // them is seamless.
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
     val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Box(modifier = modifier.fillMaxWidth().height(heroHeight)) {
+    val heroClickSource = remember { MutableInteractionSource() }
+    Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(heroHeight)) {
         Box(modifier = Modifier.fillMaxSize().clipToBounds().backdropScrim(backgroundColor, wide)) {
             val backdrop = item.images.backdrop
             val context = LocalContext.current
@@ -323,7 +299,12 @@ private fun HeroSlide(
                             translationX = parallax * size.width * HERO_TITLE_PARALLAX
                         }
                         .padding(bottom = HeaderRailHeight)
-                        .clickable { onAction(HomeAction.OnItemClick(item)) },
+                        .clickable(
+                            interactionSource = heroClickSource,
+                            indication = null,
+                        ) {
+                            onAction(HomeAction.OnItemClick(item))
+                        },
                 onPlayClick = { startFromBeginning ->
                     playbackLauncher.launch(
                         itemId = item.id,

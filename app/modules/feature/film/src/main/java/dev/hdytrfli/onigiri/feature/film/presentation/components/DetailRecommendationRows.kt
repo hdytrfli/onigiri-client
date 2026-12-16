@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -8,7 +9,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -21,6 +22,7 @@ import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
 import dev.hdytrfli.onigiri.ui.utils.GridSize
 import dev.hdytrfli.onigiri.ui.utils.LocalGridGap
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 
 /** A horizontally scrolling movie/show/collection row used by the detail-page sections. */
@@ -30,6 +32,7 @@ fun DetailItemRow(
     items: List<FindroidItem>,
     onItemClick: (FindroidItem) -> Unit,
     contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
     GridWidthRow(
@@ -37,6 +40,7 @@ fun DetailItemRow(
         items = items,
         gridSize = GridSize.POSTER,
         contentPadding = contentPadding,
+        modifier = modifier,
         key = { it.id },
     ) { item, width ->
         ItemCard(
@@ -56,6 +60,7 @@ fun DetailEpisodeRow(
     episodes: List<FindroidEpisode>,
     onEpisodeClick: (FindroidEpisode) -> Unit,
     contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
 ) {
     if (episodes.isEmpty()) return
     GridWidthRow(
@@ -63,6 +68,7 @@ fun DetailEpisodeRow(
         items = episodes,
         gridSize = GridSize.THUMBNAIL,
         contentPadding = contentPadding,
+        modifier = modifier,
         key = { it.id },
     ) { episode, width ->
         EpisodeGridCard(
@@ -80,6 +86,7 @@ fun DetailMusicAlbumRow(
     albums: List<FindroidMusicAlbum>,
     onAlbumClick: (FindroidMusicAlbum) -> Unit,
     contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
 ) {
     if (albums.isEmpty()) return
     GridWidthRow(
@@ -87,6 +94,7 @@ fun DetailMusicAlbumRow(
         items = albums,
         gridSize = GridSize.POSTER,
         contentPadding = contentPadding,
+        modifier = modifier,
         key = { it.id },
     ) { album, width ->
         MusicCard(
@@ -112,6 +120,7 @@ fun DetailMusicArtistRow(
     artists: List<FindroidMusicArtist>,
     onArtistClick: (FindroidMusicArtist) -> Unit,
     contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
 ) {
     if (artists.isEmpty()) return
     GridWidthRow(
@@ -119,6 +128,7 @@ fun DetailMusicArtistRow(
         items = artists,
         gridSize = GridSize.POSTER,
         contentPadding = contentPadding,
+        modifier = modifier,
         key = { it.id },
     ) { artist, width ->
         MusicCard(
@@ -138,6 +148,7 @@ private fun <T> GridWidthRow(
     items: List<T>,
     gridSize: GridSize,
     contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
     key: (T) -> Any,
     itemContent: @Composable (T, Dp) -> Unit,
 ) {
@@ -147,7 +158,7 @@ private fun <T> GridWidthRow(
     val gap = LocalGridGap.current
     val columns = gridColumns(gridSize).coerceAtLeast(1)
 
-    BoxWithConstraints {
+    BoxWithConstraints(modifier = modifier) {
         val cardWidth =
             ((maxWidth - start - end - gap * (columns - 1)) / columns).coerceAtLeast(72.dp)
         Section(
@@ -158,7 +169,15 @@ private fun <T> GridWidthRow(
                 contentPadding = PaddingValues(start = start, end = end),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                items(items = items, key = key) { item -> itemContent(item, cardWidth) }
+                itemsIndexed(items = items, key = { index, item -> "${key(item)}-$index" }) {
+                    index,
+                    item ->
+                    Box(
+                        modifier = Modifier.animateItem().appearOnLoad(index = index, lift = 8.dp)
+                    ) {
+                        itemContent(item, cardWidth)
+                    }
+                }
             }
         }
     }

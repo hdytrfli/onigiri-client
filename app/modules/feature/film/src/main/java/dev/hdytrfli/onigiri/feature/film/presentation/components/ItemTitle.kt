@@ -46,6 +46,7 @@ fun ItemTitle(
     alignStart: Boolean = LocalHeaderWide.current,
     widthFraction: Float? = null,
     widthDp: androidx.compose.ui.unit.Dp? = null,
+    capHeight: Boolean = true,
 ) {
     val size =
         titleLogoSize(compact = compact, widthFraction = widthFraction, widthOverride = widthDp)
@@ -67,8 +68,10 @@ fun ItemTitle(
 
     val ratio = logoUri?.let { LogoAspects.ratio(it) } ?: DEFAULT_RATIO
     val width = size.minWidth
-    val height = (width / ratio).coerceAtMost(size.maxHeight)
-    val finalWidth = width.coerceAtMost(height * ratio)
+    // The overlay opts out of the cap so its configured width is honoured exactly; otherwise a
+    // tall logo would be narrowed by a height limit meant for the much larger header slots.
+    val height = if (capHeight) (width / ratio).coerceAtMost(size.maxHeight) else width / ratio
+    val finalWidth = if (capHeight) width.coerceAtMost(height * ratio) else width
 
     Box(modifier = modifier.width(finalWidth).height(height), contentAlignment = boxAlignment) {
         when {

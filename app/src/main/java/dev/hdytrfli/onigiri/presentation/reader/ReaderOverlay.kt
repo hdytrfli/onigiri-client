@@ -1,9 +1,13 @@
 package dev.hdytrfli.onigiri.presentation.reader
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +51,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.ReservedWidthText
 import dev.hdytrfli.onigiri.ui.components.preciseSeekable
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import kotlin.math.roundToInt
 
 /** What the reader activity is showing while the publication opens. */
@@ -121,8 +126,8 @@ fun ReaderOverlay(
             else -> {
                 AnimatedVisibility(
                     visible = controlsVisible,
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(300)),
+                    enter = fadeIn(AppMotion.fadeIn),
+                    exit = fadeOut(AppMotion.fadeOut),
                 ) {
                     // One gradient for the whole reader chrome: light at the top, darker at the
                     // bottom where the title and scrubber sit.
@@ -130,8 +135,17 @@ fun ReaderOverlay(
                 }
                 AnimatedVisibility(
                     visible = controlsVisible,
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(300)),
+                    enter =
+                        fadeIn(AppMotion.fadeIn) +
+                            slideInVertically(animationSpec = AppMotion.defaultSpatial()) { height
+                                ->
+                                -height / 3
+                            },
+                    exit =
+                        fadeOut(AppMotion.fadeOut) +
+                            slideOutVertically(animationSpec = AppMotion.fastSpatial()) { height ->
+                                -height / 4
+                            },
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
                     Row(
@@ -165,8 +179,17 @@ fun ReaderOverlay(
 
                 AnimatedVisibility(
                     visible = controlsVisible,
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(300)),
+                    enter =
+                        fadeIn(AppMotion.fadeIn) +
+                            slideInVertically(animationSpec = AppMotion.defaultSpatial()) { height
+                                ->
+                                height / 3
+                            },
+                    exit =
+                        fadeOut(AppMotion.fadeOut) +
+                            slideOutVertically(animationSpec = AppMotion.fastSpatial()) { height ->
+                                height / 4
+                            },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Column(
@@ -194,16 +217,37 @@ fun ReaderOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            ReservedWidthText(
-                                text = displayedPage.toString().padStart(pageDigits, '0'),
-                                referenceText = state.pageCount.toString(),
-                                style =
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontSize = 14.sp,
-                                        color = Color.White,
-                                    ),
-                                color = Color.White,
-                            )
+                            AnimatedContent(
+                                targetState = displayedPage,
+                                transitionSpec = {
+                                    val forward = targetState >= initialState
+                                    val enter =
+                                        slideInVertically(
+                                            animationSpec = AppMotion.fastSpatial()
+                                        ) { height ->
+                                            if (forward) height / 2 else -height / 2
+                                        } + fadeIn(AppMotion.fastEffects())
+                                    val exit =
+                                        slideOutVertically(
+                                            animationSpec = AppMotion.fastSpatial()
+                                        ) { height ->
+                                            if (forward) -height / 2 else height / 2
+                                        } + fadeOut(AppMotion.fastEffects())
+                                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                                },
+                                label = "reader-page-number",
+                            ) { page ->
+                                ReservedWidthText(
+                                    text = page.toString().padStart(pageDigits, '0'),
+                                    referenceText = state.pageCount.toString(),
+                                    style =
+                                        MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = 14.sp,
+                                            color = Color.White,
+                                        ),
+                                    color = Color.White,
+                                )
+                            }
                             Box(modifier = Modifier.weight(1f)) {
                                 Slider(
                                     state = sliderState,

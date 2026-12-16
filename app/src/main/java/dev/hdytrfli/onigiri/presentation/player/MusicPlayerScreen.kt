@@ -1,17 +1,25 @@
 package dev.hdytrfli.onigiri.presentation.player
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +83,7 @@ import dev.hdytrfli.onigiri.player.local.R as PlayerR
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackItem
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackState
 import dev.hdytrfli.onigiri.player.local.music.MusicRepeatMode
+import dev.hdytrfli.onigiri.ui.components.AnimatedIconSwap
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
@@ -82,6 +91,9 @@ import dev.hdytrfli.onigiri.ui.components.ReservedWidthText
 import dev.hdytrfli.onigiri.ui.components.preciseSeekable
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import kotlin.math.abs
 import kotlinx.coroutines.Job
@@ -411,8 +423,18 @@ fun MusicPlayerScreen(
         }
         AnimatedVisibility(
             visible = overlayMessage != null || speedBoostActive,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(150)),
+            enter =
+                fadeIn(AppMotion.fadeIn) +
+                    scaleIn(
+                        initialScale = 0.88f,
+                        animationSpec = AppMotion.defaultSpatial(),
+                    ),
+            exit =
+                fadeOut(AppMotion.fadeOut) +
+                    scaleOut(
+                        targetScale = 0.92f,
+                        animationSpec = AppMotion.fastSpatial(),
+                    ),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 72.dp),
         ) {
             Surface(
@@ -421,11 +443,20 @@ fun MusicPlayerScreen(
                 contentColor = Color.White,
                 shadowElevation = 6.dp,
             ) {
-                Text(
-                    text = if (speedBoostActive) speedUp else displayedOverlayMessage,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                )
+                AnimatedContent(
+                    targetState = if (speedBoostActive) speedUp else displayedOverlayMessage,
+                    transitionSpec = {
+                        fadeIn(AppMotion.fastEffects()) togetherWith
+                            fadeOut(AppMotion.fastEffects())
+                    },
+                    label = "playerOverlayMessage",
+                ) { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    )
+                }
             }
         }
     }
@@ -555,7 +586,9 @@ private fun PlayerArtwork(
         settleJob?.cancel()
         val start = dragOffset
         settleJob = scope.launch {
-            animate(start, 0f, animationSpec = tween(260)) { value, _ -> dragOffset = value }
+            animate(start, 0f, animationSpec = AppMotion.defaultSpatial()) { value, _ ->
+                dragOffset = value
+            }
         }
     }
 
@@ -637,6 +670,7 @@ private fun PlayerArtwork(
     Box(
         modifier =
             modifier
+                .appearOnLoad(index = 0, lift = 12.dp)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     val holdMs = viewConfiguration.longPressTimeoutMillis
@@ -730,6 +764,7 @@ private fun PlayerArtwork(
                 horizontalPadding = horizontalGutter,
                 offsetPx = previousOffset,
                 alpha = previousAlpha,
+                scale = 0.96f + 0.04f * previousAlpha,
                 discRotation = discRotation,
             )
         }
@@ -741,6 +776,7 @@ private fun PlayerArtwork(
                 horizontalPadding = horizontalGutter,
                 offsetPx = nextOffset,
                 alpha = nextAlpha,
+                scale = 0.96f + 0.04f * nextAlpha,
                 discRotation = discRotation,
             )
         }
@@ -751,6 +787,7 @@ private fun PlayerArtwork(
             horizontalPadding = horizontalGutter,
             offsetPx = dragOffset,
             alpha = currentAlpha,
+            scale = 0.96f + 0.04f * currentAlpha,
             discRotation = discRotation,
         )
     }
@@ -764,6 +801,7 @@ private fun ArtworkPage(
     horizontalPadding: Dp,
     offsetPx: Float,
     alpha: Float = 1f,
+    scale: Float = 1f,
     discRotation: MutableFloatState,
 ) {
     Box(
@@ -771,6 +809,8 @@ private fun ArtworkPage(
             Modifier.fillMaxSize().graphicsLayer {
                 translationX = offsetPx
                 this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -878,48 +918,106 @@ private fun AlbumArtwork(
     }
 }
 
+/**
+ * Snapshot of the fields that [PlayerDetails] displays. Keeping the favorite flag out of the key
+ * means toggling a favorite never replays the track-change transition.
+ */
+private data class PlayerDetailsSnapshot(
+    val id: java.util.UUID,
+    val title: String,
+    val artist: String?,
+    val artistImageUri: String?,
+    val album: String?,
+    val overview: String?,
+)
+
 @Composable
 private fun PlayerDetails(
     item: MusicPlaybackItem,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
-        MusicEntityLink(
-            label = item.artist.orEmpty(),
-            imageUri = item.artistImageUri,
-            placeholder = CoreR.drawable.ic_user,
-        )
-        Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = PlayerOnBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        item.overview
-            ?.takeIf { it.isNotBlank() }
-            ?.let { overview ->
-                Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
-                androidx.compose.runtime.key(item.id) {
-                    OverviewText(
-                        text = overview,
-                        maxCollapsedLines = 3,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        item.album?.let { album ->
+    val snapshot =
+        remember(
+            item.id,
+            item.title,
+            item.artist,
+            item.artistImageUri,
+            item.album,
+            item.overview,
+        ) {
+            PlayerDetailsSnapshot(
+                id = item.id,
+                title = item.title,
+                artist = item.artist,
+                artistImageUri = item.artistImageUri,
+                album = item.album,
+                overview = item.overview,
+            )
+        }
+    AnimatedContent(
+        targetState = snapshot,
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(AppMotion.fadeIn) +
+                slideInVertically(animationSpec = AppMotion.defaultSpatial()) { height ->
+                    height / 8
+                } +
+                scaleIn(
+                    initialScale = 0.96f,
+                    animationSpec = AppMotion.defaultSpatial(),
+                )) togetherWith
+                (fadeOut(AppMotion.fadeOut) +
+                    slideOutVertically(animationSpec = AppMotion.fastEffects()) { height ->
+                        -height / 12
+                    } +
+                    scaleOut(
+                        targetScale = 0.98f,
+                        animationSpec = AppMotion.fastEffects(),
+                    ))
+        },
+        label = "playerDetailsTrackChange",
+    ) { details ->
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+            MusicEntityLink(
+                label = details.artist.orEmpty(),
+                imageUri = details.artistImageUri,
+                placeholder = CoreR.drawable.ic_user,
+            )
             Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
             Text(
-                text = album,
-                style = MaterialTheme.typography.bodyMedium,
-                color = PlayerOnBackgroundMuted,
+                text = details.title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = PlayerOnBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
+            details.overview
+                ?.takeIf { it.isNotBlank() }
+                ?.let { overview ->
+                    Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+                    androidx.compose.runtime.key(details.id) {
+                        OverviewText(
+                            text = overview,
+                            maxCollapsedLines = 3,
+                            maxExpandedLines =
+                                if (LocalConfiguration.current.smallestScreenWidthDp >= 600) 8
+                                else 6,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            details.album?.let { album ->
+                Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+                Text(
+                    text = album,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PlayerOnBackgroundMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -939,6 +1037,31 @@ private fun TransportControls(
 ) {
     val item = state.current
     val favorite = item?.favorite == true
+    val favoriteTint by
+        animateColorAsState(
+            targetValue = if (favorite) Red else PlayerOnBackgroundMuted,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "musicFavoriteTint",
+        )
+    val shuffleTint by
+        animateColorAsState(
+            targetValue =
+                when {
+                    state.queue.size <= 1 -> PlayerOnBackgroundMuted.copy(alpha = 0.4f)
+                    state.shuffleEnabled -> PlayerOnBackground
+                    else -> PlayerOnBackgroundMuted
+                },
+            animationSpec = AppMotion.defaultEffects(),
+            label = "musicShuffleTint",
+        )
+    val repeatTint by
+        animateColorAsState(
+            targetValue =
+                if (state.repeatMode != MusicRepeatMode.OFF) PlayerOnBackground
+                else PlayerOnBackgroundMuted,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "musicRepeatTint",
+        )
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val buttonCount = 7
@@ -956,16 +1079,18 @@ private fun TransportControls(
                 onClick = onToggleFavorite,
                 variant = AppButtonVariant.Ghost,
                 content = {
-                    Icon(
-                        painter =
-                            painterResource(
-                                if (favorite) CoreR.drawable.ic_heart_filled
-                                else CoreR.drawable.ic_heart
-                            ),
-                        contentDescription =
-                            stringResource(CoreR.string.favorite_button_description),
-                        tint = if (favorite) Red else PlayerOnBackgroundMuted,
-                    )
+                    AnimatedIconSwap(targetState = favorite) { isFavorite ->
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (isFavorite) CoreR.drawable.ic_heart_filled
+                                    else CoreR.drawable.ic_heart
+                                ),
+                            contentDescription =
+                                stringResource(CoreR.string.favorite_button_description),
+                            tint = favoriteTint,
+                        )
+                    }
                 },
             )
             AppIconButton(
@@ -975,12 +1100,7 @@ private fun TransportControls(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_shuffle),
                         contentDescription = stringResource(FilmR.string.music_shuffle),
-                        tint =
-                            when {
-                                state.queue.size <= 1 -> PlayerOnBackgroundMuted.copy(alpha = 0.4f)
-                                state.shuffleEnabled -> PlayerOnBackground
-                                else -> PlayerOnBackgroundMuted
-                            },
+                        tint = shuffleTint,
                     )
                 },
             )
@@ -995,25 +1115,36 @@ private fun TransportControls(
                     )
                 },
             )
+            val playInteractionSource = remember { MutableInteractionSource() }
             Box(
                 modifier =
-                    Modifier.size(AppButtonSize.Default.value)
+                    Modifier.pressScale(
+                            playInteractionSource,
+                            pressedScale = 0.92f,
+                        )
+                        .size(AppButtonSize.Default.value)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .clickable(onClick = onPlayPause),
+                        .clickable(
+                            interactionSource = playInteractionSource,
+                            indication = null,
+                            onClick = onPlayPause,
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter =
-                        painterResource(
-                            if (state.isPlaying) CoreR.drawable.ic_pause else CoreR.drawable.ic_play
-                        ),
-                    contentDescription =
-                        stringResource(
-                            if (state.isPlaying) FilmR.string.music_pause else CoreR.string.play
-                        ),
-                    tint = Color.Black,
-                )
+                AnimatedIconSwap(targetState = state.isPlaying) { playing ->
+                    Icon(
+                        painter =
+                            painterResource(
+                                if (playing) CoreR.drawable.ic_pause else CoreR.drawable.ic_play
+                            ),
+                        contentDescription =
+                            stringResource(
+                                if (playing) FilmR.string.music_pause else CoreR.string.play
+                            ),
+                        tint = Color.Black,
+                    )
+                }
             }
             AppIconButton(
                 onClick = onNext,
@@ -1030,20 +1161,18 @@ private fun TransportControls(
                 onClick = onCycleRepeat,
                 variant = AppButtonVariant.Ghost,
                 content = {
-                    Icon(
-                        painter =
-                            painterResource(
-                                if (state.repeatMode == MusicRepeatMode.ONE) {
-                                    CoreR.drawable.ic_repeat_one
-                                } else {
-                                    CoreR.drawable.ic_repeat
-                                }
-                            ),
-                        contentDescription = stringResource(FilmR.string.music_repeat),
-                        tint =
-                            if (state.repeatMode != MusicRepeatMode.OFF) PlayerOnBackground
-                            else PlayerOnBackgroundMuted,
-                    )
+                    AnimatedIconSwap(targetState = state.repeatMode == MusicRepeatMode.ONE) {
+                        isSingle ->
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (isSingle) CoreR.drawable.ic_repeat_one
+                                    else CoreR.drawable.ic_repeat
+                                ),
+                            contentDescription = stringResource(FilmR.string.music_repeat),
+                            tint = repeatTint,
+                        )
+                    }
                 },
             )
             AppIconButton(
@@ -1191,14 +1320,22 @@ private fun PlayerSeekBar(
             )
         }
 
-        state.error?.let { error ->
-            Spacer(Modifier.height(MaterialTheme.spacings.small))
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onClearError),
-            )
+        AnimatedContent(
+            targetState = state.error,
+            transitionSpec = { fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut) },
+            label = "playerSeekError",
+        ) { error ->
+            if (error != null) {
+                Column {
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onClearError),
+                    )
+                }
+            }
         }
     }
 }

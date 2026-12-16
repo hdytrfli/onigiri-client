@@ -5,8 +5,17 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,9 +24,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
@@ -36,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,11 +58,18 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
+import dev.hdytrfli.onigiri.ui.components.SkeletonBox
+import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
+import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.plus
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 
 @Composable
@@ -83,6 +102,7 @@ fun SubtitleFontScreen(
         onSelect = viewModel::selectFont,
         onDelete = viewModel::deleteFont,
         onImport = { importLauncher.launch(arrayOf("*/*")) },
+        isLoading = state.isLoading,
     )
 }
 
@@ -95,6 +115,7 @@ private fun SubtitleFontScreenLayout(
     onSelect: (SubtitleFonts.Font) -> Unit,
     onDelete: (SubtitleFonts.Font) -> Unit,
     onImport: () -> Unit,
+    isLoading: Boolean = false,
 ) {
     val context = LocalContext.current
     val contentPadding = PaddingValues(all = MaterialTheme.spacings.gutter)
@@ -123,6 +144,10 @@ private fun SubtitleFontScreenLayout(
             )
         }
     ) {
+        if (isLoading) {
+            SubtitleFontSkeleton(contentPadding)
+            return@TopBarPageShell
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding =
@@ -130,7 +155,9 @@ private fun SubtitleFontScreenLayout(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            var sectionIndex = 0
             if (defaultFonts.isNotEmpty()) {
+                val index = sectionIndex++
                 item {
                     FontGroup(
                         titleRes = R.string.subtitle_font_section_default,
@@ -138,11 +165,13 @@ private fun SubtitleFontScreenLayout(
                         selectedFamily = selectedFamily,
                         onSelect = onSelect,
                         onDelete = onDelete,
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth),
+                        modifier =
+                            Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(index),
                     )
                 }
             }
             if (bundledFonts.isNotEmpty()) {
+                val index = sectionIndex++
                 item {
                     FontGroup(
                         titleRes = R.string.subtitle_font_section_bundled,
@@ -150,11 +179,13 @@ private fun SubtitleFontScreenLayout(
                         selectedFamily = selectedFamily,
                         onSelect = onSelect,
                         onDelete = onDelete,
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth),
+                        modifier =
+                            Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(index),
                     )
                 }
             }
             if (systemFonts.isNotEmpty()) {
+                val index = sectionIndex++
                 item {
                     FontGroup(
                         titleRes = R.string.subtitle_font_section_system,
@@ -162,11 +193,13 @@ private fun SubtitleFontScreenLayout(
                         selectedFamily = selectedFamily,
                         onSelect = onSelect,
                         onDelete = onDelete,
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth),
+                        modifier =
+                            Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(index),
                     )
                 }
             }
             if (importedFonts.isNotEmpty()) {
+                val index = sectionIndex++
                 item {
                     FontGroup(
                         titleRes = R.string.subtitle_font_section_imported,
@@ -174,14 +207,17 @@ private fun SubtitleFontScreenLayout(
                         selectedFamily = selectedFamily,
                         onSelect = onSelect,
                         onDelete = onDelete,
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth),
+                        modifier =
+                            Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(index),
                     )
                 }
             }
+            val importIndex = sectionIndex++
             item {
                 Card(
                     onClick = onImport,
-                    modifier = Modifier.widthIn(max = Dimens.contentMaxWidth),
+                    modifier =
+                        Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(importIndex),
                     colors =
                         CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -203,15 +239,84 @@ private fun SubtitleFontScreenLayout(
                     }
                 }
             }
+            val noteIndex = sectionIndex
             item {
                 Text(
                     text = stringResource(R.string.subtitle_font_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.widthIn(max = Dimens.contentMaxWidth),
+                    modifier =
+                        Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(noteIndex),
                 )
             }
         }
+    }
+}
+
+/** Mirrors the font section cards and their rows while the font list is read from disk. */
+@Composable
+private fun SubtitleFontSkeleton(contentPadding: PaddingValues) {
+    val skeleton = rememberSkeletonStyle()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding + PaddingValues(top = LocalRootPageContentInset.current),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        items(2) { section ->
+            Column(modifier = Modifier.widthIn(max = Dimens.contentMaxWidth)) {
+                SkeletonBox(
+                    modifier =
+                        Modifier.padding(start = MaterialTheme.spacings.medium)
+                            .width(if (section == 0) 112.dp else 142.dp)
+                            .height(16.dp),
+                    style = skeleton,
+                    shape = SkeletonLineShape,
+                )
+                Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
+                ) {
+                    repeat(if (section == 0) 2 else 3) { index ->
+                        SubtitleFontRowSkeleton(
+                            skeleton = skeleton,
+                            nameFraction = if (index % 2 == 0) 0.44f else 0.58f,
+                        )
+                        if (index < (if (section == 0) 1 else 2)) {
+                            HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.2f))
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            SkeletonBox(
+                modifier =
+                    Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth().height(64.dp),
+                style = skeleton,
+                shape = MaterialTheme.shapes.medium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubtitleFontRowSkeleton(skeleton: SkeletonStyle, nameFraction: Float) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacings.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkeletonBox(
+            modifier = Modifier.weight(1f).fillMaxWidth(nameFraction).height(18.dp),
+            style = skeleton,
+            shape = SkeletonLineShape,
+        )
+        Spacer(Modifier.width(MaterialTheme.spacings.small))
+        SkeletonBox(modifier = Modifier.size(24.dp), style = skeleton, shape = CircleShape)
     }
 }
 
@@ -233,7 +338,7 @@ private fun FontGroup(
         )
         Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
         Card(
-            modifier = modifier,
+            modifier = modifier.animateContentSize(AppMotion.defaultSpatial()),
             colors =
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -267,11 +372,18 @@ private fun FontRow(
                 runCatching { FontFamily(Typeface.createFromFile(file)) }.getOrNull()
             } ?: FontFamily.SansSerif
         }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .clickable { onSelect(font) }
+                .pressScale(interactionSource, pressedScale = 0.985f)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                ) {
+                    onSelect(font)
+                }
                 .padding(MaterialTheme.spacings.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -281,12 +393,22 @@ private fun FontRow(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
-        if (selected) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_check),
-                contentDescription = stringResource(R.string.subtitle_font_selected),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+        Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = selected,
+                enter =
+                    fadeIn(AppMotion.fadeIn) +
+                        scaleIn(initialScale = 0.5f, animationSpec = AppMotion.fastSpatial()),
+                exit =
+                    fadeOut(AppMotion.fastEffects()) +
+                        scaleOut(targetScale = 0.5f, animationSpec = AppMotion.fastSpatial()),
+            ) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_check),
+                    contentDescription = stringResource(R.string.subtitle_font_selected),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         if (font.removable) {
             AppIconButton(

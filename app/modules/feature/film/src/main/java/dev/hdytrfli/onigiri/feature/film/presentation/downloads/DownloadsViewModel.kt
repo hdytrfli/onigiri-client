@@ -4,7 +4,7 @@ import android.app.DownloadManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionState
+import dev.hdytrfli.onigiri.feature.film.presentation.collection.MediaListState
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidSourceType
@@ -34,7 +34,7 @@ constructor(
     private val appPreferences: AppPreferences,
     private val swrStore: SwrStore,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(CollectionState())
+    private val _state = MutableStateFlow(MediaListState())
     val state = _state.asStateFlow()
 
     private var progressJob: Job? = null

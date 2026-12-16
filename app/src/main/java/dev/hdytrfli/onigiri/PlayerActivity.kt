@@ -76,11 +76,10 @@ import dev.hdytrfli.onigiri.presentation.player.formatSubtitleOffset
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.ui.PaddedTimeTextView
 import dev.hdytrfli.onigiri.ui.RoundedTimeBar
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
+import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.utils.BackdropRatios
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
-import dev.hdytrfli.onigiri.ui.utils.LocalTitleImageConfig
 import dev.hdytrfli.onigiri.utils.PlayerGestureHelper
 import dev.hdytrfli.onigiri.utils.PreviewScrubListener
 import java.text.SimpleDateFormat
@@ -102,8 +101,16 @@ private val playerSpeedTexts = listOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "1
 /** How long the player overlay takes to fade in or out. */
 private const val OVERLAY_FADE_DURATION_MS = 300L
 
+/** How long the options sheets take to slide and fade their scrim alongside each other. */
+private const val SHEET_SHOW_DURATION_MS = 280L
+private const val SHEET_HIDE_DURATION_MS = 190L
+
 /** How far the stats panel slides down when the controls row is showing: 48dp row + 12dp gap. */
 private const val STATS_SHOWN_OFFSET_DP = 60f
+
+/** The overview column is a share of the screen; the overlay logo is a share of that column. */
+private const val OVERVIEW_WIDTH_FRACTION = 0.7f
+private const val OVERLAY_LOGO_CONTAINER_FRACTION = 0.3f
 
 /** The overview shows two lines, expands to six on a phone and eight on a tablet, then scrolls. */
 private const val OVERVIEW_MIN_LINES = 2
@@ -307,6 +314,13 @@ class PlayerActivity : BasePlayerActivity() {
         // The overlay logo is the same Compose title component used everywhere else, so it gets
         // the identical crop and sizing rule instead of a second, fragile ImageView path.
         val videoLogoView = binding.playerView.findViewById<ComposeView>(R.id.video_logo)
+        // The logo is a share of the same limited column that holds the overview text, not of the
+        // screen. This keeps the two line groups visually related.
+        val overviewWidthPx =
+            (resources.displayMetrics.widthPixels * OVERVIEW_WIDTH_FRACTION).toInt()
+        val overlayLogoWidth =
+            (overviewWidthPx * OVERLAY_LOGO_CONTAINER_FRACTION / resources.displayMetrics.density)
+                .dp
         val overlayLogoUri = mutableStateOf<String?>(null)
         val overlayLogoTitle = mutableStateOf("")
         videoLogoView.setViewCompositionStrategy(
@@ -319,7 +333,8 @@ class PlayerActivity : BasePlayerActivity() {
                 compact = true,
                 alignStart = true,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                widthFraction = LocalTitleImageConfig.current.playerWidth,
+                widthDp = overlayLogoWidth,
+                capHeight = false,
             )
         }
         // The title line is full width; only the logo and the overview are constrained.
@@ -328,7 +343,7 @@ class PlayerActivity : BasePlayerActivity() {
             binding.playerView.findViewById<NestedScrollView>(R.id.video_description_scroll).apply {
                 layoutParams = layoutParams.apply {
                     // The overview takes 70% of the screen width above the seekbar.
-                    width = (resources.displayMetrics.widthPixels * 0.7f).toInt()
+                    width = overviewWidthPx
                 }
             }
         val videoDescriptionTextView =
@@ -337,15 +352,34 @@ class PlayerActivity : BasePlayerActivity() {
             binding.playerView.findViewById<TextView>(R.id.video_episode_name)
 
         // The wrapper scrolls longer text while taps still reach the TextView to toggle it.
-        val overviewLineHeight = (videoDescriptionTextView.textSize * 1.3f).toInt().coerceAtLeast(1)
-        val collapsedOverviewHeight = overviewLineHeight * OVERVIEW_MIN_LINES
+        val overviewLineHeight =
+            videoDescriptionTextView.lineHeight
+                .coerceAtLeast((videoDescriptionTextView.textSize * 1.3f).toInt())
+                .coerceAtLeast(1)
         val overviewMaxLines = if (resources.configuration.smallestScreenWidthDp >= 600) 8 else 6
-        val expandedOverviewHeight = overviewLineHeight * overviewMaxLines
         fun setOverviewHeight(height: Int) {
             videoDescriptionScrollView.layoutParams =
                 videoDescriptionScrollView.layoutParams.apply { this.height = height }
         }
-        setOverviewHeight(collapsedOverviewHeight)
+        fun measureOverviewHeight(maxLines: Int): Int {
+            val width = videoDescriptionScrollView.width
+            if (width <= 0) return overviewLineHeight * maxLines
+            val textView = videoDescriptionTextView
+            val oldMaxLines = textView.maxLines
+            val oldEllipsize = textView.ellipsize
+            textView.maxLines = maxLines
+            textView.ellipsize = TextUtils.TruncateAt.END
+            textView.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val measured = textView.measuredHeight.coerceAtLeast(overviewLineHeight)
+            textView.maxLines = oldMaxLines
+            textView.ellipsize = oldEllipsize
+            textView.forceLayout()
+            return measured
+        }
+        setOverviewHeight(overviewLineHeight * OVERVIEW_MIN_LINES)
 
         var descriptionExpanded = false
         val overviewAnimator = ValueAnimator()
@@ -363,16 +397,25 @@ class PlayerActivity : BasePlayerActivity() {
             descriptionExpanded = !descriptionExpanded
             overviewAnimator.cancel()
             val from = videoDescriptionScrollView.layoutParams.height
-            val to = if (descriptionExpanded) expandedOverviewHeight else collapsedOverviewHeight
+            val to =
+                if (descriptionExpanded) {
+                    val measured =
+                        measureOverviewHeight(overviewMaxLines)
+                            .coerceAtMost(overviewLineHeight * overviewMaxLines)
+                    videoDescriptionTextView.maxLines = Int.MAX_VALUE
+                    videoDescriptionTextView.ellipsize = null
+                    videoDescriptionScrollView.scrollTo(0, 0)
+                    measured
+                } else {
+                    videoDescriptionScrollView.scrollTo(0, 0)
+                    measureOverviewHeight(OVERVIEW_MIN_LINES)
+                }
             overviewAnimator.setIntValues(from, to)
             overviewAnimator.duration = 200L
             overviewAnimator.interpolator = OverlayFadeInInterpolator
+            overviewAnimator.removeAllUpdateListeners()
             overviewAnimator.addUpdateListener { anim ->
                 setOverviewHeight(anim.animatedValue as Int)
-            }
-            if (descriptionExpanded) {
-                videoDescriptionTextView.maxLines = Int.MAX_VALUE
-                videoDescriptionTextView.ellipsize = null
             }
             overviewAnimator.start()
         }
@@ -388,7 +431,7 @@ class PlayerActivity : BasePlayerActivity() {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 setContent {
                     FindroidTheme {
-                        AppLoadingIndicator(
+                        AppRotatingLoader(
                             modifier = Modifier.size(40.dp),
                             color = Color.White,
                         )
@@ -483,17 +526,26 @@ class PlayerActivity : BasePlayerActivity() {
                             videoEpisodeNameTextView.isVisible = false
 
                             // Description
-                            if (currentItemOverview != lastOverview) {
+                            val overviewChanged = currentItemOverview != lastOverview
+                            if (overviewChanged) {
                                 lastOverview = currentItemOverview
                                 descriptionExpanded = false
                                 overviewAnimator.cancel()
+                                videoDescriptionScrollView.scrollTo(0, 0)
                                 videoDescriptionTextView.maxLines = OVERVIEW_MIN_LINES
                                 videoDescriptionTextView.ellipsize = TextUtils.TruncateAt.END
-                                setOverviewHeight(collapsedOverviewHeight)
+                                setOverviewHeight(overviewLineHeight * OVERVIEW_MIN_LINES)
                             }
                             videoDescriptionTextView.text = currentItemOverview
                             videoDescriptionScrollView.isVisible =
                                 !currentItemOverview.isNullOrBlank()
+                            if (overviewChanged) {
+                                videoDescriptionScrollView.post {
+                                    if (!descriptionExpanded) {
+                                        setOverviewHeight(measureOverviewHeight(OVERVIEW_MIN_LINES))
+                                    }
+                                }
+                            }
 
                             // Trickplay
                             previewScrubListener?.let { it.currentTrickplay = currentTrickplay }
@@ -1057,19 +1109,48 @@ class PlayerActivity : BasePlayerActivity() {
         // Position the panel off-screen before its first visible frame. Doing this in a post()
         // briefly draws it at translationX = 0 (the "already open" flash) before the animation.
         panel.animate().cancel()
+        scrim.animate().cancel()
         val sheetWidth = if (panel.layoutParams.width > 0) panel.layoutParams.width else panel.width
         panel.translationX = sheetWidth.toFloat()
+        panel.alpha = 0.92f
+        scrim.alpha = 0f
         overlay.visibility = View.VISIBLE
-        panel.animate().translationX(0f).setDuration(200L).start()
+        panel
+            .animate()
+            .translationX(0f)
+            .alpha(1f)
+            .setDuration(SHEET_SHOW_DURATION_MS)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.72f))
+            .start()
+        scrim
+            .animate()
+            .alpha(1f)
+            .setDuration(220L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
         hidePlayerControls()
     }
 
     private fun hideOptionsSheet(overlay: View, panel: View, scrim: View) {
+        panel.animate().cancel()
+        scrim.animate().cancel()
+        val sheetWidth = if (panel.width > 0) panel.width else panel.layoutParams.width
         panel
             .animate()
-            .translationX(panel.width.toFloat())
-            .setDuration(200L)
-            .withEndAction { overlay.visibility = View.GONE }
+            .translationX(sheetWidth.toFloat())
+            .alpha(0.94f)
+            .setDuration(SHEET_HIDE_DURATION_MS)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction {
+                overlay.visibility = View.GONE
+                panel.alpha = 1f
+            }
+            .start()
+        scrim
+            .animate()
+            .alpha(0f)
+            .setDuration(160L)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
             .start()
         // Leave the overlay hidden once the sheet closes; just restore its alpha so the next tap
         // brings it back in.

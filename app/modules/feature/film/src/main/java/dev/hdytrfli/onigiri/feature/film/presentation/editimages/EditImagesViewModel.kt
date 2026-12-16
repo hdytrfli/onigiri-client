@@ -50,10 +50,17 @@ constructor(
         }
     }
 
-    /** Loads the item's images (and its kind, to decide which types to offer). */
-    fun load(itemId: UUID) {
+    /**
+     * Loads the item's images (and its kind, to decide which types to offer). Pass [fromPull] when
+     * the load was requested by pull-to-refresh so the existing images stay on screen.
+     */
+    fun load(itemId: UUID, fromPull: Boolean = false) {
         currentItemId = itemId
-        viewModelScope.launch { reload(itemId, showLoading = true) }
+        viewModelScope.launch {
+            // Pulling with nothing on screen falls back to the normal skeleton load.
+            val showLoading = !fromPull || _state.value.images.isEmpty()
+            reload(itemId, showLoading = showLoading, fromPull = fromPull && !showLoading)
+        }
     }
 
     /** Uploads [content] as the image of [type] at [index] (or the single image when null). */
@@ -107,9 +114,15 @@ constructor(
         }
     }
 
-    private suspend fun reload(itemId: UUID, showLoading: Boolean = false) {
+    private suspend fun reload(
+        itemId: UUID,
+        showLoading: Boolean = false,
+        fromPull: Boolean = false,
+    ) {
         if (showLoading) {
             _state.update { it.copy(isLoading = true, error = null) }
+        } else if (fromPull) {
+            _state.update { it.copy(isRefreshing = it.images.isNotEmpty(), error = null) }
         }
         try {
             val images = repository.getItemImages(itemId)
@@ -120,11 +133,14 @@ constructor(
                     kind = kind ?: it.kind,
                     baseUrl = repository.getBaseUrl(),
                     isLoading = false,
+                    isRefreshing = false,
                     busyKey = null,
                 )
             }
         } catch (e: Exception) {
-            _state.update { it.copy(isLoading = false, busyKey = null, error = e) }
+            _state.update {
+                it.copy(isLoading = false, isRefreshing = false, busyKey = null, error = e)
+            }
         }
     }
 

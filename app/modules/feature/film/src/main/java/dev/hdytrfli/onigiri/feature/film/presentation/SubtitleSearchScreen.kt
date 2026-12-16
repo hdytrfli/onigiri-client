@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,15 +36,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ExistingSubtitlesSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OfflineNotice
+import dev.hdytrfli.onigiri.feature.film.presentation.components.SubtitleSearchResultsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.SubtitleSearchState
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.SubtitleSearchViewModel
 import dev.hdytrfli.onigiri.models.FindroidMediaStream
@@ -53,8 +56,9 @@ import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppLoadingIndicator
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
+import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
+import dev.hdytrfli.onigiri.ui.components.AppSelectField
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.DefaultSuggestedLanguageCodes
 import dev.hdytrfli.onigiri.ui.components.LanguageOption
@@ -62,7 +66,6 @@ import dev.hdytrfli.onigiri.ui.components.LanguagePickerDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageContent
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
-import dev.hdytrfli.onigiri.ui.components.PullToRefreshButton
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -126,13 +129,6 @@ private fun SubtitleSearchScreenLayout(
             PageTopBar(
                 title = stringResource(CoreR.string.search_subtitles),
                 onBack = navigateBack,
-                trailingContent = {
-                    PullToRefreshButton(
-                        state = pullToRefreshState,
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = onRefresh,
-                    )
-                },
             )
         }
     ) {
@@ -145,7 +141,6 @@ private fun SubtitleSearchScreenLayout(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
             state = pullToRefreshState,
-            showIndicator = false,
         ) {
             PageContent {
                 LazyColumn(
@@ -159,13 +154,30 @@ private fun SubtitleSearchScreenLayout(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     item {
-                        SettingsSection {
-                            LanguageSelectRow(
-                                label =
-                                    languageLabel(state.language, languageNames, languageValues),
-                                onClick = { languagePickerOpen = true },
-                            )
-                        }
+                        AppSelectField(
+                            value = languageLabel(state.language, languageNames, languageValues),
+                            onClick = { languagePickerOpen = true },
+                            label = stringResource(CoreR.string.language),
+                            modifier =
+                                Modifier.widthIn(max = Dimens.contentMaxWidth).fillMaxWidth(),
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_lucide_languages),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            trailingContent = {
+                                Icon(
+                                    painter =
+                                        painterResource(CoreR.drawable.ic_lucide_chevron_right),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                        )
                     }
                     item {
                         Box(
@@ -184,25 +196,37 @@ private fun SubtitleSearchScreenLayout(
                     }
 
                     item {
-                        SettingsSection(title = stringResource(CoreR.string.existing_subtitles)) {
-                            if (state.existing.isEmpty()) {
-                                Text(
-                                    text = stringResource(CoreR.string.no_existing_subtitles),
-                                    modifier = Modifier.padding(MaterialTheme.spacings.medium),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            } else {
-                                state.existing.forEachIndexed { index, stream ->
-                                    ExistingSubtitleRow(
-                                        stream = stream,
-                                        deleting = state.deletingIndex == stream.index,
-                                        onDelete = { onDelete(stream.index) },
+                        val existingLoading = state.isLoading && state.existing.isEmpty()
+                        SettingsSection(
+                            title = stringResource(CoreR.string.existing_subtitles),
+                            containerColor =
+                                if (!existingLoading && state.existing.isEmpty()) {
+                                    Color.Transparent
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                },
+                        ) {
+                            when {
+                                existingLoading -> {
+                                    ExistingSubtitlesSkeleton()
+                                }
+                                state.existing.isEmpty() -> {
+                                    SubtitleEmptyState(
+                                        text = stringResource(CoreR.string.no_existing_subtitles)
                                     )
-                                    if (index < state.existing.lastIndex) {
-                                        HorizontalDivider(
-                                            color = DividerDefaults.color.copy(alpha = 0.2f)
+                                }
+                                else -> {
+                                    state.existing.forEachIndexed { index, stream ->
+                                        ExistingSubtitleRow(
+                                            stream = stream,
+                                            deleting = state.deletingIndex == stream.index,
+                                            onDelete = { onDelete(stream.index) },
                                         )
+                                        if (index < state.existing.lastIndex) {
+                                            HorizontalDivider(
+                                                color = DividerDefaults.color.copy(alpha = 0.2f)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -215,14 +239,7 @@ private fun SubtitleSearchScreenLayout(
                                 title = stringResource(CoreR.string.available_subtitles)
                             ) {
                                 if (state.isSearching) {
-                                    Box(
-                                        modifier =
-                                            Modifier.fillMaxWidth()
-                                                .padding(MaterialTheme.spacings.medium),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        AppLoadingIndicator(modifier = Modifier.size(28.dp))
-                                    }
+                                    SubtitleSearchResultsSkeleton()
                                 } else {
                                     state.results.forEachIndexed { index, result ->
                                         RemoteSubtitleRow(
@@ -243,29 +260,17 @@ private fun SubtitleSearchScreenLayout(
                             }
                         }
                     } else {
-                        // Plain empty/error state: no card, so it doesn't look like a list item.
                         item {
-                            Column(modifier = Modifier.widthIn(max = Dimens.contentMaxWidth)) {
-                                Text(
-                                    text = stringResource(CoreR.string.available_subtitles),
-                                    modifier =
-                                        Modifier.padding(start = MaterialTheme.spacings.medium),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
-                                Text(
+                            SettingsSection(
+                                title = stringResource(CoreR.string.available_subtitles),
+                                containerColor = Color.Transparent,
+                            ) {
+                                SubtitleEmptyState(
                                     text =
                                         if (state.error != null)
                                             stringResource(CoreR.string.search_subtitles_error)
                                         else stringResource(CoreR.string.search_subtitles_empty),
-                                    color =
-                                        if (state.error != null) MaterialTheme.colorScheme.error
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier =
-                                        Modifier.padding(
-                                            horizontal = MaterialTheme.spacings.medium
-                                        ),
+                                    isError = state.error != null,
                                 )
                             }
                         }
@@ -301,6 +306,7 @@ private fun SubtitleSearchScreenLayout(
 @Composable
 private fun SettingsSection(
     title: String? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = Modifier.widthIn(max = Dimens.contentMaxWidth)) {
@@ -314,60 +320,39 @@ private fun SettingsSection(
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
+            colors = CardDefaults.cardColors(containerColor = containerColor),
             content = content,
         )
     }
 }
 
+/** Shared roomy empty placeholder for both subtitle sections. */
 @Composable
-private fun LanguageSelectRow(label: String, onClick: () -> Unit) {
-    Row(
+private fun SubtitleEmptyState(text: String, isError: Boolean = false) {
+    val contentColor =
+        if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
         modifier =
             Modifier.fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(MaterialTheme.spacings.medium),
-        verticalAlignment = Alignment.CenterVertically,
+                .heightIn(min = 176.dp)
+                .padding(horizontal = MaterialTheme.spacings.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(painter = painterResource(SettingsR.drawable.ic_languages), contentDescription = null)
-        Spacer(modifier = Modifier.width(MaterialTheme.spacings.default))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(CoreR.string.language),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
-            Text(text = label, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun ActionRow(
-    iconRes: Int,
-    title: String,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    trailing: @Composable () -> Unit = {},
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(MaterialTheme.spacings.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painter = painterResource(iconRes), contentDescription = null)
-        Spacer(modifier = Modifier.width(MaterialTheme.spacings.default))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
+        Icon(
+            painter = painterResource(CoreR.drawable.ic_closed_caption),
+            contentDescription = null,
+            tint = contentColor.copy(alpha = if (isError) 0.9f else 0.55f),
+            modifier = Modifier.size(28.dp),
         )
-        trailing()
+        Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
+        Text(
+            text = text,
+            color = contentColor,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -376,7 +361,6 @@ private fun SubtitleInfoDialog(info: RemoteSubtitleInfo, onDismiss: () -> Unit) 
     BaseDialog(
         title = stringResource(CoreR.string.subtitle_details),
         onDismiss = onDismiss,
-        negativeButton = {},
         positiveButton = {
             AppButton(onClick = onDismiss) { Text(stringResource(CoreR.string.close)) }
         },
@@ -471,7 +455,7 @@ private fun ExistingSubtitleRow(
             // disabled, or is replaced by the deleting spinner.
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (deleting && canDelete) {
-                    AppLoadingIndicator(modifier = Modifier.size(24.dp))
+                    AppRotatingLoader(modifier = Modifier.size(24.dp))
                 } else {
                     // Always shown, so deletable and non-deletable rows have the same height.
                     // When it can't be deleted it's disabled and drawn muted.
@@ -526,7 +510,7 @@ private fun RemoteSubtitleRow(
             // Fixed size so the row doesn't shift when the button becomes a spinner.
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (isDownloading) {
-                    AppLoadingIndicator(modifier = Modifier.size(24.dp))
+                    AppRotatingLoader(modifier = Modifier.size(24.dp))
                 } else {
                     AppIconButton(
                         onClick = onDownload,

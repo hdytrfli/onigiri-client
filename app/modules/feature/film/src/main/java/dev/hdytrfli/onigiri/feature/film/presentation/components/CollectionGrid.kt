@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionAction
@@ -55,18 +55,18 @@ fun CollectionGrid(
     ) {
         sections.forEachIndexed { index, section ->
             section(title = titles[index]) {
-                items(
+                itemsIndexed(
                     items = section.items,
-                    key = { it.id },
-                    span = {
+                    key = { index, item -> "${item.id}-$index" },
+                    span = { _, item ->
                         when {
-                            it is FindroidMusicFavorite && it.kind == MusicFavoriteKind.Song ->
+                            item is FindroidMusicFavorite && item.kind == MusicFavoriteKind.Song ->
                                 GridItemSpan(columns)
-                            it is FindroidEpisode -> GridItemSpan(episodeSpan)
+                            item is FindroidEpisode -> GridItemSpan(episodeSpan)
                             else -> GridItemSpan(posterSpan)
                         }
                     },
-                ) { item ->
+                ) { _, item ->
                     if (item is FindroidMusicFavorite && musicFavoriteContent != null) {
                         musicFavoriteContent(item)
                     } else {

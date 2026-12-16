@@ -145,8 +145,12 @@ constructor(
     fun refresh(itemId: UUID) {
         viewModelScope.launch {
             _state.update { it.copy(isRefreshing = true) }
-            val existing = loadExistingSubtitles(itemId)
-            _state.update { it.copy(isRefreshing = false, existing = existing) }
+            try {
+                val existing = loadExistingSubtitles(itemId)
+                _state.update { it.copy(isRefreshing = false, existing = existing) }
+            } finally {
+                _state.update { it.copy(isRefreshing = false) }
+            }
         }
     }
 

@@ -586,10 +586,29 @@ class JellyfinRepositoryImpl(
 
     override suspend fun getLatestMedia(parentId: UUID): List<FindroidItem> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.userLibraryApi
-                .getLatestMedia(jellyfinApi.userId!!, parentId = parentId, limit = 16)
-                .content
-                .mapNotNull { it.toFindroidItem(this@JellyfinRepositoryImpl, database) }
+            val items =
+                jellyfinApi.userLibraryApi
+                    .getLatestMedia(jellyfinApi.userId!!, parentId = parentId, limit = 16)
+                    .content
+                    .mapNotNull { it.toFindroidItem(this@JellyfinRepositoryImpl, database) }
+            val shows = mutableMapOf<UUID, FindroidShow?>()
+            items.map { item ->
+                if (
+                    item is FindroidSeason &&
+                        (item.communityRating == null || item.officialRating == null)
+                ) {
+                    val show =
+                        shows.getOrPut(item.seriesId) {
+                            runCatching { getShow(item.seriesId) }.getOrNull()
+                        }
+                    item.copy(
+                        communityRating = item.communityRating ?: show?.communityRating,
+                        officialRating = item.officialRating ?: show?.officialRating,
+                    )
+                } else {
+                    item
+                }
+            }
         }
 
     override suspend fun getMovieRecommendations(parentId: UUID?): List<RecommendationCategory> =

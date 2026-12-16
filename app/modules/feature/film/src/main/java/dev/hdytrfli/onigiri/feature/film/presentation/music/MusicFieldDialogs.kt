@@ -1,6 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +22,9 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.SortOrder
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
+import dev.hdytrfli.onigiri.ui.components.SheetGroupLabel
+import dev.hdytrfli.onigiri.ui.components.sheetOptionGroup
 
 @Composable
 fun MusicSortDialog(
@@ -40,7 +43,12 @@ fun MusicSortDialog(
         description = stringResource(CoreR.string.sort_by_summary),
         onDismiss = onDismissRequest,
     ) {
-        LazyColumn(modifier = Modifier.fillMaxWidth(), state = lazyListState) {
+        SheetGroupLabel(text = stringResource(CoreR.string.sort_by))
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().sheetOptionGroup(),
+            state = lazyListState,
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             items(options) { option ->
                 val isSelected = option.first == selectedOption
                 AppOptionRow(
@@ -95,7 +103,7 @@ fun MusicDisplayDialog(
         description = stringResource(CoreR.string.display_info_summary),
         onDismiss = onDismiss,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        SheetGroup(label = stringResource(CoreR.string.display_fields_group)) {
             options.forEach { (field, label) ->
                 AppOptionRow(
                     text = label,

@@ -1,7 +1,14 @@
 package dev.hdytrfli.onigiri.presentation.player
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -29,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -38,10 +46,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
-import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackItem
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackState
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -59,6 +67,15 @@ fun MiniMusicPlayer(
     modifier: Modifier = Modifier,
 ) {
     val item = state.current ?: return
+    val track =
+        remember(item.id, item.title, item.artist, item.album, item.imageUri) {
+            MiniTrackSnapshot(
+                id = item.id,
+                title = item.title,
+                subtitle = listOfNotNull(item.artist, item.album).joinToString(" · "),
+                imageUri = item.imageUri,
+            )
+        }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val swipeThreshold = with(density) { 40.dp.toPx() }
@@ -66,6 +83,7 @@ fun MiniMusicPlayer(
     var dragX by remember { mutableFloatStateOf(0f) }
     var animatedX by remember { mutableFloatStateOf(0f) }
     val contentOffsetX = if (dragging) dragX else animatedX
+    val dragAmount = (abs(contentOffsetX) / (swipeThreshold * 3f)).coerceIn(0f, 1f)
 
     Box(
         modifier =
@@ -85,6 +103,12 @@ fun MiniMusicPlayer(
                 Modifier.widthIn(max = Dimens.contentMaxWidth)
                     .fillMaxWidth()
                     .height(64.dp)
+                    .graphicsLayer {
+                        val scale = 1f - dragAmount * 0.035f
+                        scaleX = scale
+                        scaleY = scale
+                        rotationZ = (contentOffsetX / (swipeThreshold * 4f)).coerceIn(-2.2f, 2.2f)
+                    }
                     .pointerInput(
                         state.hasNext,
                         state.hasPrevious,
@@ -116,7 +140,7 @@ fun MiniMusicPlayer(
                                     animate(
                                         startX,
                                         0f,
-                                        animationSpec = tween(durationMillis = 180),
+                                        animationSpec = AppMotion.defaultSpatial(),
                                     ) { value, _ ->
                                         animatedX = value
                                     }
@@ -131,7 +155,7 @@ fun MiniMusicPlayer(
                                     animate(
                                         startX,
                                         0f,
-                                        animationSpec = tween(durationMillis = 180),
+                                        animationSpec = AppMotion.defaultSpatial(),
                                     ) { value, _ ->
                                         animatedX = value
                                     }
@@ -151,29 +175,72 @@ fun MiniMusicPlayer(
                         .padding(start = 8.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MusicThumbnail(item = item)
+                AnimatedContent(
+                    targetState = track,
+                    transitionSpec = {
+                        (fadeIn(AppMotion.fadeIn) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                animationSpec = AppMotion.defaultSpatial(),
+                            )) togetherWith
+                            (fadeOut(AppMotion.fadeOut) +
+                                scaleOut(
+                                    targetScale = 0.9f,
+                                    animationSpec = AppMotion.fastEffects(),
+                                ))
+                    },
+                    label = "miniTrackThumbnail",
+                ) { currentTrack ->
+                    MusicThumbnail(imageUri = currentTrack.imageUri)
+                }
                 Column(modifier = Modifier.padding(start = MaterialTheme.spacings.small)) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = listOfNotNull(item.artist, item.album).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    AnimatedContent(
+                        targetState = track,
+                        transitionSpec = {
+                            (fadeIn(AppMotion.fadeIn) +
+                                slideInVertically(animationSpec = AppMotion.defaultSpatial()) {
+                                    height ->
+                                    height / 4
+                                }) togetherWith
+                                (fadeOut(AppMotion.fadeOut) +
+                                    slideOutVertically(animationSpec = AppMotion.fastEffects()) {
+                                        height ->
+                                        -height / 4
+                                    })
+                        },
+                        label = "miniTrackText",
+                    ) { currentTrack ->
+                        Column {
+                            Text(
+                                text = currentTrack.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = currentTrack.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+private data class MiniTrackSnapshot(
+    val id: java.util.UUID,
+    val title: String,
+    val subtitle: String,
+    val imageUri: String?,
+)
+
 @Composable
-private fun MusicThumbnail(item: MusicPlaybackItem) {
+private fun MusicThumbnail(imageUri: String?) {
     Box(
         modifier =
             Modifier.size(48.dp)
@@ -181,9 +248,9 @@ private fun MusicThumbnail(item: MusicPlaybackItem) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
-        if (item.imageUri != null) {
+        if (imageUri != null) {
             AsyncImage(
-                model = item.imageUri,
+                model = imageUri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(CircleShape),

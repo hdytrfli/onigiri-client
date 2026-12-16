@@ -60,6 +60,7 @@ fun BaseItemDto.toFindroidMusicFavorite(
         }
         BaseItemKind.MUSIC_ALBUM -> {
             val album = toFindroidMusicAlbum(repository)
+            DetailPreviewCache.put(album)
             FindroidMusicFavorite(
                 id = album.id,
                 name = album.name,
@@ -77,6 +78,7 @@ fun BaseItemDto.toFindroidMusicFavorite(
         }
         BaseItemKind.MUSIC_ARTIST -> {
             val artist = toFindroidMusicArtist(repository)
+            DetailPreviewCache.put(artist)
             FindroidMusicFavorite(
                 id = artist.id,
                 name = artist.name,

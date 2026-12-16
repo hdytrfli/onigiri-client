@@ -1,5 +1,12 @@
 package dev.hdytrfli.onigiri.presentation.settings
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +40,7 @@ import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import dev.hdytrfli.onigiri.R
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 @Composable
 fun ProfileAvatar(
@@ -85,37 +93,60 @@ fun ProfileAvatar(
 
 @Composable
 fun ProfileRoleBadge(isAdmin: Boolean, modifier: Modifier = Modifier) {
-    val color =
-        if (isAdmin) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+    val color by
+        animateColorAsState(
+            targetValue =
+                if (isAdmin) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = AppMotion.defaultEffects(),
+            label = "role-badge-color",
+        )
     Surface(
         modifier = modifier,
         shape = CircleShape,
         color = color.copy(alpha = 0.14f),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter =
-                    painterResource(
-                        if (isAdmin) CoreR.drawable.ic_shield else CoreR.drawable.ic_user
-                    ),
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(12.dp),
-            )
-            Text(
-                text =
-                    stringResource(if (isAdmin) R.string.profile_admin else R.string.profile_guest),
-                style = MaterialTheme.typography.labelSmall,
-                color = color,
-            )
+        AnimatedContent(
+            targetState = isAdmin,
+            transitionSpec = {
+                (fadeIn(AppMotion.fadeIn) +
+                    scaleIn(
+                        initialScale = 0.8f,
+                        animationSpec = AppMotion.fastSpatial(),
+                    )) togetherWith
+                    (fadeOut(AppMotion.fastEffects()) +
+                        scaleOut(targetScale = 0.8f, animationSpec = AppMotion.fastSpatial()))
+            },
+            label = "role-badge-content",
+        ) { admin ->
+            val contentColor =
+                if (admin) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter =
+                        painterResource(
+                            if (admin) CoreR.drawable.ic_shield else CoreR.drawable.ic_user
+                        ),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(12.dp),
+                )
+                Text(
+                    text =
+                        stringResource(
+                            if (admin) R.string.profile_admin else R.string.profile_guest
+                        ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = contentColor,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }

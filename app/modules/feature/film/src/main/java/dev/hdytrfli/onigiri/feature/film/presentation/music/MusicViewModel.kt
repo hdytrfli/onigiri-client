@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
@@ -119,6 +120,8 @@ constructor(
                     }
 
                 loaded = true
+                artists.forEach { DetailPreviewCache.put(it) }
+                albums.forEach { DetailPreviewCache.put(it) }
                 _state.value =
                     MusicState(
                         songs = sortSongs(songs, songSortBy, songSortOrder),

@@ -61,6 +61,9 @@ class AppPreferences(
     /** Show recommendations, collections, and related rows on detail pages. */
     val showRecommendations = Preference("pref_show_recommendations", true)
 
+    /** Title display in headers/player: "localized" (default) or "original". */
+    val titleDisplayMode = Preference("pref_title_display_mode", "localized")
+
     /** Show the extra media details block on item pages (collapsed by default). */
     val showMediaDetails = Preference("pref_show_media_details", false)
 

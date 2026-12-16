@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -35,6 +37,8 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.OnScrim
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.pressScale
 
 /**
  * The one button in the app.
@@ -161,6 +165,7 @@ private fun AppButtonImpl(
         // site gives it a weight.
         modifier =
             modifier
+                .pressScale(interactionSource, enabled = enabled)
                 .then(if (square) Modifier.size(size.value) else Modifier.height(size.value))
                 .clip(CircleShape)
                 .background(containerColor)
@@ -172,7 +177,13 @@ private fun AppButtonImpl(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        if (effect == AppButtonEffect.Tint && pressed && enabled) {
+        if (effect == AppButtonEffect.Tint) {
+            val tintAlpha by
+                animateFloatAsState(
+                    targetValue = if (pressed && enabled) 1f else 0f,
+                    animationSpec = AppMotion.fastEffects(),
+                    label = "buttonTint",
+                )
             val tint =
                 if (variant == AppButtonVariant.Ghost) {
                     // A ghost button has no container of its own, so the press reads as a faint
@@ -181,7 +192,10 @@ private fun AppButtonImpl(
                 } else {
                     contentColor.copy(alpha = TintAlpha)
                 }
-            Box(modifier = Modifier.matchParentSize().background(tint))
+            Box(
+                modifier =
+                    Modifier.matchParentSize().graphicsLayer { alpha = tintAlpha }.background(tint)
+            )
         }
 
         CompositionLocalProvider(
