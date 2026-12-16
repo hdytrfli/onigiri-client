@@ -433,10 +433,10 @@ private fun MainNavigation(
                             else NO_PREVIEW_TRANSITION_SPEC
                         },
                         predictivePopTransitionSpec = { _ ->
-                            if (predictiveBack && isTabSwitch(tabRoutes)) {
-                                TAB_TRANSITION_SPEC
-                            } else {
-                                NO_PREVIEW_TRANSITION_SPEC
+                            when {
+                                !predictiveBack -> NO_PREVIEW_TRANSITION_SPEC
+                                isTabSwitch(tabRoutes) -> TAB_TRANSITION_SPEC
+                                else -> PAGE_TRANSITION_SPEC
                             }
                         },
                     )

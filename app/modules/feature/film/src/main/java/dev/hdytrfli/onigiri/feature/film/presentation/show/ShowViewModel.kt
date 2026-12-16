@@ -51,6 +51,7 @@ constructor(
                 s.copy(
                     show = cached,
                     seasons = cached.seasons,
+                    seasonsLoaded = cached.seasons.isNotEmpty(),
                     nextUp = cached.seasons.firstOrNull()?.episodes?.firstOrNull(),
                 )
             }
@@ -74,12 +75,13 @@ constructor(
             val writers = getWriters(show)
             // Header and cast appear first; keep any already-loaded seasons in place so
             // returning from an episode never drops the seasons row below the cast.
+            val cachedSeasons = _state.value.seasons.ifEmpty { show.seasons }
             _state.update { s ->
                 s.copy(
                     show = show,
                     detailsLoaded = true,
-                    seasons = s.seasons.ifEmpty { show.seasons },
-                    seasonsLoaded = s.seasonsLoaded || show.seasons.isNotEmpty(),
+                    seasons = cachedSeasons,
+                    seasonsLoaded = s.seasonsLoaded || cachedSeasons.isNotEmpty(),
                     actors = actors,
                     guestStars = guestStars,
                     director = director,
@@ -88,7 +90,7 @@ constructor(
                     error = null,
                 )
             }
-            DetailPreviewCache.put(show)
+            DetailPreviewCache.putShow(show.copy(seasons = cachedSeasons))
             coroutineScope {
                 launch {
                     _state.loadSection(
@@ -110,6 +112,7 @@ constructor(
                         },
                         apply = { s, seasons ->
                             seasons.forEach { DetailPreviewCache.put(it) }
+                            s.show?.let { DetailPreviewCache.putShow(it.copy(seasons = seasons)) }
                             s.copy(seasons = seasons, seasonsLoaded = true)
                         },
                         onFailure = { s ->

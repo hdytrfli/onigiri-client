@@ -15,7 +15,22 @@ object DetailPreviewCache {
     private val entries = ConcurrentHashMap<String, Any>()
 
     fun put(item: FindroidItem) {
-        entries[item.id.toString()] = item
+        if (item is FindroidShow) {
+            putShow(item)
+        } else {
+            entries[item.id.toString()] = item
+        }
+    }
+
+    /**
+     * Shows are cached from several places (lists, season/episode parents and the show detail
+     * fetch). Only a payload with seasons is authoritative for the seasons list, so an incoming
+     * empty list never wipes already-cached seasons.
+     */
+    fun putShow(show: FindroidShow) {
+        val existing = entries[show.id.toString()] as? FindroidShow
+        val seasons = show.seasons.ifEmpty { existing?.seasons.orEmpty() }
+        entries[show.id.toString()] = if (seasons.isEmpty()) show else show.copy(seasons = seasons)
     }
 
     fun put(album: FindroidMusicAlbum) {

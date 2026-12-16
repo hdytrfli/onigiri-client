@@ -309,6 +309,7 @@ fun PosterGridRowsSkeleton(
     modifier: Modifier = Modifier,
     columns: Int = gridColumns(GridSize.POSTER),
     rows: Int = 3,
+    showMetadata: Boolean = false,
 ) {
     val skeleton = rememberSkeletonStyle()
     val gap = LocalGridGap.current
@@ -320,7 +321,9 @@ fun PosterGridRowsSkeleton(
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 repeat(safeColumns) {
-                    Box(modifier = Modifier.weight(1f)) { PosterCardSkeleton(skeleton) }
+                    Box(modifier = Modifier.weight(1f)) {
+                        PosterCardSkeleton(skeleton, showMetadata)
+                    }
                 }
             }
         }
@@ -328,7 +331,7 @@ fun PosterGridRowsSkeleton(
 }
 
 @Composable
-private fun PosterCardSkeleton(skeleton: SkeletonStyle) {
+private fun PosterCardSkeleton(skeleton: SkeletonStyle, showMetadata: Boolean = false) {
     Column(modifier = Modifier.fillMaxWidth()) {
         SkeletonBox(
             modifier = Modifier.fillMaxWidth().aspectRatio(PosterAspectRatio),
@@ -336,9 +339,18 @@ private fun PosterCardSkeleton(skeleton: SkeletonStyle) {
             shape = SkeletonCardShape,
         )
         Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
-        SkeletonBox(modifier = Modifier.fillMaxWidth(0.9f).height(14.dp), style = skeleton)
-        Spacer(Modifier.height(6.dp))
-        SkeletonBox(modifier = Modifier.fillMaxWidth(0.45f).height(11.dp), style = skeleton)
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth(0.9f).height(if (showMetadata) 20.dp else 14.dp),
+            style = skeleton,
+        )
+        if (showMetadata) {
+            Spacer(Modifier.height(2.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth(0.55f).height(16.dp), style = skeleton)
+            Spacer(Modifier.height(2.dp))
+        } else {
+            Spacer(Modifier.height(6.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth(0.45f).height(11.dp), style = skeleton)
+        }
     }
 }
 

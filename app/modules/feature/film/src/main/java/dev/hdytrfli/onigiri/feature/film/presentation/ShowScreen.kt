@@ -270,6 +270,7 @@ private fun ShowScreenLayout(
                                         ),
                                     columns = gridColumns(GridSize.POSTER),
                                     rows = 1,
+                                    showMetadata = true,
                                 )
                                 Spacer(
                                     Modifier.height(MaterialTheme.spacings.medium * spacingScale)
