@@ -40,9 +40,11 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidImages
@@ -129,6 +131,7 @@ private fun CollectionDetailLayout(
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
     val scrollState = rememberScrollState()
     var showDisplayDialog by remember { mutableStateOf(false) }
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     // First and last release year across the collection items.
     val yearRange =
@@ -161,7 +164,12 @@ private fun CollectionDetailLayout(
                             DetailActionsMenu(
                                 itemId = collection.id,
                                 actions =
-                                    setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
+                                    setOf(
+                                        DetailAction.MEDIA_DETAILS,
+                                        DetailAction.REFRESH_METADATA,
+                                        DetailAction.EDIT_IMAGES,
+                                    ),
+                                onMediaDetailsClick = { showMediaDetails = true },
                                 onEditImages = { onEditImages(collection.id) },
                                 onDeleted = { onAction(CollectionAction.OnBackClick) },
                             )
@@ -301,6 +309,15 @@ private fun CollectionDetailLayout(
             onToggle = onToggleDisplayField,
             onDismiss = { showDisplayDialog = false },
         )
+    }
+
+    if (showMediaDetails) {
+        state.collection?.let { collection ->
+            MediaDetailDialog(
+                info = collection.toMediaDetailInfo(),
+                onDismiss = { showMediaDetails = false },
+            )
+        }
     }
 }
 

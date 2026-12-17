@@ -15,7 +15,9 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -40,9 +42,11 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowState
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowViewModel
@@ -136,6 +140,7 @@ private fun ShowScreenLayout(
 
     val scrollState = rememberScrollState()
     val pullToRefreshState = rememberPullToRefreshState()
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     val spacingScale = LocalContentSpacingScale.current
 
@@ -150,10 +155,12 @@ private fun ShowScreenLayout(
                             itemId = show.id,
                             actions =
                                 setOf(
+                                    DetailAction.MEDIA_DETAILS,
                                     DetailAction.IDENTIFY,
                                     DetailAction.REFRESH_METADATA,
                                     DetailAction.EDIT_IMAGES,
                                 ),
+                            onMediaDetailsClick = { showMediaDetails = true },
                             onIdentify = { onIdentify(show.id) },
                             onIdentifyApplied = onIdentifyApplied,
                             onEditImages = { onEditImages(show.id) },
@@ -407,6 +414,15 @@ private fun ShowScreenLayout(
                     }
                 }
             }
+        }
+    }
+
+    if (showMediaDetails) {
+        state.show?.let { show ->
+            MediaDetailDialog(
+                info = show.toMediaDetailInfo(),
+                onDismiss = { showMediaDetails = false },
+            )
         }
     }
 }

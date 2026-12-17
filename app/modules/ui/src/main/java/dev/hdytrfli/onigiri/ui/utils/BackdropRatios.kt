@@ -44,9 +44,6 @@ val LocalBackdropRatios = compositionLocalOf { BackdropRatios() }
  */
 val HeaderRailHeight = 40.dp
 
-/** Whether the extra media details block is shown on item pages. */
-val LocalShowMediaDetails = compositionLocalOf { false }
-
 /** Whether image search includes every language instead of the metadata language only. */
 val LocalImageSearchAllLanguages = compositionLocalOf { false }
 

@@ -18,7 +18,9 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -35,10 +37,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonAction
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonState
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonViewModel
@@ -118,6 +122,7 @@ private fun SeasonScreenLayout(
 
     val lazyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     val episodeColumns = gridColumns(GridSize.THUMBNAIL)
 
@@ -133,7 +138,12 @@ private fun SeasonScreenLayout(
                         DetailActionsMenu(
                             itemId = season.id,
                             actions =
-                                setOf(DetailAction.REFRESH_METADATA, DetailAction.EDIT_IMAGES),
+                                setOf(
+                                    DetailAction.MEDIA_DETAILS,
+                                    DetailAction.REFRESH_METADATA,
+                                    DetailAction.EDIT_IMAGES,
+                                ),
+                            onMediaDetailsClick = { showMediaDetails = true },
                             onEditImages = { onEditImages(season.id) },
                             onDeleted = { onAction(SeasonAction.OnBackClick) },
                         )
@@ -305,6 +315,20 @@ private fun SeasonScreenLayout(
                     }
                 }
             }
+        }
+    }
+
+    if (showMediaDetails) {
+        state.season?.let { season ->
+            MediaDetailDialog(
+                info =
+                    season.toMediaDetailInfo(
+                        episodes = state.episodes,
+                        seriesOfficialRating = state.seriesOfficialRating,
+                        seriesCommunityRating = state.seriesCommunityRating,
+                    ),
+                onDismiss = { showMediaDetails = false },
+            )
         }
     }
 }

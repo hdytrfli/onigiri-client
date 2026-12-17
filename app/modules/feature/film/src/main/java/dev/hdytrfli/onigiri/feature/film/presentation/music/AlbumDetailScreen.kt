@@ -32,7 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,11 +59,13 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
@@ -147,6 +151,7 @@ private fun AlbumDetailLayout(
     val listState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
     val album = state.album
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     TopBarPageShell(
         topBar = {
@@ -173,10 +178,12 @@ private fun AlbumDetailLayout(
                                 itemId = album.id,
                                 actions =
                                     setOf(
+                                        DetailAction.MEDIA_DETAILS,
                                         DetailAction.IDENTIFY,
                                         DetailAction.REFRESH_METADATA,
                                         DetailAction.EDIT_IMAGES,
                                     ),
+                                onMediaDetailsClick = { showMediaDetails = true },
                                 onIdentify = onIdentify,
                                 onEditImages = onEditImages,
                                 onIdentifyApplied = onIdentifyApplied,
@@ -412,6 +419,15 @@ private fun AlbumDetailLayout(
                     }
                 }
             }
+        }
+    }
+
+    if (showMediaDetails) {
+        album?.let {
+            MediaDetailDialog(
+                info = it.toMediaDetailInfo(state.songs),
+                onDismiss = { showMediaDetails = false },
+            )
         }
     }
 }

@@ -52,8 +52,7 @@ fun DetailActionsMenu(
     onIdentifyApplied: () -> Unit = {},
     onEditImages: () -> Unit = {},
     onDeleted: () -> Unit = {},
-    /** When set, a local "Display info" entry is added to the same menu. */
-    onDisplayInfoClick: (() -> Unit)? = null,
+    onMediaDetailsClick: () -> Unit = {},
     identifyViewModel: IdentifyViewModel = hiltViewModel(),
     subtitleViewModel: SubtitleSearchViewModel = hiltViewModel(),
 ) {
@@ -93,11 +92,11 @@ fun DetailActionsMenu(
     val showEditImages = online && DetailAction.EDIT_IMAGES in actions && identifyState.canManage
     val showDelete = online && deleteController.canDelete
 
-    // Display info is local, so it stays available offline; every other action needs the server.
-    val showDisplayInfo = onDisplayInfoClick != null
-    if (!showDisplayInfo && !online) return
+    // Media details are local, so they stay available offline; every other action needs the server.
+    val showMediaDetails = DetailAction.MEDIA_DETAILS in actions
+    if (!showMediaDetails && !online) return
     if (
-        !showDisplayInfo &&
+        !showMediaDetails &&
             !showSubtitleSearch &&
             !showIdentify &&
             !showRefreshMetadata &&
@@ -126,13 +125,13 @@ fun DetailActionsMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
         ) {
-            if (showDisplayInfo) {
+            if (showMediaDetails) {
                 MenuActionItem(
-                    icon = CoreR.drawable.ic_flex_align_bottom,
-                    label = stringResource(CoreR.string.display_info),
+                    icon = CoreR.drawable.ic_info,
+                    label = stringResource(CoreR.string.show_media_details),
                     onClick = {
                         menuOpen = false
-                        onDisplayInfoClick?.invoke()
+                        onMediaDetailsClick()
                     },
                 )
             }

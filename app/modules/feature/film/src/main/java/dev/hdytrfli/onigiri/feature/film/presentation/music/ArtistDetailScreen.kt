@@ -23,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,12 +47,14 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
@@ -129,6 +133,7 @@ private fun ArtistDetailLayout(
     val listState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
     val artist = state.artist
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     TopBarPageShell(
         topBar = {
@@ -141,10 +146,12 @@ private fun ArtistDetailLayout(
                             itemId = artist.id,
                             actions =
                                 setOf(
+                                    DetailAction.MEDIA_DETAILS,
                                     DetailAction.IDENTIFY,
                                     DetailAction.REFRESH_METADATA,
                                     DetailAction.EDIT_IMAGES,
                                 ),
+                            onMediaDetailsClick = { showMediaDetails = true },
                             onIdentify = onIdentify,
                             onEditImages = onEditImages,
                             onIdentifyApplied = onIdentifyApplied,
@@ -391,6 +398,15 @@ private fun ArtistDetailLayout(
                     }
                 }
             }
+        }
+    }
+
+    if (showMediaDetails) {
+        artist?.let {
+            MediaDetailDialog(
+                info = it.toMediaDetailInfo(),
+                onDismiss = { showMediaDetails = false },
+            )
         }
     }
 }

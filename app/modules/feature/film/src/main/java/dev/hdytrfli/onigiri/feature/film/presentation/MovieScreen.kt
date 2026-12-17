@@ -1,13 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -23,15 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.IntSize
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,14 +36,15 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
-import dev.hdytrfli.onigiri.feature.film.presentation.components.ExtraInfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -69,10 +62,8 @@ import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.LocalContentSpacingScale
 import dev.hdytrfli.onigiri.ui.theme.spacings
-import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
-import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
 import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
@@ -188,7 +179,7 @@ private fun MovieScreenLayout(
 
     val scrollState = rememberScrollState()
     val pullToRefreshState = rememberPullToRefreshState()
-    val showDetails = LocalShowMediaDetails.current
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     val spacingScale = LocalContentSpacingScale.current
 
@@ -204,11 +195,13 @@ private fun MovieScreenLayout(
                                 itemId = movie.id,
                                 actions =
                                     setOf(
+                                        DetailAction.MEDIA_DETAILS,
                                         DetailAction.SUBTITLE_SEARCH,
                                         DetailAction.IDENTIFY,
                                         DetailAction.REFRESH_METADATA,
                                         DetailAction.EDIT_IMAGES,
                                     ),
+                                onMediaDetailsClick = { showMediaDetails = true },
                                 onSubtitleSearch = { onSubtitleSearch(movie.id) },
                                 onIdentify = { onIdentify(movie.id) },
                                 onIdentifyApplied = onIdentifyApplied,
@@ -326,37 +319,6 @@ private fun MovieScreenLayout(
                                     writers = state.writers,
                                     modifier = Modifier.appearOnLoad(index = 1),
                                 )
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                Column(modifier = Modifier.appearOnLoad(index = 2)) {
-                                    AnimatedVisibility(
-                                        visible = showDetails && state.videoMetadata != null,
-                                        enter =
-                                            fadeIn(AppMotion.fadeIn) +
-                                                expandVertically(
-                                                    animationSpec = MediaDetailsResizeSpec,
-                                                    expandFrom = Alignment.Top,
-                                                ),
-                                        exit =
-                                            fadeOut(AppMotion.fadeOut) +
-                                                shrinkVertically(
-                                                    animationSpec = MediaDetailsResizeSpec,
-                                                    shrinkTowards = Alignment.Top,
-                                                ),
-                                    ) {
-                                        Column {
-                                            state.videoMetadata?.let { videoMetadata ->
-                                                ExtraInfoText(videoMetadata = videoMetadata)
-                                            }
-                                            Spacer(
-                                                Modifier.height(
-                                                    MaterialTheme.spacings.medium * spacingScale
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
                             }
                             if (state.actors.isNotEmpty()) {
                                 ActorsRow(
@@ -450,14 +412,16 @@ private fun MovieScreenLayout(
             }
         }
     }
-}
 
-private val MediaDetailsResizeSpec =
-    spring<IntSize>(
-        dampingRatio = 0.8f,
-        stiffness = 380f,
-        visibilityThreshold = IntSize.VisibilityThreshold,
-    )
+    if (showMediaDetails) {
+        state.movie?.let { movie ->
+            MediaDetailDialog(
+                info = movie.toMediaDetailInfo(),
+                onDismiss = { showMediaDetails = false },
+            )
+        }
+    }
+}
 
 @PreviewScreenSizes
 @Composable

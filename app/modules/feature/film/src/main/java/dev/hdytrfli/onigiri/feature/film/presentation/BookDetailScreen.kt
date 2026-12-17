@@ -1,16 +1,13 @@
 package dev.hdytrfli.onigiri.feature.film.presentation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -22,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -31,6 +27,8 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R
 import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -38,21 +36,17 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
-import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderViewModel
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
-import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
-import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
-import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
-import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -77,8 +71,7 @@ fun BookDetailScreen(
     remember(bookId) { viewModel.seed(bookId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
-    val deleteController = rememberMediaDeleteController()
-    var deleteMenuOpen by remember { mutableStateOf(false) }
+    var showMediaDetails by remember { mutableStateOf(false) }
 
     val pullToRefreshState = rememberPullToRefreshState()
 
@@ -104,42 +97,12 @@ fun BookDetailScreen(
                     onBackClick = navigateBack,
                     trailingContent = {
                         AppButtonGroup {
-                            if (deleteController.canDelete) {
-                                Box {
-                                    AppIconButton(
-                                        onClick = { deleteMenuOpen = true },
-                                        variant = AppButtonVariant.Secondary,
-                                        content = {
-                                            Icon(
-                                                painter =
-                                                    painterResource(CoreR.drawable.ic_ellipsis),
-                                                contentDescription =
-                                                    stringResource(CoreR.string.more_options),
-                                                modifier = Modifier.size(AppIconSize),
-                                            )
-                                        },
-                                    )
-                                    AppDropdownMenu(
-                                        expanded = deleteMenuOpen,
-                                        onDismissRequest = { deleteMenuOpen = false },
-                                    ) {
-                                        MenuActionItem(
-                                            icon = CoreR.drawable.ic_lucide_trash,
-                                            label =
-                                                stringResource(
-                                                    dev.hdytrfli.onigiri.feature.film.R.string
-                                                        .delete_media_action
-                                                ),
-                                            onClick = {
-                                                deleteMenuOpen = false
-                                                deleteController.request(item.id, item.name) {
-                                                    navigateBack()
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                            }
+                            DetailActionsMenu(
+                                itemId = item.id,
+                                actions = setOf(DetailAction.MEDIA_DETAILS),
+                                onMediaDetailsClick = { showMediaDetails = true },
+                                onDeleted = navigateBack,
+                            )
                         }
                     },
                 )
@@ -309,6 +272,15 @@ fun BookDetailScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (showMediaDetails) {
+        state.item?.let { book ->
+            MediaDetailDialog(
+                info = book.toMediaDetailInfo(),
+                onDismiss = { showMediaDetails = false },
+            )
         }
     }
 }
