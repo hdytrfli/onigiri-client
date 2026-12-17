@@ -12,7 +12,11 @@ data class FindroidMusicArtist(
     val name: String,
     val overview: String,
     val albumCount: Int?,
+    val songCount: Int? = null,
     val genres: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val providerIds: Map<String, String> = emptyMap(),
+    val externalUrls: List<FindroidExternalUrl> = emptyList(),
     val favorite: Boolean,
     val images: FindroidImages,
 )
@@ -25,7 +29,11 @@ fun BaseItemDto.toFindroidMusicArtist(
         name = name.orEmpty(),
         overview = overview.orEmpty(),
         albumCount = albumCount ?: childCount,
+        songCount = songCount ?: recursiveItemCount,
         genres = genres.orEmpty(),
+        tags = findroidTags(),
+        providerIds = findroidProviderIds(),
+        externalUrls = findroidExternalUrls(),
         favorite = userData?.isFavorite == true,
         images = toFindroidImages(repository),
     )

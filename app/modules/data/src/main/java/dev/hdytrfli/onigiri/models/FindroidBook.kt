@@ -37,6 +37,14 @@ data class FindroidBook(
     val premiereDate: java.time.LocalDateTime? = null,
     val genres: List<String> = emptyList(),
     val studios: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val providerIds: Map<String, String> = emptyMap(),
+    val externalUrls: List<FindroidExternalUrl> = emptyList(),
+    val productionLocations: List<String> = emptyList(),
+    val originalLanguage: String? = null,
+    val officialRating: String? = null,
+    val communityRating: Float? = null,
+    val container: String? = null,
     val people: List<FindroidItemPerson> = emptyList(),
     /** Whether the in-app reader can open this book. */
     val isReadable: Boolean = true,
@@ -75,6 +83,16 @@ suspend fun BaseItemDto.toFindroidBook(
         premiereDate = premiereDate,
         genres = genres ?: emptyList(),
         studios = studios?.mapNotNull { it.name } ?: emptyList(),
+        tags = findroidTags(),
+        providerIds = findroidProviderIds(),
+        externalUrls = findroidExternalUrls(),
+        productionLocations = findroidProductionLocations(),
+        originalLanguage = sources.findroidOriginalLanguage(),
+        officialRating = officialRating,
+        communityRating = communityRating,
+        container =
+            container?.takeIf { it.isNotBlank() }
+                ?: path?.substringAfterLast('.', "")?.takeIf { it.isNotBlank() },
         people = people?.map { it.toFindroidPerson(jellyfinRepository) } ?: emptyList(),
         isReadable = isReadableBook(),
     )

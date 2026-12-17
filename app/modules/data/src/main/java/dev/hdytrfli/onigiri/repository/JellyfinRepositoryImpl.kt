@@ -221,6 +221,14 @@ class JellyfinRepositoryImpl(
                             ItemFields.PEOPLE,
                             ItemFields.PRIMARY_IMAGE_ASPECT_RATIO,
                             ItemFields.STUDIOS,
+                            ItemFields.GENRES,
+                            ItemFields.TAGS,
+                            ItemFields.PROVIDER_IDS,
+                            ItemFields.PRODUCTION_LOCATIONS,
+                            ItemFields.EXTERNAL_URLS,
+                            ItemFields.MEDIA_SOURCES,
+                            ItemFields.ITEM_COUNTS,
+                            ItemFields.RECURSIVE_ITEM_COUNT,
                         ),
                 )
                 .content
@@ -392,6 +400,7 @@ class JellyfinRepositoryImpl(
                     parentId = albumId,
                     includeItemTypes = listOf(BaseItemKind.AUDIO),
                     recursive = false,
+                    fields = listOf(ItemFields.MEDIA_SOURCES),
                     sortBy = listOf(ItemSortBy.fromName(SortBy.NAME.sortString)),
                     sortOrder = listOf(ItemSortOrder.fromName(SortOrder.ASCENDING.sortString)),
                 )

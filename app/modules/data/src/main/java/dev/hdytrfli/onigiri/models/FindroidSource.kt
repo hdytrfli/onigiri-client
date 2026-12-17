@@ -16,6 +16,14 @@ data class FindroidSource(
     val path: String,
     val size: Long,
     val bitrate: Int? = null,
+    val container: String? = null,
+    val runTimeTicks: Long? = null,
+    val isRemote: Boolean? = null,
+    val supportsDirectPlay: Boolean? = null,
+    val supportsDirectStream: Boolean? = null,
+    val supportsTranscoding: Boolean? = null,
+    val defaultAudioStreamIndex: Int? = null,
+    val defaultSubtitleStreamIndex: Int? = null,
     val mediaStreams: List<FindroidMediaStream>,
     val downloadId: Long? = null,
 )
@@ -44,6 +52,14 @@ suspend fun MediaSourceInfo.toFindroidSource(
         path = path,
         size = size ?: 0,
         bitrate = bitrate,
+        container = container,
+        runTimeTicks = runTimeTicks,
+        isRemote = isRemote,
+        supportsDirectPlay = supportsDirectPlay,
+        supportsDirectStream = supportsDirectStream,
+        supportsTranscoding = supportsTranscoding,
+        defaultAudioStreamIndex = defaultAudioStreamIndex,
+        defaultSubtitleStreamIndex = defaultSubtitleStreamIndex,
         mediaStreams =
             mediaStreams?.map { it.toFindroidMediaStream(jellyfinRepository, id.orEmpty()) }
                 ?: emptyList(),
@@ -60,6 +76,7 @@ suspend fun FindroidSourceDto.toFindroidSource(
         path = path,
         size = File(path).length(),
         bitrate = null,
+        container = path.substringAfterLast('.', "").takeIf { it.isNotBlank() },
         mediaStreams =
             serverDatabaseDao.getMediaStreamsBySourceId(id).map { it.toFindroidMediaStream() },
         downloadId = downloadId,

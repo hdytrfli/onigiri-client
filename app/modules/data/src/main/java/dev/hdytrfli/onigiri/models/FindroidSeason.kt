@@ -16,6 +16,10 @@ data class FindroidSeason(
     @Serializable(with = UuidSerializer::class) val seriesId: UUID,
     val seriesName: String,
     val productionYear: Int? = null,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val premiereDate: java.time.LocalDateTime? = null,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val endDate: java.time.LocalDateTime? = null,
     override val originalTitle: String?,
     override val overview: String,
     override val sources: List<FindroidSource>,
@@ -32,6 +36,15 @@ data class FindroidSeason(
     override val chapters: List<FindroidChapter> = emptyList(),
     val communityRating: Float? = null,
     val officialRating: String? = null,
+    val genres: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val studios: List<String> = emptyList(),
+    val providerIds: Map<String, String> = emptyMap(),
+    val externalUrls: List<FindroidExternalUrl> = emptyList(),
+    val productionLocations: List<String> = emptyList(),
+    val episodeCount: Int? = null,
+    val originalLanguage: String? = null,
+    val status: String? = null,
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): FindroidSeason {
@@ -51,9 +64,19 @@ fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): Findro
         seriesId = seriesId!!,
         seriesName = seriesName.orEmpty(),
         productionYear = productionYear,
+        premiereDate = premiereDate,
+        endDate = endDate,
         images = toFindroidImages(jellyfinRepository),
         communityRating = communityRating,
         officialRating = officialRating,
+        genres = genres.orEmpty(),
+        tags = findroidTags(),
+        studios = findroidStudios(),
+        providerIds = findroidProviderIds(),
+        externalUrls = findroidExternalUrls(),
+        productionLocations = findroidProductionLocations(),
+        episodeCount = recursiveItemCount ?: childCount,
+        status = status,
     )
 }
 

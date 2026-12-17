@@ -6,6 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.MediaStreamType
 
 @Serializable
 @SerialName("musicSong")
@@ -20,6 +21,14 @@ data class FindroidMusicSong(
     val indexNumber: Int?,
     val productionYear: Int?,
     val runtimeTicks: Long,
+    val container: String? = null,
+    val bitrate: Int? = null,
+    val audioCodec: String? = null,
+    val audioProfile: String? = null,
+    val audioChannels: Int? = null,
+    val audioChannelLayout: String? = null,
+    val audioSampleRate: Int? = null,
+    val audioBitrate: Int? = null,
     val favorite: Boolean,
     val images: FindroidImages,
 )
@@ -47,6 +56,9 @@ fun BaseItemDto.toFindroidMusicSong(
         buildItemImageUrl(repository.getBaseUrl(), it, ImageType.PRIMARY)
     }
 
+    val source = mediaSources?.firstOrNull()
+    val audioStream = source?.mediaStreams?.firstOrNull { it.type == MediaStreamType.AUDIO }
+
     return FindroidMusicSong(
         id = id,
         name = name.orEmpty(),
@@ -62,6 +74,14 @@ fun BaseItemDto.toFindroidMusicSong(
         indexNumber = indexNumber,
         productionYear = productionYear,
         runtimeTicks = runTimeTicks ?: 0,
+        container = container ?: source?.container,
+        bitrate = source?.bitrate ?: audioStream?.bitRate,
+        audioCodec = audioStream?.codec,
+        audioProfile = audioStream?.profile,
+        audioChannels = audioStream?.channels,
+        audioChannelLayout = audioStream?.channelLayout,
+        audioSampleRate = audioStream?.sampleRate,
+        audioBitrate = audioStream?.bitRate,
         favorite = userData?.isFavorite == true,
         images = baseImages.copy(primary = baseImages.primary ?: albumImage),
     )

@@ -34,6 +34,11 @@ data class FindroidMovie(
     @Serializable(with = LocalDateTimeSerializer::class) val endDate: LocalDateTime?,
     val trailer: String?,
     val originalLanguage: String? = null,
+    val studios: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val providerIds: Map<String, String> = emptyMap(),
+    val externalUrls: List<FindroidExternalUrl> = emptyList(),
+    val productionLocations: List<String> = emptyList(),
     override val unplayedItemCount: Int? = null,
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter>,
@@ -81,6 +86,11 @@ suspend fun BaseItemDto.toFindroidMovie(
                 ?.mediaStreams
                 ?.firstOrNull { it.type == MediaStreamType.AUDIO }
                 ?.language,
+        studios = findroidStudios(),
+        tags = findroidTags(),
+        providerIds = findroidProviderIds(),
+        externalUrls = findroidExternalUrls(),
+        productionLocations = findroidProductionLocations(),
         images = toFindroidImages(jellyfinRepository),
         chapters = toFindroidChapters(),
         trickplayInfo =

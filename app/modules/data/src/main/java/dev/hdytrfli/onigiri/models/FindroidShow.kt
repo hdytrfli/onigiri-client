@@ -32,9 +32,16 @@ data class FindroidShow(
     val officialRating: String?,
     val status: String,
     val productionYear: Int?,
+    @Serializable(with = LocalDateTimeSerializer::class) val premiereDate: DateTime? = null,
     @Serializable(with = LocalDateTimeSerializer::class) val endDate: DateTime?,
     val trailer: String?,
     val originalLanguage: String? = null,
+    val episodeCount: Int? = null,
+    val studios: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val providerIds: Map<String, String> = emptyMap(),
+    val externalUrls: List<FindroidExternalUrl> = emptyList(),
+    val productionLocations: List<String> = emptyList(),
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter> = emptyList(),
 ) : FindroidItem
@@ -60,9 +67,16 @@ fun BaseItemDto.toFindroidShow(jellyfinRepository: JellyfinRepository): Findroid
         officialRating = officialRating,
         status = status ?: "Ended",
         productionYear = productionYear,
+        premiereDate = premiereDate,
         endDate = endDate,
         trailer = remoteTrailers?.getOrNull(0)?.url,
         originalLanguage = null,
+        episodeCount = recursiveItemCount,
+        studios = findroidStudios(),
+        tags = findroidTags(),
+        providerIds = findroidProviderIds(),
+        externalUrls = findroidExternalUrls(),
+        productionLocations = findroidProductionLocations(),
         images = toFindroidImages(jellyfinRepository),
     )
 }
@@ -93,6 +107,7 @@ suspend fun FindroidShowDto.toFindroidShow(
         productionYear = productionYear,
         endDate = endDate,
         trailer = null,
+        episodeCount = null,
         images = toLocalFindroidImages(itemId = id),
     )
 }
