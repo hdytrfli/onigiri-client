@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.AudioCodec
 import dev.hdytrfli.onigiri.models.DisplayProfile
@@ -23,7 +24,6 @@ import dev.hdytrfli.onigiri.models.VideoMetadata
 import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
-import androidx.compose.ui.unit.dp
 
 @Composable
 fun VideoMetadataBar(videoMetadata: VideoMetadata) {
