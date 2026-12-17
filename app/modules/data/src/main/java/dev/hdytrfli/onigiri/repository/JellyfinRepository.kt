@@ -13,6 +13,7 @@ import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
 import dev.hdytrfli.onigiri.models.MetadataRefreshOption
+import dev.hdytrfli.onigiri.models.PlaybackStream
 import dev.hdytrfli.onigiri.models.RecommendationCategory
 import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
@@ -22,6 +23,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageInfo
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PublicSystemInfo
 import org.jellyfin.sdk.model.api.RemoteImageInfo
 import org.jellyfin.sdk.model.api.RemoteSearchResult
@@ -136,6 +138,13 @@ interface JellyfinRepository {
 
     suspend fun getStreamUrl(itemId: UUID, mediaSourceId: String): String
 
+    /** Server-transcoded HLS stream capped at [maxBitrate] bits per second. */
+    suspend fun getTranscodedStreamUrl(
+        itemId: UUID,
+        mediaSourceId: String,
+        maxBitrate: Int,
+    ): PlaybackStream?
+
     /** Direct audio stream for the music player, accepting the signed-in user's token. */
     suspend fun getAudioStreamUrl(itemId: UUID): String
 
@@ -146,11 +155,23 @@ interface JellyfinRepository {
 
     suspend fun postCapabilities()
 
-    suspend fun postPlaybackStart(itemId: UUID)
+    suspend fun postPlaybackStart(
+        itemId: UUID,
+        playMethod: PlayMethod = PlayMethod.DIRECT_PLAY,
+        mediaSourceId: String? = null,
+        playSessionId: String? = null,
+    )
 
     suspend fun postPlaybackStop(itemId: UUID, positionTicks: Long, playedPercentage: Int)
 
-    suspend fun postPlaybackProgress(itemId: UUID, positionTicks: Long, isPaused: Boolean)
+    suspend fun postPlaybackProgress(
+        itemId: UUID,
+        positionTicks: Long,
+        isPaused: Boolean,
+        playMethod: PlayMethod = PlayMethod.DIRECT_PLAY,
+        mediaSourceId: String? = null,
+        playSessionId: String? = null,
+    )
 
     /**
      * Our own playback session as the server sees it, for the player's stats overlay. Null when the

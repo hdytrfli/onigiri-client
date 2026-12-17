@@ -84,15 +84,16 @@ fun HomeHeroCarousel(
         }
     if (heroItems.isEmpty()) return
 
-    FadeHero(heroItems, onAction, modifier)
+    SlidingHero(heroItems, onAction, modifier)
 }
 
 /**
- * Crossfades between the artworks as the finger moves: the drag itself drives the blend, a flick
- * commits immediately, and a slower drag commits past a quarter of the width.
+ * Slides between the artworks as the finger moves: the drag itself drives the offset, a flick
+ * commits immediately, and a slower drag commits past a quarter of the width. The automatic advance
+ * uses the same animation path, so it slides in like a user swipe.
  */
 @Composable
-private fun FadeHero(
+private fun SlidingHero(
     items: List<FindroidItem>,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -156,7 +157,7 @@ private fun FadeHero(
     LaunchedEffect(index, dragging) {
         if (itemCount <= 1 || dragging) return@LaunchedEffect
         delay(HERO_AUTO_SCROLL_MS)
-        moveTo(-1f, HERO_FADE_MS)
+        moveTo(-1f, HERO_SLIDE_MS)
     }
 
     val neighbor =
@@ -165,7 +166,6 @@ private fun FadeHero(
             progress > 0.001f -> items[(index - 1 + itemCount) % itemCount]
             else -> null
         }
-    val blend = abs(progress)
 
     Box(
         modifier =
@@ -205,15 +205,13 @@ private fun FadeHero(
         HeroSlide(
             item = items[index],
             onAction = onAction,
-            modifier = Modifier.graphicsLayer { alpha = 1f - blend },
-            parallax = progress,
+            slideOffset = progress,
         )
         neighbor?.let {
             HeroSlide(
                 item = it,
                 onAction = onAction,
-                modifier = Modifier.graphicsLayer { alpha = blend },
-                parallax = progress + if (progress < 0f) 1f else -1f,
+                slideOffset = progress + if (progress < 0f) 1f else -1f,
             )
         }
 
@@ -221,7 +219,7 @@ private fun FadeHero(
         val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         PageDots(
             count = itemCount,
-            current = index,
+            position = index - progress,
             modifier =
                 Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)
                     .padding(start = MaterialTheme.spacings.gutter, bottom = 8.dp),
@@ -237,8 +235,8 @@ private fun HeroSlide(
     item: FindroidItem,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
-    /** -1..1 drag blend; the artwork moves more than the title for a subtle parallax. */
-    parallax: Float = 0f,
+    /** Horizontal offset in screen widths: 0 is centred, ±1 is fully off-screen. */
+    slideOffset: Float = 0f,
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val configuration = LocalConfiguration.current
@@ -250,7 +248,12 @@ private fun HeroSlide(
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
     val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val heroClickSource = remember { MutableInteractionSource() }
-    Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(heroHeight)) {
+    Box(
+        modifier =
+            modifier.fillMaxWidth().pullOverscrollHeight(heroHeight).graphicsLayer {
+                translationX = slideOffset * size.width
+            }
+    ) {
         Box(modifier = Modifier.fillMaxSize().clipToBounds().backdropScrim(backgroundColor, wide)) {
             val backdrop = item.images.backdrop
             val context = LocalContext.current
@@ -295,16 +298,12 @@ private fun HeroSlide(
                 paddingStart = MaterialTheme.spacings.gutter,
                 paddingEnd = MaterialTheme.spacings.gutter,
                 modifier =
-                    Modifier.graphicsLayer {
-                            translationX = parallax * size.width * HERO_TITLE_PARALLAX
-                        }
-                        .padding(bottom = HeaderRailHeight)
-                        .clickable(
-                            interactionSource = heroClickSource,
-                            indication = null,
-                        ) {
-                            onAction(HomeAction.OnItemClick(item))
-                        },
+                    Modifier.padding(bottom = HeaderRailHeight).clickable(
+                        interactionSource = heroClickSource,
+                        indication = null,
+                    ) {
+                        onAction(HomeAction.OnItemClick(item))
+                    },
                 onPlayClick = { startFromBeginning ->
                     playbackLauncher.launch(
                         itemId = item.id,
@@ -329,12 +328,11 @@ private fun FindroidItem.playbackKind(): BaseItemKind =
 
 private const val HERO_MAX_ITEMS = 8
 private const val HERO_AUTO_SCROLL_MS = 7_000L
-private const val HERO_FADE_MS = 800
+private const val HERO_SLIDE_MS = 500
 private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
 private const val TABLET_MIN_WIDTH_DP = 600
 private val HERO_FLING_DP = 800.dp
-private const val HERO_TITLE_PARALLAX = 0.35f
 
 @Preview(showBackground = true)
 @Composable

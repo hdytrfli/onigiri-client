@@ -33,6 +33,7 @@ import android.widget.Space
 import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +98,29 @@ var isVolumeBrightnessLocked: Boolean = false
 
 private val playerSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 private val playerSpeedTexts = listOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "1.75x", "2x")
+private val playerBitrates =
+    listOf(
+        120_000,
+        420_000,
+        720_000,
+        1_500_000,
+        3_000_000,
+        4_000_000,
+        6_000_000,
+        8_000_000,
+        10_000_000,
+        12_000_000,
+        15_000_000,
+        20_000_000,
+        25_000_000,
+        30_000_000,
+        40_000_000,
+        50_000_000,
+        60_000_000,
+        80_000_000,
+        100_000_000,
+        120_000_000,
+    )
 
 /** How long the player overlay takes to fade in or out. */
 private const val OVERLAY_FADE_DURATION_MS = 300L
@@ -321,21 +345,27 @@ class PlayerActivity : BasePlayerActivity() {
         val overlayLogoWidth =
             (overviewWidthPx * OVERLAY_LOGO_CONTAINER_FRACTION / resources.displayMetrics.density)
                 .dp
+        val overlayTextWidth = (overviewWidthPx / resources.displayMetrics.density).dp
         val overlayLogoUri = mutableStateOf<String?>(null)
         val overlayLogoTitle = mutableStateOf("")
         videoLogoView.setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnDetachedFromWindow
         )
         videoLogoView.setContent {
-            ItemTitle(
-                title = overlayLogoTitle.value,
-                logoUri = overlayLogoUri.value?.let { android.net.Uri.parse(it) },
-                compact = true,
-                alignStart = true,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                widthDp = overlayLogoWidth,
-                capHeight = false,
-            )
+            val logoUri = overlayLogoUri.value?.let { android.net.Uri.parse(it) }
+            FindroidTheme {
+                ItemTitle(
+                    title = overlayLogoTitle.value,
+                    logoUri = logoUri,
+                    compact = true,
+                    alignStart = true,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    widthDp = if (logoUri != null) overlayLogoWidth else overlayTextWidth,
+                    capHeight = false,
+                    wrapTextFallback = true,
+                    fallbackTextStyle = MaterialTheme.typography.headlineMedium,
+                )
+            }
         }
         // The title line is full width; only the logo and the overview are constrained.
         videoNameTextView.maxWidth = resources.displayMetrics.widthPixels - 32
@@ -497,7 +527,6 @@ class PlayerActivity : BasePlayerActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    var lastLogo: String? = null
                     var lastOverview: String? = null
                     var lastQueue: List<PlayerQueueEntry> = emptyList()
                     var lastQueueItemId: UUID? = null
@@ -505,20 +534,14 @@ class PlayerActivity : BasePlayerActivity() {
                     viewModel.uiState.collect { uiState ->
                         Timber.d("$uiState")
                         uiState.apply {
-                            // Title (logo image when available, else text)
+                            // Title (logo image when available, else text fallback)
                             Timber.d("Player overlay logo: %s", currentItemLogo)
-                            if (currentItemLogo != lastLogo) {
-                                lastLogo = currentItemLogo
-                                if (currentItemLogo != null) {
-                                    overlayLogoUri.value = currentItemLogo
-                                    overlayLogoTitle.value = currentItemTitle
-                                    videoNameTextView.isVisible = true
-                                    videoLogoView.isVisible = true
-                                } else {
-                                    videoNameTextView.isVisible = true
-                                    videoLogoView.isVisible = false
-                                }
-                            }
+                            // No logo: ItemTitle itself falls back to the serif title text,
+                            // matching the backdrop detail header.
+                            overlayLogoUri.value = currentItemLogo
+                            overlayLogoTitle.value = currentItemTitle
+                            videoNameTextView.isVisible = true
+                            videoLogoView.isVisible = true
                             videoNameTextView.text = currentItemSecondary
 
                             // Episode name (episodes only), shown above the overview
@@ -694,6 +717,7 @@ class PlayerActivity : BasePlayerActivity() {
                     0 -> viewModel.switchToTrack(C.TRACK_TYPE_AUDIO, position - 1)
                     1 -> viewModel.switchToTrack(C.TRACK_TYPE_TEXT, position - 1)
                     2 -> viewModel.selectSpeed(playerSpeeds[position])
+                    4 -> viewModel.selectBitrate(bitrateOptions().getOrNull(position))
                 }
                 // Keep the sheet open so several changes can be made in a row. Reflect the choice
                 // immediately, then resync with the player once it has applied the change.
@@ -708,6 +732,7 @@ class PlayerActivity : BasePlayerActivity() {
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_subtitles))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_speed))
         optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_offset))
+        optionsTabs.addTab(optionsTabs.newTab().setText(R.string.player_menu_tab_bitrate))
         val selectedOptionsTab = androidx.compose.runtime.mutableStateOf(0)
         optionsOffset.setContent {
             FindroidTheme {
@@ -1029,8 +1054,50 @@ class PlayerActivity : BasePlayerActivity() {
                         iconRes = CoreR.drawable.ic_clock,
                     )
                 }
+            4 -> bitrateItems()
             else -> emptyList()
         }
+
+    private fun bitrateOptions(): List<Int?> {
+        val state = viewModel.uiState.value
+        val source = state.currentMediaBitrate
+        if (state.isLocalSource || source == null || source <= 0) return listOf(null)
+        return listOf<Int?>(null) + playerBitrates.filter { it < source }.sortedDescending()
+    }
+
+    private fun bitrateItems(): List<PlayerMenuItem> {
+        val state = viewModel.uiState.value
+        val sourceBitrate = state.currentMediaBitrate
+        return bitrateOptions().map { cap ->
+            PlayerMenuItem(
+                title =
+                    if (cap == null) getString(R.string.player_bitrate_original)
+                    else formatBitrate(cap),
+                subtitle =
+                    when {
+                        cap != null -> null
+                        state.isLocalSource -> getString(R.string.player_bitrate_local)
+                        sourceBitrate != null -> formatBitrate(sourceBitrate)
+                        else -> null
+                    },
+                selected = cap == state.selectedBitrateCap,
+                iconRes = CoreR.drawable.ic_airplay,
+            )
+        }
+    }
+
+    private fun formatBitrate(bps: Int): String {
+        val kbps = (bps / 1000).coerceAtLeast(1)
+        return if (kbps >= 1000) {
+            val mbps = kbps / 1000f
+            val text =
+                if (mbps % 1f == 0f) mbps.toInt().toString()
+                else String.format(Locale.US, "%.1f", mbps)
+            getString(R.string.player_stats_mbps, text)
+        } else {
+            getString(R.string.player_stats_kbps, kbps.toString())
+        }
+    }
 
     private fun trackItems(type: @C.TrackType Int, iconRes: Int): List<PlayerMenuItem> {
         val groups =

@@ -413,6 +413,8 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             mediaSourceId = mediaSource.id,
             mediaSourceUri = mediaSource.path,
             playbackPosition = playbackPosition,
+            mediaBitrate = mediaSource.bitrate,
+            isLocalSource = mediaSource.type == FindroidSourceType.LOCAL,
             parentIndexNumber = if (this is FindroidEpisode) parentIndexNumber else null,
             indexNumber = if (this is FindroidEpisode) indexNumber else null,
             indexNumberEnd = if (this is FindroidEpisode) indexNumberEnd else null,
@@ -429,9 +431,9 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                                 ?.logo
                                 ?.toString()
                         }
-                    seriesLogo ?: (images.showLogo ?: images.logo ?: images.showPrimary)?.toString()
+                    seriesLogo ?: (images.showLogo ?: images.logo)?.toString()
                 } else {
-                    (images.logo ?: images.primary)?.toString()
+                    images.logo?.toString()
                 },
             overview = overview,
             year =

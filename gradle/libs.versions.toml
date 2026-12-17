@@ -1,7 +1,7 @@
 [versions]
 # Bump app-code for every published release. It must always increase.
-app-code = "1000011"
-app-name = "2.0.1"
+app-code = "1000012"
+app-name = "2.1.0"
 build-tools = "37.0.0"
 compile-sdk = "37"
 java = "17"

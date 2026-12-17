@@ -1037,6 +1037,9 @@ class MPVPlayer(
 
     /** Prepares the player. */
     override fun prepare() {
+        // The first loadfile replaces the playlist, so mpv always starts at index 0; a requested
+        // nonzero start index is selected by prepareMediaItem below.
+        currentMediaItemIndex = 0
         internalMediaItems.forEachIndexed { index, mediaItem ->
             MPVLib.command(
                 "loadfile",

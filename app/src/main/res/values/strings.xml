@@ -95,6 +95,9 @@
     <string name="player_menu_tab_subtitles">Subtitles</string>
     <string name="player_menu_tab_speed">Speed</string>
     <string name="player_menu_tab_offset">Offset</string>
+    <string name="player_menu_tab_bitrate">Bitrate</string>
+    <string name="player_bitrate_original">Original</string>
+    <string name="player_bitrate_local">Local file</string>
     <string name="player_menu_tab_decoding">Decoding</string>
     <string name="player_menu_tab_video_output">Video out</string>
     <string name="player_menu_tab_audio_output">Audio out</string>
@@ -154,6 +157,8 @@
     <string name="player_stats_dropped_detail">vo %1$d · dec %2$d · delayed %3$d</string>
     <string name="player_stats_sync">A-V sync</string>
     <string name="player_stats_buffer">Buffer</string>
+    <string name="player_stats_timing">Timing</string>
+    <string name="player_stats_percent">%1$s%%</string>
     <string name="player_stats_resolution">%1$d×%2$d</string>
     <string name="player_stats_mbps">%1$s Mbps</string>
     <string name="player_stats_kbps">%1$s kbps</string>

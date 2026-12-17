@@ -2,14 +2,13 @@ package dev.hdytrfli.onigiri.presentation.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,16 +16,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -69,11 +64,13 @@ import dev.hdytrfli.onigiri.ui.components.LanguageOption
 import dev.hdytrfli.onigiri.ui.components.LanguagePickerDialog
 import dev.hdytrfli.onigiri.ui.components.LoadingButton
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
+import dev.hdytrfli.onigiri.ui.components.PageDots
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.OnScrimSecondary
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.Locale
 
@@ -486,44 +483,26 @@ fun OnboardingScaffold(
                             content = content,
                         )
                         if (stepIndex != null) {
-                            OnboardingDots(
-                                stepIndex = stepIndex,
+                            val dotPosition by
+                                animateFloatAsState(
+                                    targetValue = stepIndex.toFloat(),
+                                    animationSpec = AppMotion.defaultSpatial(),
+                                    label = "onboardingDotPosition",
+                                )
+                            PageDots(
+                                count = OnboardingStep.entries.size,
+                                position = dotPosition,
                                 modifier =
                                     Modifier.fillMaxWidth()
-                                        .padding(
-                                            top = MaterialTheme.spacings.medium,
-                                            bottom = MaterialTheme.spacings.small,
-                                        ),
+                                        .padding(vertical = MaterialTheme.spacings.medium),
+                                inactiveSize = 8.dp,
+                                activeWidth = 18.dp,
+                                activeColor = Color.White,
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun OnboardingDots(stepIndex: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(OnboardingStep.entries.size) { index ->
-            Box(
-                modifier =
-                    Modifier.height(6.dp)
-                        .width(if (index == stepIndex) 18.dp else 6.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (index == stepIndex) {
-                                Color.White
-                            } else {
-                                Color.White.copy(alpha = 0.4f)
-                            }
-                        )
-            )
         }
     }
 }

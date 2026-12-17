@@ -339,6 +339,12 @@ class JellyfinRepositoryOfflineImpl(
         return ""
     }
 
+    override suspend fun getTranscodedStreamUrl(
+        itemId: UUID,
+        mediaSourceId: String,
+        maxBitrate: Int,
+    ): dev.hdytrfli.onigiri.models.PlaybackStream? = null
+
     override suspend fun getAudioStreamUrl(itemId: UUID): String = ""
 
     override suspend fun getDownload(itemId: UUID): ByteArray = ByteArray(0)
@@ -357,7 +363,12 @@ class JellyfinRepositoryOfflineImpl(
 
     override suspend fun postCapabilities() {}
 
-    override suspend fun postPlaybackStart(itemId: UUID) {}
+    override suspend fun postPlaybackStart(
+        itemId: UUID,
+        playMethod: org.jellyfin.sdk.model.api.PlayMethod,
+        mediaSourceId: String?,
+        playSessionId: String?,
+    ) {}
 
     override suspend fun postPlaybackStop(
         itemId: UUID,
@@ -387,6 +398,9 @@ class JellyfinRepositoryOfflineImpl(
         itemId: UUID,
         positionTicks: Long,
         isPaused: Boolean,
+        playMethod: org.jellyfin.sdk.model.api.PlayMethod,
+        mediaSourceId: String?,
+        playSessionId: String?,
     ) {
         withContext(Dispatchers.IO) {
             database.setPlaybackPositionTicks(itemId, jellyfinApi.userId!!, positionTicks)

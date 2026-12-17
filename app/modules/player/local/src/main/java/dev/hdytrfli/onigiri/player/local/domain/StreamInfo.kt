@@ -16,6 +16,8 @@ data class StreamInfo(
     val audioChannels: Int? = null,
     /** Frames per second the server is encoding at. */
     val framerate: Float? = null,
+    /** How much of the transcode job is finished, 0-100. */
+    val completionPercentage: Double? = null,
     /** Why the server decided to transcode, in readable form. */
     val reasons: List<String> = emptyList(),
 ) {

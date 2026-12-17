@@ -17,6 +17,7 @@ import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
 import dev.hdytrfli.onigiri.models.MetadataRefreshOption
+import dev.hdytrfli.onigiri.models.PlaybackStream
 import dev.hdytrfli.onigiri.models.RecommendationCategory
 import dev.hdytrfli.onigiri.models.RecommendationKind
 import dev.hdytrfli.onigiri.models.SortBy
@@ -50,12 +51,16 @@ import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.DeviceOptionsDto
 import org.jellyfin.sdk.model.api.DeviceProfile
+import org.jellyfin.sdk.model.api.DirectPlayProfile
+import org.jellyfin.sdk.model.api.DlnaProfileType
+import org.jellyfin.sdk.model.api.EncodingContext
 import org.jellyfin.sdk.model.api.GeneralCommandType
 import org.jellyfin.sdk.model.api.ImageInfo
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemFilter
 import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.MediaStreamProtocol
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.MetadataRefreshMode
 import org.jellyfin.sdk.model.api.MovieInfo
@@ -79,6 +84,7 @@ import org.jellyfin.sdk.model.api.SessionInfoDto
 import org.jellyfin.sdk.model.api.SortOrder as ItemSortOrder
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.SubtitleProfile
+import org.jellyfin.sdk.model.api.TranscodingProfile
 import org.jellyfin.sdk.model.api.UpdateUserItemDataDto
 import org.jellyfin.sdk.model.api.UserConfiguration
 import org.jellyfin.sdk.model.api.UserPolicy
@@ -758,6 +764,93 @@ class JellyfinRepositoryImpl(
             }
         }
 
+    override suspend fun getTranscodedStreamUrl(
+        itemId: UUID,
+        mediaSourceId: String,
+        maxBitrate: Int,
+    ): PlaybackStream? =
+        withContext(Dispatchers.IO) {
+            try {
+                val response =
+                    jellyfinApi.mediaInfoApi
+                        .getPostedPlaybackInfo(
+                            itemId,
+                            PlaybackInfoDto(
+                                userId = jellyfinApi.userId!!,
+                                mediaSourceId = mediaSourceId,
+                                maxStreamingBitrate = maxBitrate,
+                                deviceProfile = streamingDeviceProfile(maxBitrate),
+                            ),
+                        )
+                        .content
+                val source =
+                    response.mediaSources?.firstOrNull { it.id == mediaSourceId }
+                        ?: response.mediaSources?.firstOrNull()
+                val transcodingUrl = source?.transcodingUrl
+                if (!transcodingUrl.isNullOrBlank()) {
+                    val url =
+                        if (
+                            transcodingUrl.startsWith("http://") ||
+                                transcodingUrl.startsWith("https://")
+                        ) {
+                            transcodingUrl
+                        } else {
+                            val base = getBaseUrl().trimEnd('/')
+                            val path =
+                                if (transcodingUrl.startsWith("/")) transcodingUrl
+                                else "/$transcodingUrl"
+                            base + path
+                        }
+                    PlaybackStream(url, response.playSessionId)
+                } else {
+                    PlaybackStream(getStreamUrl(itemId, mediaSourceId), null)
+                }
+            } catch (e: Exception) {
+                Timber.e(e)
+                null
+            }
+        }
+
+    private fun streamingDeviceProfile(maxBitrate: Int): DeviceProfile =
+        DeviceProfile(
+            name = "Onigiri",
+            maxStaticBitrate = maxBitrate,
+            maxStreamingBitrate = maxBitrate,
+            containerProfiles = emptyList(),
+            codecProfiles = emptyList(),
+            directPlayProfiles =
+                listOf(
+                    DirectPlayProfile(
+                        container = "mp4,mkv,mov,webm,ts,m2ts,avi,flv,wmv,mpeg,mpg,3gp",
+                        type = DlnaProfileType.VIDEO,
+                        videoCodec = "h264,hevc,vp8,vp9,av1,mpeg4,mpeg2video,vvc",
+                        audioCodec =
+                            "aac,mp3,ac3,eac3,flac,opus,vorbis,dts,truehd,alac,pcm,pcm_s16le",
+                    )
+                ),
+            transcodingProfiles =
+                listOf(
+                    TranscodingProfile(
+                        container = "ts",
+                        type = DlnaProfileType.VIDEO,
+                        videoCodec = "h264",
+                        audioCodec = "aac",
+                        protocol = MediaStreamProtocol.HLS,
+                        context = EncodingContext.STREAMING,
+                        maxAudioChannels = "2",
+                        minSegments = 1,
+                        breakOnNonKeyFrames = true,
+                        conditions = emptyList(),
+                    )
+                ),
+            subtitleProfiles =
+                listOf(
+                    SubtitleProfile("srt", SubtitleDeliveryMethod.EXTERNAL),
+                    SubtitleProfile("ass", SubtitleDeliveryMethod.EXTERNAL),
+                    SubtitleProfile("vtt", SubtitleDeliveryMethod.EXTERNAL),
+                ),
+        )
+
     override suspend fun getAudioStreamUrl(itemId: UUID): String =
         withContext(Dispatchers.IO) {
             try {
@@ -825,16 +918,23 @@ class JellyfinRepositoryImpl(
         }
     }
 
-    override suspend fun postPlaybackStart(itemId: UUID) {
-        Timber.d("Sending start $itemId")
+    override suspend fun postPlaybackStart(
+        itemId: UUID,
+        playMethod: PlayMethod,
+        mediaSourceId: String?,
+        playSessionId: String?,
+    ) {
+        Timber.d("Sending start $itemId ($playMethod)")
         withContext(Dispatchers.IO) {
             jellyfinApi.playStateApi.reportPlaybackStart(
                 PlaybackStartInfo(
                     itemId = itemId,
+                    mediaSourceId = mediaSourceId,
+                    playSessionId = playSessionId,
                     canSeek = true,
                     isPaused = false,
                     isMuted = false,
-                    playMethod = PlayMethod.DIRECT_PLAY,
+                    playMethod = playMethod,
                     repeatMode = RepeatMode.REPEAT_NONE,
                     playbackOrder = PlaybackOrder.DEFAULT,
                 )
@@ -893,18 +993,23 @@ class JellyfinRepositoryImpl(
         itemId: UUID,
         positionTicks: Long,
         isPaused: Boolean,
+        playMethod: PlayMethod,
+        mediaSourceId: String?,
+        playSessionId: String?,
     ) {
-        Timber.d("Posting progress of $itemId, position: $positionTicks")
+        Timber.d("Posting progress of $itemId, position: $positionTicks ($playMethod)")
         withContext(Dispatchers.IO) {
             val userId = jellyfinApi.userId!!
             try {
                 jellyfinApi.playStateApi.reportPlaybackProgress(
                     PlaybackProgressInfo(
                         itemId = itemId,
+                        mediaSourceId = mediaSourceId,
+                        playSessionId = playSessionId,
                         canSeek = true,
                         isPaused = isPaused,
                         isMuted = false,
-                        playMethod = PlayMethod.DIRECT_PLAY,
+                        playMethod = playMethod,
                         repeatMode = RepeatMode.REPEAT_NONE,
                         playbackOrder = PlaybackOrder.DEFAULT,
                         positionTicks = positionTicks,

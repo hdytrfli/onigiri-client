@@ -189,6 +189,12 @@ class RoutingJellyfinRepository(
     override suspend fun getStreamUrl(itemId: UUID, mediaSourceId: String): String =
         current().getStreamUrl(itemId, mediaSourceId)
 
+    override suspend fun getTranscodedStreamUrl(
+        itemId: UUID,
+        mediaSourceId: String,
+        maxBitrate: Int,
+    ) = current().getTranscodedStreamUrl(itemId, mediaSourceId, maxBitrate)
+
     override suspend fun getAudioStreamUrl(itemId: UUID): String =
         current().getAudioStreamUrl(itemId)
 
@@ -199,7 +205,12 @@ class RoutingJellyfinRepository(
 
     override suspend fun postCapabilities() = current().postCapabilities()
 
-    override suspend fun postPlaybackStart(itemId: UUID) = current().postPlaybackStart(itemId)
+    override suspend fun postPlaybackStart(
+        itemId: UUID,
+        playMethod: org.jellyfin.sdk.model.api.PlayMethod,
+        mediaSourceId: String?,
+        playSessionId: String?,
+    ) = current().postPlaybackStart(itemId, playMethod, mediaSourceId, playSessionId)
 
     override suspend fun postPlaybackStop(
         itemId: UUID,
@@ -211,7 +222,19 @@ class RoutingJellyfinRepository(
         itemId: UUID,
         positionTicks: Long,
         isPaused: Boolean,
-    ) = current().postPlaybackProgress(itemId, positionTicks, isPaused)
+        playMethod: org.jellyfin.sdk.model.api.PlayMethod,
+        mediaSourceId: String?,
+        playSessionId: String?,
+    ) =
+        current()
+            .postPlaybackProgress(
+                itemId,
+                positionTicks,
+                isPaused,
+                playMethod,
+                mediaSourceId,
+                playSessionId,
+            )
 
     override suspend fun getPlaybackSession(): SessionInfoDto? = current().getPlaybackSession()
 

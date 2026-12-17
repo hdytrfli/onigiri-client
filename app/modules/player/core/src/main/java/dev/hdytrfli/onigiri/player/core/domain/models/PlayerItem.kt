@@ -22,4 +22,6 @@ data class PlayerItem(
     val year: Int? = null,
     val communityRating: Float? = null,
     val officialRating: String? = null,
+    val mediaBitrate: Int? = null,
+    val isLocalSource: Boolean = false,
 ) : Parcelable

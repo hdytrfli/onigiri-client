@@ -3,11 +3,14 @@ package dev.hdytrfli.onigiri.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * The app's one rounded-rectangle radius: cards, tiles, badges, dialog containers, the player stats
- * panel and the thumbnail background. Buttons are pills and do not read it.
+ * The app's rounded-rectangle radii: [rounded] is used by cards, tiles, badges and the thumbnail
+ * background; [sheet] is the large radius shared by dialogs, bottom sheets, the player sheets and
+ * the player stats panel. Buttons are pills and do not read either.
  *
- * The matching XML value is `@dimen/radius_rounded`; change both together.
+ * The matching XML values are `@dimen/radius_rounded` and `@dimen/radius_sheet`; change them
+ * together.
  */
 object Radius {
     val rounded = 12.dp
+    val sheet = 28.dp
 }

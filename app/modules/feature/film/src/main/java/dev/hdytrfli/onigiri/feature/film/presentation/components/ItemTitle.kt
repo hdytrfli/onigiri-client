@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +48,10 @@ fun ItemTitle(
     widthFraction: Float? = null,
     widthDp: androidx.compose.ui.unit.Dp? = null,
     capHeight: Boolean = true,
+    /** Let the text-only fallback take its natural height instead of the 16:9 logo box. */
+    wrapTextFallback: Boolean = false,
+    /** Optional style for the text-only fallback; family and alignment are kept. */
+    fallbackTextStyle: TextStyle? = null,
 ) {
     val size =
         titleLogoSize(compact = compact, widthFraction = widthFraction, widthOverride = widthDp)
@@ -73,7 +78,15 @@ fun ItemTitle(
     val height = if (capHeight) (width / ratio).coerceAtMost(size.maxHeight) else width / ratio
     val finalWidth = if (capHeight) width.coerceAtMost(height * ratio) else width
 
-    Box(modifier = modifier.width(finalWidth).height(height), contentAlignment = boxAlignment) {
+    Box(
+        modifier =
+            modifier
+                .width(finalWidth)
+                .then(
+                    if (logoUri == null && wrapTextFallback) Modifier else Modifier.height(height)
+                ),
+        contentAlignment = boxAlignment,
+    ) {
         when {
             logoUri == null ->
                 Text(
@@ -81,7 +94,7 @@ fun ItemTitle(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = maxLines,
                     style =
-                        MaterialTheme.typography.displaySmall.copy(
+                        (fallbackTextStyle ?: MaterialTheme.typography.displaySmall).copy(
                             fontFamily = FontFamily.Serif,
                             textAlign = resolvedAlign,
                         ),

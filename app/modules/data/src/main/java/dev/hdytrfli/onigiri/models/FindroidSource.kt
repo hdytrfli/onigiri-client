@@ -15,6 +15,7 @@ data class FindroidSource(
     val type: FindroidSourceType,
     val path: String,
     val size: Long,
+    val bitrate: Int? = null,
     val mediaStreams: List<FindroidMediaStream>,
     val downloadId: Long? = null,
 )
@@ -42,6 +43,7 @@ suspend fun MediaSourceInfo.toFindroidSource(
         type = FindroidSourceType.REMOTE,
         path = path,
         size = size ?: 0,
+        bitrate = bitrate,
         mediaStreams =
             mediaStreams?.map { it.toFindroidMediaStream(jellyfinRepository, id.orEmpty()) }
                 ?: emptyList(),
@@ -57,6 +59,7 @@ suspend fun FindroidSourceDto.toFindroidSource(
         type = type,
         path = path,
         size = File(path).length(),
+        bitrate = null,
         mediaStreams =
             serverDatabaseDao.getMediaStreamsBySourceId(id).map { it.toFindroidMediaStream() },
         downloadId = downloadId,

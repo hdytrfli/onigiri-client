@@ -26,13 +26,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +49,8 @@ import androidx.compose.ui.window.DialogWindowProvider
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * The one dialog in the app.
@@ -116,7 +124,7 @@ internal fun useBottomSheetForPopups(): Boolean {
 }
 
 /** Shared corner radius of the outer popup surface (bottom sheet / dialog card). */
-internal val PopupSurfaceRadius = 28.dp
+internal val PopupSurfaceRadius = dev.hdytrfli.onigiri.ui.theme.Radius.sheet
 
 /** Compact drag indicator for bottom sheets: keeps the sheet header close to the top edge. */
 @Composable
@@ -139,6 +147,11 @@ internal fun PopupSheetDragHandle() {
 /** Dialog dim and bottom-sheet scrim share the same alpha for a consistent backdrop. */
 internal const val PopupScrimAlpha = 0.65f
 
+/**
+ * Scrim opacity while the sheet is fully collapsed; it rises to [PopupScrimAlpha] at open height.
+ */
+private const val SheetScrimMinAlpha = 0.1f
+
 @Composable
 internal fun popupScrimColor(): Color =
     MaterialTheme.colorScheme.scrim.copy(alpha = PopupScrimAlpha)
@@ -156,9 +169,13 @@ internal fun PopupBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val scrimColor = popupScrimColor()
+    val scrimArgb = scrimColor.toArgb()
+    var sheetHeightPx by remember { mutableIntStateOf(0) }
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { sheetHeightPx = it.height },
         sheetState = sheetState,
         dragHandle = { PopupSheetDragHandle() },
         shape =
@@ -166,10 +183,44 @@ internal fun PopupBottomSheet(
                 topStart = PopupSurfaceRadius,
                 topEnd = PopupSurfaceRadius,
             ),
-        scrimColor = popupScrimColor(),
+        // The built-in scrim only cares whether the target is Hidden, which caused the backdrop
+        // to switch abruptly near the dismiss threshold. Draw our own position-linked scrim on the
+        // dialog window instead; the transparent built-in scrim still handles outside dismissal.
+        scrimColor = Color.Transparent,
         containerColor = MaterialTheme.colorScheme.background,
         tonalElevation = 0.dp,
-        content = content,
+        content = {
+            val dialogView = LocalView.current
+            LaunchedEffect(sheetState, sheetHeightPx, scrimArgb) {
+                var lastAlpha = -1f
+                while (true) {
+                    withFrameNanos {}
+                    val root = dialogView.rootView
+                    val fullHeight = root.height.toFloat()
+                    if (fullHeight <= 0f || sheetHeightPx <= 0) continue
+                    val offset = runCatching { sheetState.requireOffset() }.getOrNull() ?: continue
+                    if (offset.isNaN()) continue
+                    val visibleHeight = (fullHeight - offset).coerceIn(0f, fullHeight)
+                    val defaultVisibleHeight =
+                        min(sheetHeightPx.toFloat(), fullHeight / 2f).coerceAtLeast(1f)
+                    val fraction = (visibleHeight / defaultVisibleHeight).coerceIn(0f, 1f)
+                    val alpha =
+                        SheetScrimMinAlpha + (PopupScrimAlpha - SheetScrimMinAlpha) * fraction
+                    if (kotlin.math.abs(alpha - lastAlpha) > 0.002f) {
+                        lastAlpha = alpha
+                        root.setBackgroundColor(
+                            android.graphics.Color.argb(
+                                (alpha * 255f).roundToInt().coerceIn(0, 255),
+                                android.graphics.Color.red(scrimArgb),
+                                android.graphics.Color.green(scrimArgb),
+                                android.graphics.Color.blue(scrimArgb),
+                            )
+                        )
+                    }
+                }
+            }
+            content()
+        },
     )
 }
 

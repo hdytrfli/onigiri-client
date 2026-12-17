@@ -43,7 +43,7 @@ private const val NO_VALUE = "—"
 private const val VALUE_SEPARATOR = " · "
 
 private val PANEL_WIDTH = 300.dp
-private val PANEL_CORNER = Radius.rounded
+private val PANEL_CORNER = Radius.sheet
 private val LABEL_WIDTH = 78.dp
 
 /**
@@ -69,7 +69,16 @@ fun PlayerStatsPanel(
             // Read on the main thread: an mpv property read is cheap, and staying on the same
             // thread as the player's teardown means a reading can never race the native handle
             // being destroyed.
-            stats = loadStats()
+            val next = loadStats()
+            // While a new (e.g. transcoded) stream is loading mpv reports nothing yet; keep the
+            // last reading instead of blanking every row for a few frames.
+            val hasReading =
+                next.width > 0 ||
+                    next.videoCodec != null ||
+                    next.audioCodec != null ||
+                    next.fps != null ||
+                    stats.width == 0
+            if (hasReading) stats = next
             // How the server is delivering the stream barely changes, and costs a request to ask,
             // so it is refreshed far less often than mpv's counters.
             if (tick % SESSION_REFRESH_TICKS == 0) {
@@ -86,69 +95,65 @@ fun PlayerStatsPanel(
                 .width(PANEL_WIDTH)
                 .clip(RoundedCornerShape(PANEL_CORNER))
                 .background(colorResource(CoreR.color.player_background))
-                .padding(MaterialTheme.spacings.medium),
+                .padding(
+                    horizontal = 18.dp,
+                    vertical = MaterialTheme.spacings.medium,
+                ),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
     ) {
-        StatsRow(
-            label = stringResource(R.string.player_stats_video),
-            value =
+        val stream = streamInfo
+        val videoParts =
+            listOfNotNull(
                 if (stats.width > 0 && stats.height > 0) {
                     stringResource(R.string.player_stats_resolution, stats.width, stats.height)
                 } else {
-                    NO_VALUE
+                    null
                 },
-        )
+                stats.fps?.let { stringResource(R.string.player_stats_fps_value, decimal(it, 2)) },
+            )
         StatsRow(
-            label = stringResource(R.string.player_stats_fps),
-            value = stats.fps?.let { decimal(it, 2) } ?: NO_VALUE,
+            label = stringResource(R.string.player_stats_video),
+            value = videoParts.joinToString(VALUE_SEPARATOR).ifBlank { NO_VALUE },
         )
+        val codecParts = listOfNotNull(stats.videoCodec?.let(::shortCodec), stats.hardwareDecoder)
         StatsRow(
             label = stringResource(R.string.player_stats_codec),
-            value = stats.videoCodec ?: NO_VALUE,
+            value = codecParts.joinToString(VALUE_SEPARATOR).ifBlank { NO_VALUE },
         )
+        val bitrateValue =
+            stats.videoBitrate?.let { bitrate ->
+                stringResource(R.string.player_stats_mbps, decimal(bitrate / 1_000_000, 1))
+            }
+                ?: stream?.bitrate?.let { bitrate ->
+                    stringResource(R.string.player_stats_mbps, decimal(bitrate / 1_000_000.0, 1))
+                }
         StatsRow(
             label = stringResource(R.string.player_stats_bitrate),
-            value =
-                stats.videoBitrate?.let {
-                    stringResource(R.string.player_stats_mbps, decimal(it / 1_000_000, 1))
-                } ?: NO_VALUE,
+            value = bitrateValue ?: NO_VALUE,
         )
         StatsRow(
             label = stringResource(R.string.player_stats_audio),
             value = audioValue(stats) ?: NO_VALUE,
         )
-        StatsRow(
-            label = stringResource(R.string.player_stats_audio_bitrate),
-            value =
-                stats.audioBitrate?.let {
-                    stringResource(R.string.player_stats_kbps, decimal(it / 1_000, 0))
-                } ?: NO_VALUE,
-        )
-        StatsRow(
-            label = stringResource(R.string.player_stats_decoder),
-            value = stats.hardwareDecoder ?: NO_VALUE,
-        )
         StatsRow(label = stringResource(R.string.player_stats_dropped), value = droppedValue(stats))
-        StatsRow(
-            label = stringResource(R.string.player_stats_sync),
-            value =
+        val timingParts =
+            listOfNotNull(
                 stats.avSyncSeconds?.let {
                     stringResource(R.string.player_stats_seconds, decimal(it, 3))
-                } ?: NO_VALUE,
-        )
-        StatsRow(
-            label = stringResource(R.string.player_stats_buffer),
-            value =
+                },
                 stats.bufferSeconds?.let {
                     stringResource(R.string.player_stats_seconds, decimal(it, 1))
-                } ?: NO_VALUE,
+                },
+            )
+        StatsRow(
+            label = stringResource(R.string.player_stats_timing),
+            value = timingParts.joinToString(VALUE_SEPARATOR).ifBlank { NO_VALUE },
         )
         StatsRow(
             label = stringResource(R.string.player_stats_stream),
             value = streamInfo?.playMethod?.let { stringResource(it.labelRes()) } ?: NO_VALUE,
         )
 
-        val stream = streamInfo
         if (stream != null) {
             StatsRowOrNothing(
                 label = R.string.player_stats_target,
@@ -164,11 +169,19 @@ fun PlayerStatsPanel(
                         },
                     ),
             )
-            stream.framerate?.let {
+            val encodeParts =
+                listOfNotNull(
+                    stream.framerate?.let {
+                        stringResource(R.string.player_stats_fps_value, decimal(it.toDouble(), 0))
+                    },
+                    stream.completionPercentage?.let {
+                        stringResource(R.string.player_stats_percent, decimal(it, 1))
+                    },
+                )
+            if (encodeParts.isNotEmpty()) {
                 StatsRow(
                     label = stringResource(R.string.player_stats_encode),
-                    value =
-                        stringResource(R.string.player_stats_fps_value, decimal(it.toDouble(), 0)),
+                    value = encodeParts.joinToString(VALUE_SEPARATOR),
                 )
             }
         }
@@ -211,6 +224,10 @@ private fun StatsRowOrNothing(label: Int, parts: List<String>, maxLines: Int = 1
     )
 }
 
+/** mpv sometimes returns the full FFmpeg codec list; keep only its first name to avoid clipping. */
+private fun shortCodec(codec: String): String =
+    codec.substringBefore(" / ").substringBefore(" (").trim()
+
 /** `H264`, or `H264 (direct)` while the server passes that stream through untouched. */
 @Composable
 private fun codecValue(codec: String, isDirect: Boolean): String =
@@ -229,14 +246,19 @@ private fun StreamInfo.PlayMethod.labelRes(): Int =
         StreamInfo.PlayMethod.TRANSCODE -> R.string.player_stats_transcode
     }
 
-/** `aac · 2 ch`, or null when there is no audio track to describe. */
+/** `aac · 2 ch · 128 kbps`, or null when there is no audio track to describe. */
 @Composable
 private fun audioValue(stats: PlaybackStats): String? {
-    if (stats.audioCodec == null && stats.audioChannels == null) return null
+    if (stats.audioCodec == null && stats.audioChannels == null && stats.audioBitrate == null) {
+        return null
+    }
 
     return listOfNotNull(
-            stats.audioCodec,
+            stats.audioCodec?.let(::shortCodec),
             stats.audioChannels?.let { stringResource(R.string.player_stats_channels, it) },
+            stats.audioBitrate?.let {
+                stringResource(R.string.player_stats_kbps, decimal(it / 1_000, 0))
+            },
         )
         .joinToString(VALUE_SEPARATOR)
 }

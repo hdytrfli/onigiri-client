@@ -6,6 +6,7 @@
     <dimen name="overview_media_width">150dp</dimen>
     <dimen name="person_detail_overview_height">72dp</dimen>
     <dimen name="player_panel_width">400dp</dimen>
-    <!-- Mirrors Radius.rounded; XML cannot read a Compose value. -->
+    <!-- Mirrors Radius.rounded / Radius.sheet; XML cannot read Compose values. -->
     <dimen name="radius_rounded">12dp</dimen>
+    <dimen name="radius_sheet">28dp</dimen>
 </resources>

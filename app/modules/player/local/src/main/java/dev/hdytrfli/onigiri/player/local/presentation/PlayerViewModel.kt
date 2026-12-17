@@ -17,6 +17,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.models.PlaybackStream
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerChapter
 import dev.hdytrfli.onigiri.player.core.domain.models.PlayerItem
 import dev.hdytrfli.onigiri.player.core.domain.models.Trickplay
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.SessionInfoDto
 import org.jellyfin.sdk.model.api.TranscodeReason
 import timber.log.Timber
@@ -100,6 +102,10 @@ constructor(
         val currentQueue: List<PlayerQueueEntry> = emptyList(),
         val currentQueueItemId: UUID? = null,
         val queueKind: PlayerQueueKind = PlayerQueueKind.NONE,
+        val currentMediaBitrate: Int? = null,
+        /** Null means original/direct; otherwise the selected transcoded bitrate cap in bit/s. */
+        val selectedBitrateCap: Int? = null,
+        val isLocalSource: Boolean = false,
     )
 
     private var items: MutableList<PlayerItem> = mutableListOf()
@@ -109,6 +115,19 @@ constructor(
     private var playbackPosition: Long = savedStateHandle["position"] ?: 0
 
     var playbackSpeed: Float = 1f
+
+    /** The user's chosen bitrate cap for the current item; null means original/direct. */
+    private var selectedBitrateCap: Int? = null
+
+    /** Server playback session of the active transcoded stream, reported with progress updates. */
+    private var playSessionId: String? = null
+
+    /** Keeps the last active transcode details after the server finishes its VOD transcode job. */
+    private var lastTranscodeInfo: StreamInfo? = null
+    private var lastTranscodeKey: Pair<UUID?, Int?>? = null
+
+    private fun currentPlayMethod(): PlayMethod =
+        if (selectedBitrateCap != null) PlayMethod.TRANSCODE else PlayMethod.DIRECT_PLAY
 
     /** When on, play any subtitle if none matches the preferred subtitle language. */
     var alwaysPlaySubtitles: Boolean = false
@@ -337,23 +356,55 @@ constructor(
         if (streamInfoJob?.isActive == true) return
 
         streamInfoJob = viewModelScope.launch {
+            val session = runCatching { repository.getPlaybackSession() }.getOrNull()
+            val info = session?.toStreamInfo()
+            val key = currentItemId() to selectedBitrateCap
+            if (key != lastTranscodeKey) {
+                lastTranscodeKey = key
+                lastTranscodeInfo = null
+            }
+            val hasActiveTranscode = session?.transcodingInfo != null
+            if (hasActiveTranscode && info != null) {
+                val previous = lastTranscodeInfo
+                lastTranscodeInfo =
+                    info.copy(
+                        videoCodec = info.videoCodec ?: previous?.videoCodec,
+                        audioCodec = info.audioCodec ?: previous?.audioCodec,
+                        bitrate = info.bitrate ?: previous?.bitrate,
+                        audioChannels = info.audioChannels ?: previous?.audioChannels,
+                        framerate = info.framerate ?: previous?.framerate,
+                        completionPercentage =
+                            info.completionPercentage ?: previous?.completionPercentage,
+                        reasons = info.reasons.ifEmpty { previous?.reasons.orEmpty() },
+                    )
+            }
             _streamInfo.value =
-                runCatching { repository.getPlaybackSession() }.getOrNull()?.toStreamInfo()
+                when {
+                    hasActiveTranscode -> lastTranscodeInfo ?: info
+                    selectedBitrateCap != null && lastTranscodeInfo != null -> lastTranscodeInfo
+                    else -> info
+                }
         }
     }
 
     /** Reads the session the way Jellyfin Web's own stats panel reads it. */
     private fun SessionInfoDto.toStreamInfo(): StreamInfo {
         val transcode = transcodingInfo
+        val reportedMethod = playState?.playMethod
 
         return StreamInfo(
             playMethod =
                 when {
-                    transcode == null -> StreamInfo.PlayMethod.DIRECT_PLAY
-                    (transcode.isVideoDirect || transcode.videoCodec == null) &&
+                    transcode != null &&
+                        (transcode.isVideoDirect || transcode.videoCodec == null) &&
                         transcode.isAudioDirect -> StreamInfo.PlayMethod.REMUX
-                    transcode.isVideoDirect -> StreamInfo.PlayMethod.DIRECT_STREAM
-                    else -> StreamInfo.PlayMethod.TRANSCODE
+                    transcode != null && transcode.isVideoDirect ->
+                        StreamInfo.PlayMethod.DIRECT_STREAM
+                    transcode != null -> StreamInfo.PlayMethod.TRANSCODE
+                    reportedMethod == PlayMethod.TRANSCODE -> StreamInfo.PlayMethod.TRANSCODE
+                    reportedMethod == PlayMethod.DIRECT_STREAM ->
+                        StreamInfo.PlayMethod.DIRECT_STREAM
+                    else -> StreamInfo.PlayMethod.DIRECT_PLAY
                 },
             videoCodec = transcode?.videoCodec,
             audioCodec = transcode?.audioCodec,
@@ -362,6 +413,7 @@ constructor(
             bitrate = transcode?.bitrate,
             audioChannels = transcode?.audioChannels,
             framerate = transcode?.framerate,
+            completionPercentage = transcode?.completionPercentage,
             reasons = transcode?.transcodeReasons.orEmpty().map { it.toDisplayName() },
         )
     }
@@ -376,11 +428,16 @@ constructor(
             savedStateHandle["position"] = player.currentPosition
             if (player.currentMediaItem != null && player.currentMediaItem!!.mediaId.isNotEmpty()) {
                 val itemId = UUID.fromString(player.currentMediaItem!!.mediaId)
+                val currentItem = items.firstOrNull { it.itemId == itemId }
+                val method = currentPlayMethod()
                 try {
                     repository.postPlaybackProgress(
                         itemId,
                         player.currentPosition.times(10000),
                         !player.isPlaying,
+                        method,
+                        currentItem?.mediaSourceId,
+                        if (method == PlayMethod.TRANSCODE) playSessionId else null,
                     )
                 } catch (e: Exception) {
                     Timber.e(e)
@@ -437,6 +494,11 @@ constructor(
                                     )
                                     .joinToString(" • ")
                             }
+                        val itemChanged = _uiState.value.currentItemId != item.itemId
+                        if (itemChanged) {
+                            selectedBitrateCap = null
+                            playSessionId = null
+                        }
                         _uiState.update {
                             it.copy(
                                 currentItemTitle = itemTitle,
@@ -452,11 +514,20 @@ constructor(
                                 currentQueueItemId = item.itemId,
                                 queueKind = playlistManager.getQueueKind(),
                                 currentChapters = item.chapters,
+                                currentMediaBitrate = item.mediaBitrate,
+                                selectedBitrateCap = selectedBitrateCap,
+                                isLocalSource = item.isLocalSource,
                                 fileLoaded = false,
                             )
                         }
 
-                        repository.postPlaybackStart(item.itemId)
+                        repository.postPlaybackStart(
+                            item.itemId,
+                            currentPlayMethod(),
+                            item.mediaSourceId,
+                            if (currentPlayMethod() == PlayMethod.TRANSCODE) playSessionId
+                            else null,
+                        )
 
                         if (appPreferences.getValue(appPreferences.playerTrickplay)) {
                             getTrickplay(item)
@@ -518,10 +589,30 @@ constructor(
 
     override fun onTracksChanged(tracks: Tracks) {
         applyRememberedTrackSelection(tracks)
+        ensureAudioTrackSelected(tracks)
         autoSelectSubtitles(tracks)
         updateSubtitleStylePosition(tracks)
         // Some subtitle tracks reset the delay when they load, so restore the remembered offset.
         applyRememberedSubtitleOffset()
+    }
+
+    /**
+     * Transcoded HLS streams carry no language tag, so mpv's preferred-language auto-selection can
+     * leave the only audio track unselected. Default to it unless the user explicitly chose None.
+     */
+    private fun ensureAudioTrackSelected(tracks: Tracks) {
+        if (tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }) return
+        val itemId = currentItemId() ?: return
+        val scope = currentTrackScope() ?: return
+        if (trackSelectionStore.getAudio(scope, itemId) == TrackSelectionStore.DISABLED) return
+        val group =
+            tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSupported } ?: return
+        player.trackSelectionParameters =
+            player.trackSelectionParameters
+                .buildUpon()
+                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                .build()
     }
 
     /**
@@ -714,6 +805,69 @@ constructor(
         val scope = currentTrackScope() ?: return
         val itemId = currentItemId() ?: return
         trackSelectionStore.setSpeed(scope, itemId, speed)
+    }
+
+    /**
+     * Reloads the current stream at [capBps] bits per second (null restores the original direct
+     * stream), keeping the queue and playback position.
+     */
+    fun selectBitrate(capBps: Int?) {
+        val currentState = _uiState.value
+        if (currentState.isLocalSource || capBps == currentState.selectedBitrateCap) return
+        val index = player.currentMediaItemIndex
+        val item = items.getOrNull(index) ?: return
+        if (item.itemId != currentState.currentItemId) return
+
+        val position = player.currentPosition.coerceAtLeast(0L)
+        val wasPlaying = player.playWhenReady
+        val previousCap = selectedBitrateCap
+        selectedBitrateCap = capBps
+        _uiState.update { it.copy(selectedBitrateCap = capBps) }
+
+        viewModelScope.launch {
+            val stream: PlaybackStream? =
+                if (capBps == null) {
+                    PlaybackStream(repository.getStreamUrl(item.itemId, item.mediaSourceId), null)
+                } else {
+                    repository.getTranscodedStreamUrl(item.itemId, item.mediaSourceId, capBps)
+                }
+            val url = stream?.url.orEmpty()
+            if (url.isBlank()) {
+                selectedBitrateCap = previousCap
+                _uiState.update { it.copy(selectedBitrateCap = previousCap) }
+                Toast.makeText(
+                        application,
+                        application.getString(R.string.player_bitrate_failed),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
+                return@launch
+            }
+            if (capBps == null) playSessionId = null else playSessionId = stream?.playSessionId
+            items[index] = item.copy(mediaSourceUri = url)
+            lastTranscodeInfo = null
+            lastTranscodeKey = null
+            _streamInfo.value = null
+            val mediaItems = items.map { it.toMediaItem() }.toMutableList()
+            player.setMediaItems(mediaItems, index, position)
+            player.prepare()
+            if (wasPlaying) player.play()
+            // Give mpv a moment to request the first HLS segment so Jellyfin has created the
+            // transcode job, then report the method and PlaySessionId like Jellyfin Web does.
+            delay(1500)
+            if (selectedBitrateCap != capBps) return@launch
+            runCatching {
+                val method = if (capBps != null) PlayMethod.TRANSCODE else PlayMethod.DIRECT_PLAY
+                repository.postPlaybackProgress(
+                    item.itemId,
+                    player.currentPosition.coerceAtLeast(0L).times(10000),
+                    !player.isPlaying,
+                    method,
+                    item.mediaSourceId,
+                    if (method == PlayMethod.TRANSCODE) playSessionId else null,
+                )
+            }
+        }
     }
 
     fun selectEpisode(itemId: UUID) {
