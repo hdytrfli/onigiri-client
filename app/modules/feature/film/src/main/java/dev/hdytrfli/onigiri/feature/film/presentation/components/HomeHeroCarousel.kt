@@ -8,10 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -254,54 +257,70 @@ private fun HeroSlide(
     // them is seamless.
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
     val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
     val heroClickSource = remember { MutableInteractionSource() }
+    val density = LocalDensity.current
     Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(heroHeight).clipToBounds()) {
         Box(
             modifier =
                 Modifier.fillMaxSize()
-                    .graphicsLayer {
-                        alpha = backgroundAlpha
-                        // Parallax the artwork in the swipe direction while it crossfades. The
-                        // overscan scale keeps the moved edges covered, so no hard edge appears.
-                        translationX = contentOffset * size.width * HERO_BACKGROUND_PARALLAX
-                        scaleX = HERO_BACKGROUND_SCALE
-                        scaleY = HERO_BACKGROUND_SCALE
-                    }
+                    .graphicsLayer { alpha = backgroundAlpha }
                     .clipToBounds()
                     .backdropScrim(backgroundColor, wide)
         ) {
-            val backdrop = item.images.backdrop
-            val context = LocalContext.current
-            val placeholder =
-                rememberBlurHashPainter(
-                    hash = item.images.backdropBlurHash,
-                    width = BLUR_HASH_LANDSCAPE_WIDTH,
-                    height = BLUR_HASH_LANDSCAPE_HEIGHT,
-                )
-            if (backdrop != null) {
-                val model =
-                    remember(context, backdrop) {
-                        ImageRequest.Builder(context)
-                            .data(backdrop)
-                            // Same size and cache policy as the prefetch and detail headers,
-                            // so a cached backdrop never falls back to the blur placeholder.
-                            .size(coil3.size.Size(1600, 900))
-                            .memoryCachePolicy(CachePolicy.ENABLED)
-                            .build()
-                    }
-                AsyncImage(
-                    model = model,
-                    contentDescription = null,
-                    placeholder = placeholder,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                // The artwork is landscape and already wider than the hero on phones. Slide
+                // inside that existing overflow instead of zooming the image; tablets and
+                // screens without enough horizontal overflow keep a regular crossfade.
+                val canSlideWithoutZoom =
+                    !isTablet &&
+                        maxHeight * BACKDROP_ASPECT_RATIO >=
+                            maxWidth * (1f + 2f * HERO_BACKGROUND_PARALLAX)
+                val parallax = if (canSlideWithoutZoom) HERO_BACKGROUND_PARALLAX else 0f
+                val imageWidth = maxWidth * (1f + 2f * parallax)
+                val parallaxPx = with(density) { maxWidth.toPx() } * parallax
+                val backdrop = item.images.backdrop
+                val context = LocalContext.current
+                val placeholder =
+                    rememberBlurHashPainter(
+                        hash = item.images.backdropBlurHash,
+                        width = BLUR_HASH_LANDSCAPE_WIDTH,
+                        height = BLUR_HASH_LANDSCAPE_HEIGHT,
+                    )
                 Box(
                     modifier =
-                        Modifier.fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                )
+                        Modifier.requiredWidth(imageWidth)
+                            .fillMaxHeight()
+                            .align(Alignment.Center)
+                            .graphicsLayer { translationX = contentOffset * parallaxPx }
+                ) {
+                    if (backdrop != null) {
+                        val model =
+                            remember(context, backdrop) {
+                                ImageRequest.Builder(context)
+                                    .data(backdrop)
+                                    // Same size and cache policy as the prefetch and detail
+                                    // headers, so a cached backdrop never falls back to the blur
+                                    // placeholder.
+                                    .size(coil3.size.Size(1600, 900))
+                                    .memoryCachePolicy(CachePolicy.ENABLED)
+                                    .build()
+                            }
+                        AsyncImage(
+                            model = model,
+                            contentDescription = null,
+                            placeholder = placeholder,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        )
+                    }
+                }
             }
         }
 
@@ -349,7 +368,7 @@ private const val HERO_SLIDE_MS = 500
 private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
 private const val HERO_BACKGROUND_PARALLAX = 0.08f
-private const val HERO_BACKGROUND_SCALE = 1.2f
+private const val BACKDROP_ASPECT_RATIO = 16f / 9f
 private const val TABLET_MIN_WIDTH_DP = 600
 private val HERO_FLING_DP = 800.dp
 
