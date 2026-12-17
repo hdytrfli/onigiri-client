@@ -3,6 +3,8 @@ package dev.hdytrfli.onigiri.feature.film.presentation.person
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidBook
@@ -19,16 +21,40 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 @HiltViewModel
-class PersonViewModel @Inject internal constructor(private val repository: JellyfinRepository) :
-    ViewModel() {
+class PersonViewModel
+@Inject
+internal constructor(
+    private val repository: JellyfinRepository,
+    private val mediaStateSync: MediaStateSync,
+) : ViewModel() {
     private val _state = MutableStateFlow(PersonState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                _state.update { s ->
+                    s.copy(
+                        starredInMovies = s.starredInMovies.patched(patch),
+                        starredInShows = s.starredInShows.patched(patch),
+                        starredInEpisodes = s.starredInEpisodes.patched(patch),
+                        starredInTrailers = s.starredInTrailers.patched(patch),
+                        starredInMusicVideos = s.starredInMusicVideos.patched(patch),
+                        audiobooks = s.audiobooks.patched(patch),
+                        books = s.books.patched(patch),
+                    )
+                }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(personId: UUID) {

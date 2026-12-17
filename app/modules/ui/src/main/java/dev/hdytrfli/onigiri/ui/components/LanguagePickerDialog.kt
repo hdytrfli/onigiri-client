@@ -1,6 +1,5 @@
 package dev.hdytrfli.onigiri.ui.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +32,6 @@ fun LanguagePickerDialog(
     availableLabel: String,
     suggestedCodes: List<String> = emptyList(),
     notSetLabel: String? = null,
-    @DrawableRes optionIcon: Int? = null,
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -54,7 +52,6 @@ fun LanguagePickerDialog(
                         LanguageRow(
                             option = option,
                             selected = option.code == selectedCode,
-                            icon = optionIcon,
                             onSelect = onSelect,
                         )
                     }
@@ -67,7 +64,6 @@ fun LanguagePickerDialog(
                         text = notSetLabel,
                         onClick = { onSelect(null) },
                         selected = selectedCode == null,
-                        iconDrawableId = optionIcon,
                         role = Role.RadioButton,
                     )
                 }
@@ -75,7 +71,6 @@ fun LanguagePickerDialog(
                     LanguageRow(
                         option = option,
                         selected = option.code == selectedCode,
-                        icon = optionIcon,
                         onSelect = onSelect,
                     )
                 }
@@ -89,14 +84,12 @@ fun LanguagePickerDialog(
 private fun LanguageRow(
     option: LanguageOption,
     selected: Boolean,
-    @DrawableRes icon: Int?,
     onSelect: (String?) -> Unit,
 ) {
     AppOptionRow(
         text = option.label,
         onClick = { onSelect(option.code) },
         selected = selected,
-        iconDrawableId = icon,
         role = Role.RadioButton,
     )
 }

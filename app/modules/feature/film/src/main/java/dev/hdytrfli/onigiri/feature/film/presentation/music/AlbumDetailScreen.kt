@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -67,11 +66,15 @@ import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.SkeletonBox
 import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
@@ -162,6 +165,7 @@ private fun AlbumDetailLayout(
                                         painter = painterResource(CoreR.drawable.ic_user),
                                         contentDescription =
                                             stringResource(FilmR.string.music_artist_label),
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 },
                             )
@@ -231,7 +235,8 @@ private fun AlbumDetailLayout(
                                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                                         Text(
                                             text = album.name,
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style =
+                                                MaterialTheme.typography.bodyMedium.asLabelStyle(),
                                             color =
                                                 MaterialTheme.colorScheme.onBackground.copy(
                                                     alpha = 0.85f
@@ -250,7 +255,7 @@ private fun AlbumDetailLayout(
                                         Spacer(
                                             Modifier.height(
                                                 if (LocalShowTitleText.current) {
-                                                    MaterialTheme.spacings.extraSmall
+                                                    LabelSublabelDefaults.Gutter
                                                 } else {
                                                     MaterialTheme.spacings.small
                                                 }
@@ -258,7 +263,9 @@ private fun AlbumDetailLayout(
                                         )
                                         Text(
                                             text = facts,
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style =
+                                                MaterialTheme.typography.bodyMedium
+                                                    .asSublabelStyle(),
                                             color =
                                                 MaterialTheme.colorScheme.onBackground.copy(
                                                     alpha = 0.85f
@@ -491,10 +498,10 @@ private fun SongRow(
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .pressScale(interactionSource, pressedScale = 0.98f)
+                .pressScale(interactionSource, pressedScale = 0.97f)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = null,
                     onClick = onClick,
                 )
                 .padding(horizontal = horizontalPadding, vertical = 12.dp),
@@ -520,6 +527,7 @@ private fun SongRow(
                     painter = painterResource(CoreR.drawable.ic_lucide_disc),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(AppIconSize),
                 )
             }
         }

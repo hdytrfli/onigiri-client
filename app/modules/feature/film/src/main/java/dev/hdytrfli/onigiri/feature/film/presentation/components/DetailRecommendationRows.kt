@@ -107,6 +107,7 @@ fun DetailMusicAlbumRow(
                     .joinToString(" · "),
             image = album.images.primary,
             circular = false,
+            itemId = album.id,
             onClick = { onAlbumClick(album) },
             modifier = Modifier.width(width),
         )
@@ -136,6 +137,7 @@ fun DetailMusicArtistRow(
             subtitle = null,
             image = artist.images.primary,
             circular = true,
+            itemId = artist.id,
             onClick = { onArtistClick(artist) },
             modifier = Modifier.width(width),
         )

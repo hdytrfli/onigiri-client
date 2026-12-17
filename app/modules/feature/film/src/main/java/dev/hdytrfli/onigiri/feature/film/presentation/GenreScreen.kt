@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import dev.hdytrfli.onigiri.models.CollectionType
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.SearchablePageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
@@ -82,6 +84,7 @@ fun GenreScreen(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_search),
                         contentDescription = stringResource(CoreR.string.search),
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )

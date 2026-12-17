@@ -1,11 +1,11 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
 import android.net.Uri
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,8 +28,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.LocalMusicActionsRequest
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicActionTarget
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.pressScale
+import java.util.UUID
 
 @Composable
 fun MusicCard(
@@ -39,26 +45,40 @@ fun MusicCard(
     circular: Boolean,
     modifier: Modifier = Modifier,
     placeholderIcon: Int = CoreR.drawable.ic_music,
+    itemId: UUID? = null,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val shape = if (circular) CircleShape else MaterialTheme.shapes.small
     val interactionSource = remember { MutableInteractionSource() }
+    val requestMusicActions = LocalMusicActionsRequest.current
+    val resolvedOnLongClick: (() -> Unit)? =
+        onLongClick
+            ?: itemId?.let { id ->
+                {
+                    requestMusicActions(
+                        if (circular) MusicActionTarget.Artist(id) else MusicActionTarget.Album(id)
+                    )
+                }
+            }
+    val pressable = onClick != null || resolvedOnLongClick != null
 
     Column(
         modifier =
             modifier
                 .pressScale(
                     interactionSource,
-                    enabled = onClick != null,
+                    enabled = pressable,
                     pressedScale = 0.97f,
                 )
                 .fillMaxWidth()
                 .then(
-                    if (onClick != null) {
-                        Modifier.clickable(
+                    if (pressable) {
+                        Modifier.combinedClickable(
                             interactionSource = interactionSource,
-                            indication = LocalIndication.current,
-                            onClick = onClick,
+                            indication = null,
+                            onClick = { onClick?.invoke() },
+                            onLongClick = resolvedOnLongClick,
                         )
                     } else {
                         Modifier
@@ -92,7 +112,7 @@ fun MusicCard(
 
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.asLabelStyle(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = if (circular) TextAlign.Center else TextAlign.Start,
@@ -101,9 +121,10 @@ fun MusicCard(
         subtitle
             ?.takeIf { it.isNotBlank() }
             ?.let {
+                Spacer(LabelSublabelDefaults.Gap)
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

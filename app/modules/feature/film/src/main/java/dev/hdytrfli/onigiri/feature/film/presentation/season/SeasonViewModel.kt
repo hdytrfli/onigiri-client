@@ -3,6 +3,11 @@ package dev.hdytrfli.onigiri.feature.film.presentation.season
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidSeason
@@ -25,6 +30,7 @@ class SeasonViewModel
 constructor(
     private val repository: JellyfinRepository,
     private val swrStore: SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SeasonState())
     val state = _state.asStateFlow()
@@ -32,6 +38,19 @@ constructor(
     private val loader = DetailLoadRunner()
 
     lateinit var seasonId: UUID
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                _state.update { s ->
+                    s.copy(
+                        season = s.season.patched(patch),
+                        episodes = s.episodes.patched(patch),
+                    )
+                }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(seasonId: UUID) {
@@ -105,35 +124,41 @@ constructor(
 
     fun onAction(action: SeasonAction) {
         when (action) {
-            is SeasonAction.MarkAsPlayed -> {
-                _state.update { s ->
-                    s.copy(season = s.season?.copy(played = true, playbackPositionTicks = 0))
-                }
-                _state.value.season?.let { DetailPreviewCache.put(it) }
-                mutate { repository.markAsPlayed(seasonId) }
-            }
-            is SeasonAction.UnmarkAsPlayed -> {
-                _state.update { s -> s.copy(season = s.season?.copy(played = false)) }
-                _state.value.season?.let { DetailPreviewCache.put(it) }
-                mutate { repository.markAsUnplayed(seasonId) }
-            }
-            is SeasonAction.MarkAsFavorite -> {
-                _state.update { s -> s.copy(season = s.season?.copy(favorite = true)) }
-                _state.value.season?.let { DetailPreviewCache.put(it) }
-                mutate { repository.markAsFavorite(seasonId) }
-            }
-            is SeasonAction.UnmarkAsFavorite -> {
-                _state.update { s -> s.copy(season = s.season?.copy(favorite = false)) }
-                _state.value.season?.let { DetailPreviewCache.put(it) }
-                mutate { repository.unmarkAsFavorite(seasonId) }
-            }
+            is SeasonAction.MarkAsPlayed -> updateSeason(played = true, resetPosition = true)
+            is SeasonAction.UnmarkAsPlayed -> updateSeason(played = false)
+            is SeasonAction.MarkAsFavorite -> updateSeason(favorite = true)
+            is SeasonAction.UnmarkAsFavorite -> updateSeason(favorite = false)
             else -> Unit
         }
     }
 
-    private fun mutate(block: suspend () -> Unit) {
+    private fun updateSeason(
+        played: Boolean? = null,
+        favorite: Boolean? = null,
+        resetPosition: Boolean = false,
+    ) {
+        val basePatch =
+            ItemPatch(
+                itemId = seasonId,
+                played = played,
+                favorite = favorite,
+                resetPlaybackPosition = resetPosition,
+            )
+        val updated = _state.value.season?.withPatch(basePatch) as? FindroidSeason
+        val patch = basePatch.copy(item = updated)
+        _state.update { s -> s.copy(season = updated) }
+        updated?.let { DetailPreviewCache.put(it) }
+        propagateItemUpdate(swrStore, mediaStateSync, patch)
         viewModelScope.launch {
-            if (runCatching { block() }.isSuccess) {
+            val result = runCatching {
+                when {
+                    played == true -> repository.markAsPlayed(seasonId)
+                    played == false -> repository.markAsUnplayed(seasonId)
+                    favorite == true -> repository.markAsFavorite(seasonId)
+                    favorite == false -> repository.unmarkAsFavorite(seasonId)
+                }
+            }
+            if (result.isSuccess) {
                 swrStore.invalidateMediaLists()
             }
         }

@@ -122,7 +122,7 @@ fun SettingsSlidersDialog(
                             Text(
                                 text = row.names.getOrElse(valueIndex) { "" },
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                             )
                         }
                         SteppedSlider(

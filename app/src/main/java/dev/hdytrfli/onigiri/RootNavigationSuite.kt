@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import dev.hdytrfli.onigiri.models.TabletUiMode
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
@@ -120,7 +122,7 @@ fun RootNavigationSuite(
     val tabReselect = LocalTabReselect.current
 
     // A plain tap navigates; tapping the item of the page already on screen asks that page to do
-    // its secondary action (cycle its tabs, open its search).
+    // its secondary action (cycle its tabs).
     fun onClick(item: TabBarItem) {
         if (selectedRoute == item.route) {
             tabReselect.reselect(item.route)
@@ -180,25 +182,31 @@ fun RootNavigationSuite(
             modifier = Modifier.fillMaxWidth(),
             windowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
         ) {
-            items.forEach { item ->
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    NavigationBarItem(
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacings.gutter),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    Row(
                         modifier = Modifier.weight(1f),
-                        selected = selectedRoute == item.route,
-                        onClick = { onClick(item) },
-                        icon = {
-                            AnimatedNavIcon(
-                                iconRes = item.icon,
-                                selected = selectedRoute == item.route,
-                            )
-                        },
-                        label = { Text(stringResource(item.title)) },
-                        enabled = item.enabled,
-                    )
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NavigationBarItem(
+                            modifier = Modifier.weight(1f),
+                            selected = selectedRoute == item.route,
+                            onClick = { onClick(item) },
+                            icon = {
+                                AnimatedNavIcon(
+                                    iconRes = item.icon,
+                                    selected = selectedRoute == item.route,
+                                )
+                            },
+                            label = { Text(stringResource(item.title)) },
+                            enabled = item.enabled,
+                        )
+                    }
                 }
             }
         }
@@ -252,7 +260,7 @@ private fun AnimatedNavIcon(
         contentDescription = null,
         tint = tint,
         modifier =
-            Modifier.graphicsLayer {
+            Modifier.size(AppIconSize).graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
             },

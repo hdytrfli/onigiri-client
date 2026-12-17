@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,11 +34,16 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.OfflineNotice
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.IdentifyState
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.IdentifyViewModel
 import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
+import dev.hdytrfli.onigiri.ui.components.AppSwitch
 import dev.hdytrfli.onigiri.ui.components.AppTextField
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageContent
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
@@ -234,6 +238,7 @@ private fun IdentifyScreenLayout(
                                 Icon(
                                     painter = painterResource(CoreR.drawable.ic_arrow_up_right),
                                     contentDescription = null,
+                                    modifier = Modifier.size(AppIconSize),
                                 )
                             }
                         }
@@ -254,17 +259,17 @@ private fun AdvancedRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(CoreR.string.identify_advanced),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.asLabelStyle(),
             )
-            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+            Spacer(LabelSublabelDefaults.Gap)
             Text(
                 text = stringResource(CoreR.string.identify_advanced_description),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(Modifier.width(MaterialTheme.spacings.medium))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        AppSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -291,6 +296,7 @@ private fun IdentifyField(
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
+                modifier = Modifier.size(AppIconSize),
             )
         },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),

@@ -193,10 +193,16 @@
     <string name="live_tv">Live TV</string>
     <string name="play">Play</string>
     <string name="play_all">Play all</string>
+    <string name="read">Read</string>
+    <string name="listen">Listen</string>
     <string name="shuffle">Shuffle</string>
     <string name="watch_trailer">Watch trailer</string>
     <string name="mark_as_played">Mark as played</string>
     <string name="unmark_as_played">Unmark as played</string>
+    <string name="mark_as_read">Mark as read</string>
+    <string name="unmark_as_read">Unmark as read</string>
+    <string name="mark_as_listened">Mark as listened</string>
+    <string name="unmark_as_listened">Unmark as listened</string>
     <string name="add_to_favorites">Add to favorites</string>
     <string name="remove_from_favorites">Remove from favorites</string>
     <string name="not_set">Not set</string>

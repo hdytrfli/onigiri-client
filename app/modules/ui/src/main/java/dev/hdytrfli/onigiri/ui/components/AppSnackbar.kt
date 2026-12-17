@@ -149,7 +149,7 @@ private fun AppSnackbarContent(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_x),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                 }

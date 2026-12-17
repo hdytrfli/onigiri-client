@@ -3,6 +3,10 @@ package dev.hdytrfli.onigiri.feature.film.presentation.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toFindroidMusicFavorite
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailUiState
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
@@ -38,11 +42,36 @@ constructor(
     private val playerManager: MusicPlayerManager,
     private val appPreferences: AppPreferences,
     private val swrStore: dev.hdytrfli.onigiri.swr.SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ArtistDetailState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                val favorite = patch.favorite ?: return@collect
+                _state.update { s ->
+                    s.copy(
+                        artist =
+                            s.artist?.let {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                        albums =
+                            s.albums.map {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                        similarArtists =
+                            s.similarArtists.map {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                    )
+                }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(artistId: UUID) {
@@ -144,20 +173,40 @@ constructor(
 
     fun toggleFavorite(artistId: UUID) {
         val artist = _state.value.artist ?: return
+        val favorite = !artist.favorite
+        val updated = artist.copy(favorite = favorite)
+        _state.update { it.copy(artist = updated) }
+        DetailPreviewCache.put(updated)
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = artistId,
+                favorite = favorite,
+                item = updated.toFindroidMusicFavorite(),
+            ),
+        )
         viewModelScope.launch {
-            val favorite = !artist.favorite
-            runCatching {
-                if (favorite) {
-                    repository.markAsFavorite(artistId)
-                } else {
-                    repository.unmarkAsFavorite(artistId)
-                }
+            val result = runCatching {
+                if (favorite) repository.markAsFavorite(artistId)
+                else repository.unmarkAsFavorite(artistId)
             }
-                .onSuccess {
-                    _state.update { it.copy(artist = it.artist?.copy(favorite = favorite)) }
-                    _state.value.artist?.let { DetailPreviewCache.put(it) }
-                    swrStore.invalidateMediaLists()
-                }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                val reverted = artist.copy(favorite = !favorite)
+                _state.update { it.copy(artist = reverted) }
+                DetailPreviewCache.put(reverted)
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = artistId,
+                        favorite = !favorite,
+                        item = reverted.toFindroidMusicFavorite(),
+                    ),
+                )
+            }
         }
     }
 

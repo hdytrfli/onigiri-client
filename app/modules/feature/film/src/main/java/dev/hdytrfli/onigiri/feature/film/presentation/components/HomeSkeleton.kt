@@ -286,8 +286,8 @@ private fun HomeCardSkeleton(
 }
 
 /**
- * Search loading placeholders mirror the result list: a poster thumbnail followed by the title and
- * metadata lines. The search field and toolbar stay live above them.
+ * Search loading placeholders mirror the grouped results: one section per supported group kind in
+ * result order, with the card shape, avatar circle, episode thumbnail or track row that group uses.
  */
 @Composable
 fun HomeSearchSkeleton(
@@ -295,42 +295,194 @@ fun HomeSearchSkeleton(
     modifier: Modifier = Modifier,
 ) {
     val skeleton = rememberSkeletonStyle()
-    val gutter = MaterialTheme.spacings.gutter
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
     ) {
-        items(count = 8) { index ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SkeletonBox(
-                    modifier = Modifier.width(56.dp).height(84.dp),
-                    style = skeleton,
-                    shape = SkeletonCardShape,
-                )
-                Spacer(Modifier.width(MaterialTheme.spacings.medium))
+        item(key = "search-people") {
+            SearchCardRowSkeleton(
+                titleWidth = 72.dp,
+                circular = true,
+                aspectRatio = 1f,
+                columns = gridColumns(GridSize.AVATAR),
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-movies") {
+            SearchCardRowSkeleton(
+                titleWidth = 64.dp,
+                circular = false,
+                aspectRatio = 2f / 3f,
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-shows") {
+            SearchCardRowSkeleton(
+                titleWidth = 54.dp,
+                circular = false,
+                aspectRatio = 2f / 3f,
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-episodes") {
+            SearchCardRowSkeleton(
+                titleWidth = 70.dp,
+                circular = false,
+                aspectRatio = 16f / 9f,
+                columns = gridColumns(GridSize.THUMBNAIL),
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-books") {
+            SearchCardRowSkeleton(
+                titleWidth = 58.dp,
+                circular = false,
+                aspectRatio = 2f / 3f,
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-audiobooks") {
+            SearchCardRowSkeleton(
+                titleWidth = 86.dp,
+                circular = false,
+                aspectRatio = 2f / 3f,
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-songs") { SearchSongsSkeleton(titleWidth = 58.dp, skeleton = skeleton) }
+        item(key = "search-albums") {
+            SearchCardRowSkeleton(
+                titleWidth = 70.dp,
+                circular = false,
+                aspectRatio = 1f,
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-artists") {
+            SearchCardRowSkeleton(
+                titleWidth = 62.dp,
+                circular = true,
+                aspectRatio = 1f,
+                skeleton = skeleton,
+            )
+        }
+        item(key = "search-collections") {
+            SearchCardRowSkeleton(
+                titleWidth = 92.dp,
+                circular = false,
+                aspectRatio = 2f / 3f,
+                skeleton = skeleton,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchSectionTitleSkeleton(
+    titleWidth: Dp,
+    skeleton: SkeletonStyle,
+) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(44.dp)
+                .padding(horizontal = MaterialTheme.spacings.gutter),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        SkeletonBox(
+            modifier = Modifier.width(titleWidth).height(20.dp),
+            style = skeleton,
+        )
+    }
+}
+
+@Composable
+private fun SearchCardRowSkeleton(
+    titleWidth: Dp,
+    circular: Boolean,
+    aspectRatio: Float,
+    skeleton: SkeletonStyle,
+    columns: Int = gridColumns(GridSize.POSTER),
+) {
+    val gap = LocalGridGap.current
+    val count = columns.coerceAtLeast(1)
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall)) {
+        SearchSectionTitleSkeleton(titleWidth = titleWidth, skeleton = skeleton)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacings.gutter),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            repeat(count) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+                    horizontalAlignment =
+                        if (circular) Alignment.CenterHorizontally else Alignment.Start,
                 ) {
                     SkeletonBox(
-                        modifier =
-                            Modifier.fillMaxWidth(if (index % 3 == 0) 0.54f else 0.68f)
-                                .height(14.dp),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio),
                         style = skeleton,
-                        shape = SkeletonLineShape,
+                        shape = if (circular) CircleShape else SkeletonCardShape,
                     )
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                     SkeletonBox(
                         modifier =
-                            Modifier.fillMaxWidth(if (index % 3 == 0) 0.36f else 0.44f)
-                                .height(11.dp),
+                            Modifier.fillMaxWidth(if (circular) 0.6f else 0.8f).height(13.dp),
                         style = skeleton,
-                        shape = SkeletonLineShape,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    SkeletonBox(
+                        modifier =
+                            Modifier.fillMaxWidth(if (circular) 0.4f else 0.45f).height(11.dp),
+                        style = skeleton,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchSongsSkeleton(
+    titleWidth: Dp,
+    skeleton: SkeletonStyle,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall)) {
+        SearchSectionTitleSkeleton(titleWidth = titleWidth, skeleton = skeleton)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacings.gutter)
+        ) {
+            repeat(4) { index ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.size(44.dp),
+                        style = skeleton,
+                        shape = CircleShape,
+                    )
+                    Spacer(Modifier.width(MaterialTheme.spacings.small))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SkeletonBox(
+                            modifier =
+                                Modifier.fillMaxWidth(if (index % 2 == 0) 0.55f else 0.68f)
+                                    .height(14.dp),
+                            style = skeleton,
+                        )
+                        SkeletonBox(
+                            modifier =
+                                Modifier.fillMaxWidth(if (index % 2 == 0) 0.36f else 0.44f)
+                                    .height(11.dp),
+                            style = skeleton,
+                        )
+                    }
+                    Spacer(Modifier.width(MaterialTheme.spacings.small))
+                    SkeletonBox(modifier = Modifier.width(34.dp).height(11.dp), style = skeleton)
                 }
             }
         }

@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.swr.SwrStore
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -16,24 +17,62 @@ class ItemActionsViewModel
 constructor(
     private val repository: JellyfinRepository,
     private val swrStore: SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
-    fun toggleFavorite(item: FindroidItem) {
+    fun loadItemForActions(itemId: UUID, onLoaded: (FindroidItem?) -> Unit) {
         viewModelScope.launch {
-            val result = runCatching {
-                if (item.favorite) repository.unmarkAsFavorite(item.id)
-                else repository.markAsFavorite(item.id)
-            }
-            if (result.isSuccess) swrStore.invalidateMediaLists()
+            val item = runCatching { repository.getItem(itemId) }.getOrNull()
+            if (item != null) onLoaded(item)
         }
     }
 
-    fun togglePlayed(item: FindroidItem) {
+    fun setFavorite(item: FindroidItem, favorite: Boolean) {
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(itemId = item.id, favorite = favorite, item = item),
+        )
         viewModelScope.launch {
             val result = runCatching {
-                if (item.played) repository.markAsUnplayed(item.id)
-                else repository.markAsPlayed(item.id)
+                if (favorite) repository.markAsFavorite(item.id)
+                else repository.unmarkAsFavorite(item.id)
             }
-            if (result.isSuccess) swrStore.invalidateMediaLists()
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(itemId = item.id, favorite = !favorite, item = item),
+                )
+            }
+        }
+    }
+
+    fun setPlayed(item: FindroidItem, played: Boolean) {
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = item.id,
+                played = played,
+                resetPlaybackPosition = played,
+                item = item,
+            ),
+        )
+        viewModelScope.launch {
+            val result = runCatching {
+                if (played) repository.markAsPlayed(item.id) else repository.markAsUnplayed(item.id)
+            }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(itemId = item.id, played = !played, item = item),
+                )
+            }
         }
     }
 

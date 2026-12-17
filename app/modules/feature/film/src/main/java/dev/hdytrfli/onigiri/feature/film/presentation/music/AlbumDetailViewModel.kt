@@ -3,6 +3,10 @@ package dev.hdytrfli.onigiri.feature.film.presentation.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toFindroidMusicFavorite
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailUiState
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
@@ -38,11 +42,40 @@ constructor(
     private val playerManager: MusicPlayerManager,
     private val appPreferences: AppPreferences,
     private val swrStore: dev.hdytrfli.onigiri.swr.SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AlbumDetailState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                val favorite = patch.favorite ?: return@collect
+                _state.update { s ->
+                    s.copy(
+                        album =
+                            s.album?.let {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                        songs =
+                            if (s.album?.id == patch.itemId) {
+                                s.songs
+                            } else {
+                                s.songs.map {
+                                    if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                                }
+                            },
+                        moreFromArtist =
+                            s.moreFromArtist.map {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                    )
+                }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(albumId: UUID) {
@@ -143,20 +176,40 @@ constructor(
 
     fun toggleFavorite(albumId: UUID) {
         val album = _state.value.album ?: return
+        val favorite = !album.favorite
+        val updated = album.copy(favorite = favorite)
+        _state.update { it.copy(album = updated) }
+        DetailPreviewCache.put(updated)
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = albumId,
+                favorite = favorite,
+                item = updated.toFindroidMusicFavorite(),
+            ),
+        )
         viewModelScope.launch {
-            val favorite = !album.favorite
-            runCatching {
-                if (favorite) {
-                    repository.markAsFavorite(albumId)
-                } else {
-                    repository.unmarkAsFavorite(albumId)
-                }
+            val result = runCatching {
+                if (favorite) repository.markAsFavorite(albumId)
+                else repository.unmarkAsFavorite(albumId)
             }
-                .onSuccess {
-                    _state.update { it.copy(album = it.album?.copy(favorite = favorite)) }
-                    _state.value.album?.let { DetailPreviewCache.put(it) }
-                    swrStore.invalidateMediaLists()
-                }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                val reverted = album.copy(favorite = !favorite)
+                _state.update { it.copy(album = reverted) }
+                DetailPreviewCache.put(reverted)
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = albumId,
+                        favorite = !favorite,
+                        item = reverted.toFindroidMusicFavorite(),
+                    ),
+                )
+            }
         }
     }
 

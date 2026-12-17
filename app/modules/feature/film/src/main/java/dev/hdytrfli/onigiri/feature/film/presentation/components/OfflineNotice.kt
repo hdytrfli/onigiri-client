@@ -25,6 +25,9 @@ import dev.hdytrfli.onigiri.LocalOpenDownloads
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalSetOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
@@ -66,14 +69,14 @@ fun OfflineNotice(modifier: Modifier = Modifier) {
                 Spacer(modifier = Modifier.height(MaterialTheme.spacings.medium))
                 Text(
                     text = stringResource(CoreR.string.offline_mode_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.asLabelStyle(),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(modifier = Modifier.height(MaterialTheme.spacings.small))
+                Spacer(LabelSublabelDefaults.Gap)
                 Text(
                     text = stringResource(CoreR.string.offline_mode_message),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     maxLines = 3,

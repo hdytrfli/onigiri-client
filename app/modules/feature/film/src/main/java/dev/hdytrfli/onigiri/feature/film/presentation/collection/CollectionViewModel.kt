@@ -3,6 +3,11 @@ package dev.hdytrfli.onigiri.feature.film.presentation.collection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
@@ -36,6 +41,7 @@ constructor(
     private val repository: JellyfinRepository,
     private val appPreferences: AppPreferences,
     private val swrStore: SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CollectionState())
     val state = _state.asStateFlow()
@@ -44,6 +50,19 @@ constructor(
     private var currentId: UUID? = null
     private var observeJob: Job? = null
     private var pullRefreshing = false
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                _state.update { s ->
+                    s.copy(
+                        collection = s.collection.patched(patch),
+                        items = s.items.patched(patch),
+                    )
+                }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(parentId: UUID) {
@@ -92,26 +111,55 @@ constructor(
 
     /** Toggles the whole collection's watched state without reloading the detail page. */
     fun setPlayed(played: Boolean) {
-        val id = currentId ?: return
-        _state.update { s -> s.copy(collection = s.collection?.copy(played = played)) }
-        _state.value.collection?.let { DetailPreviewCache.put(it) }
-        viewModelScope.launch {
-            runCatching {
-                if (played) repository.markAsPlayed(id) else repository.markAsUnplayed(id)
-            }
-            swrStore.invalidateMediaLists()
-        }
+        updateCollection(played = played, resetPosition = played)
     }
 
     fun setFavorite(favorite: Boolean) {
+        updateCollection(favorite = favorite)
+    }
+
+    private fun updateCollection(
+        played: Boolean? = null,
+        favorite: Boolean? = null,
+        resetPosition: Boolean = false,
+    ) {
         val id = currentId ?: return
-        _state.update { s -> s.copy(collection = s.collection?.copy(favorite = favorite)) }
-        _state.value.collection?.let { DetailPreviewCache.put(it) }
+        val basePatch =
+            ItemPatch(
+                itemId = id,
+                played = played,
+                favorite = favorite,
+                resetPlaybackPosition = resetPosition,
+            )
+        val updated = _state.value.collection?.withPatch(basePatch) as? FindroidBoxSet
+        val patch = basePatch.copy(item = updated)
+        _state.update { s -> s.copy(collection = updated) }
+        updated?.let { DetailPreviewCache.put(it) }
+        propagateItemUpdate(swrStore, mediaStateSync, patch)
         viewModelScope.launch {
-            runCatching {
-                if (favorite) repository.markAsFavorite(id) else repository.unmarkAsFavorite(id)
+            val result = runCatching {
+                when {
+                    played == true -> repository.markAsPlayed(id)
+                    played == false -> repository.markAsUnplayed(id)
+                    favorite == true -> repository.markAsFavorite(id)
+                    favorite == false -> repository.unmarkAsFavorite(id)
+                }
             }
-            swrStore.invalidateMediaLists()
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                val revert =
+                    ItemPatch(
+                        itemId = id,
+                        played = played?.not(),
+                        favorite = favorite?.not(),
+                        item = updated,
+                    )
+                val reverted = updated?.withPatch(revert) as? FindroidBoxSet
+                _state.update { s -> s.copy(collection = reverted) }
+                reverted?.let { DetailPreviewCache.put(it) }
+                propagateItemUpdate(swrStore, mediaStateSync, revert.copy(item = reverted))
+            }
         }
     }
 

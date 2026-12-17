@@ -7,11 +7,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
@@ -20,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,8 +32,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.settings.presentation.models.Preference
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
+import dev.hdytrfli.onigiri.ui.theme.actionLabel
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.pressHighlight
 
 /** Maximum fraction of a row's width its trailing value may take before it ellipsises. */
 private val TRAILING_VALUE_MAX_WIDTH = 180.dp
@@ -61,18 +70,21 @@ fun SettingsBaseCard(
             .copy(alpha = if (preference.enabled) 1.0f else DISABLED_ALPHA)
 
     if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
             modifier = modifier,
             enabled = preference.enabled,
             color = Color.Transparent,
             contentColor = contentColor,
+            interactionSource = interactionSource,
         ) {
             SettingsCardRow(
                 preference = preference,
                 title = title,
                 value = value,
                 trailing = trailing,
+                modifier = Modifier.pressHighlight(interactionSource, enabled = preference.enabled),
             )
         }
     } else {
@@ -93,28 +105,33 @@ private fun SettingsCardRow(
     title: String,
     value: String?,
     trailing: @Composable (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     // A fixed cap keeps the row from measuring the whole card width for every item. That
     // measurement made long settings lists expensive while the page transition was running.
     val textAlpha = if (preference.enabled) 1.0f else DISABLED_ALPHA
     Row(
-        modifier = Modifier.padding(MaterialTheme.spacings.medium),
+        modifier = modifier.padding(MaterialTheme.spacings.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (preference.iconDrawableId != null) {
             Icon(
                 painter = painterResource(preference.iconDrawableId!!),
                 contentDescription = null,
+                modifier = Modifier.size(AppIconSize),
             )
-            Spacer(modifier = Modifier.width(MaterialTheme.spacings.default))
+            Spacer(modifier = Modifier.width(MaterialTheme.spacings.medium))
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.actionLabel.asLabelStyle(),
+            )
             preference.descriptionStringRes?.let {
-                Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
+                Spacer(LabelSublabelDefaults.Gap)
                 Text(
                     text = stringResource(id = it),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = textAlpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -69,6 +69,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.ShowScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.ShowsScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.SubtitleSearchScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemActionsHost
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicActionsHost
 import dev.hdytrfli.onigiri.feature.film.presentation.home.HomeSearchResult
 import dev.hdytrfli.onigiri.feature.film.presentation.music.AlbumDetailScreen
 import dev.hdytrfli.onigiri.feature.film.presentation.music.ArtistDetailScreen
@@ -412,115 +413,147 @@ private fun MainNavigation(
             onOpenSeason = { seasonId ->
                 navigator.navigateOrReuse(SeasonRoute(seasonId = seasonId.toString()))
             },
+            onOpenBook = { item ->
+                if (item.isAudiobook) {
+                    musicPlayerViewModel.playAudiobook(item)
+                    context.startActivity(Intent(context, MusicPlayerActivity::class.java))
+                } else {
+                    context.startActivity(
+                        ReaderActivity.intent(
+                            context = context,
+                            bookId = item.id,
+                            title = item.name,
+                            overview = item.overview,
+                            audiobook = false,
+                            startFromBeginning = false,
+                        )
+                    )
+                }
+            },
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // The permanent tablet rail reserves its space once, for every page.
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(start = LocalSuiteStartInset.current)
-                ) {
-                    NavDisplay(
-                        entries =
-                            navigationState.toDecoratedEntries(entryDecorators, entryProvider),
-                        onBack = { navigator.goBack() },
-                        // Root tabs keep their gentle transition; detail pages appear instantly,
-                        // especially when their content is already cached.
-                        transitionSpec = {
-                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
-                            else NO_PREVIEW_TRANSITION_SPEC
-                        },
-                        popTransitionSpec = {
-                            if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
-                            else NO_PREVIEW_TRANSITION_SPEC
-                        },
-                        predictivePopTransitionSpec = { _ ->
-                            when {
-                                !predictiveBack -> NO_PREVIEW_TRANSITION_SPEC
-                                isTabSwitch(tabRoutes) -> TAB_TRANSITION_SPEC
-                                else -> PAGE_TRANSITION_SPEC
-                            }
-                        },
-                    )
-                }
-                // Predictive back drives NavDisplay's own animation session, whose commit is the
-                // predictive transform (a no-op when the preview is off). Intercept the gesture
-                // with a
-                // plain callback instead, so it commits straight into the normal pop transition -
-                // exactly like the in-app back button, and with no preview while dragging.
-                if (!predictiveBack) {
-                    BackHandler(enabled = navigationState.currentBackStack().size > 1) {
-                        navigator.goBack()
-                    }
-                }
-                val miniStartInset by
-                    animateDpAsState(
-                        targetValue = if (suiteVisible) LocalSuiteStartInset.current else 0.dp,
-                        label = "mini-player-start-inset",
-                    )
-                val miniBottomInset by
-                    animateDpAsState(
-                        targetValue = if (suiteVisible) LocalSuiteBottomInset.current else 0.dp,
-                        label = "mini-player-bottom-inset",
-                    )
-                AnimatedVisibility(
-                    visible = showMiniPlayer,
-                    enter =
-                        slideInVertically(
-                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
-                            initialOffsetY = { it },
-                        ) + fadeIn(tween(180)),
-                    exit =
-                        slideOutVertically(
-                            animationSpec = tween(180),
-                            targetOffsetY = { it / 2 },
-                        ) + fadeOut(tween(140)),
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                ) {
+            MusicActionsHost(
+                onOpenAlbum = { albumId ->
+                    navigator.navigateOrReuse(AlbumDetailRoute(albumId.toString()))
+                },
+                onOpenArtist = { artistId ->
+                    navigator.navigateOrReuse(ArtistDetailRoute(artistId.toString()))
+                },
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // The permanent tablet rail reserves its space once, for every page.
                     Box(
                         modifier =
-                            Modifier.padding(
-                                start = miniStartInset,
-                                bottom = miniBottomInset,
-                            )
+                            Modifier.fillMaxSize().padding(start = LocalSuiteStartInset.current)
                     ) {
-                        MiniMusicPlayerHost(viewModel = musicPlayerViewModel)
+                        NavDisplay(
+                            entries =
+                                navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                            onBack = { navigator.goBack() },
+                            // Root tabs keep their gentle transition; detail pages appear
+                            // instantly,
+                            // especially when their content is already cached.
+                            transitionSpec = {
+                                if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                                else NO_PREVIEW_TRANSITION_SPEC
+                            },
+                            popTransitionSpec = {
+                                if (isTabSwitch(tabRoutes)) TAB_TRANSITION_SPEC
+                                else NO_PREVIEW_TRANSITION_SPEC
+                            },
+                            predictivePopTransitionSpec = { _ ->
+                                when {
+                                    !predictiveBack -> NO_PREVIEW_TRANSITION_SPEC
+                                    isTabSwitch(tabRoutes) -> TAB_TRANSITION_SPEC
+                                    else -> PAGE_TRANSITION_SPEC
+                                }
+                            },
+                        )
                     }
-                }
+                    // Predictive back drives NavDisplay's own animation session, whose commit is
+                    // the
+                    // predictive transform (a no-op when the preview is off). Intercept the gesture
+                    // with a
+                    // plain callback instead, so it commits straight into the normal pop transition
+                    // -
+                    // exactly like the in-app back button, and with no preview while dragging.
+                    if (!predictiveBack) {
+                        BackHandler(enabled = navigationState.currentBackStack().size > 1) {
+                            navigator.goBack()
+                        }
+                    }
+                    val miniStartInset by
+                        animateDpAsState(
+                            targetValue = if (suiteVisible) LocalSuiteStartInset.current else 0.dp,
+                            label = "mini-player-start-inset",
+                        )
+                    val miniBottomInset by
+                        animateDpAsState(
+                            targetValue = if (suiteVisible) LocalSuiteBottomInset.current else 0.dp,
+                            label = "mini-player-bottom-inset",
+                        )
+                    AnimatedVisibility(
+                        visible = showMiniPlayer,
+                        enter =
+                            slideInVertically(
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                                initialOffsetY = { it },
+                            ) + fadeIn(tween(180)),
+                        exit =
+                            slideOutVertically(
+                                animationSpec = tween(180),
+                                targetOffsetY = { it / 2 },
+                            ) + fadeOut(tween(140)),
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier.padding(
+                                    start = miniStartInset,
+                                    bottom = miniBottomInset,
+                                )
+                        ) {
+                            MiniMusicPlayerHost(viewModel = musicPlayerViewModel)
+                        }
+                    }
 
-                // The suite is drawn over the content, outside the NavDisplay, so a page transition
-                // never moves it: switching tabs animates only the content behind it. Its presence
-                // is
-                // animated, so hiding it on immersive pages is a quick fade instead of a pop.
-                AnimatedVisibility(
-                    visible = suiteVisible,
-                    enter = SUITE_ENTER_TRANSITION,
-                    exit = SUITE_EXIT_TRANSITION,
-                    modifier =
-                        Modifier.align(
-                            if (suiteType == NavigationSuiteType.NavigationRail) {
-                                Alignment.CenterStart
-                            } else {
-                                Alignment.BottomCenter
-                            }
-                        ),
-                ) {
-                    RootNavigationSuite(
-                        navigator = navigator,
-                        selectedRoute = topLevelRoute,
-                        suiteType = suiteType,
+                    // The suite is drawn over the content, outside the NavDisplay, so a page
+                    // transition
+                    // never moves it: switching tabs animates only the content behind it. Its
+                    // presence
+                    // is
+                    // animated, so hiding it on immersive pages is a quick fade instead of a pop.
+                    AnimatedVisibility(
+                        visible = suiteVisible,
+                        enter = SUITE_ENTER_TRANSITION,
+                        exit = SUITE_EXIT_TRANSITION,
+                        modifier =
+                            Modifier.align(
+                                if (suiteType == NavigationSuiteType.NavigationRail) {
+                                    Alignment.CenterStart
+                                } else {
+                                    Alignment.BottomCenter
+                                }
+                            ),
+                    ) {
+                        RootNavigationSuite(
+                            navigator = navigator,
+                            selectedRoute = topLevelRoute,
+                            suiteType = suiteType,
+                        )
+                    }
+                    AppSnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier =
+                            Modifier.align(Alignment.BottomCenter)
+                                .padding(
+                                    start = MaterialTheme.spacings.gutter,
+                                    end = MaterialTheme.spacings.gutter,
+                                    bottom =
+                                        LocalSuiteBottomInset.current +
+                                            if (showMiniPlayer) 92.dp else 12.dp,
+                                ),
                     )
                 }
-                AppSnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier =
-                        Modifier.align(Alignment.BottomCenter)
-                            .padding(
-                                start = MaterialTheme.spacings.gutter,
-                                end = MaterialTheme.spacings.gutter,
-                                bottom =
-                                    LocalSuiteBottomInset.current +
-                                        if (showMiniPlayer) 92.dp else 12.dp,
-                            ),
-                )
             }
         }
     }

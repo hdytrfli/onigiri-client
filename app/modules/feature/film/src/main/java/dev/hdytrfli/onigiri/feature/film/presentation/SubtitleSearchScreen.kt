@@ -56,6 +56,7 @@ import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.AppSelectField
@@ -122,8 +123,6 @@ private fun SubtitleSearchScreenLayout(
     val languageEntries = languageValues.mapIndexedNotNull { index, code ->
         languageNames.getOrNull(index)?.let { code to it }
     }
-    val languageIcon = CoreR.drawable.ic_lucide_languages
-
     TopBarPageShell(
         topBar = {
             PageTopBar(
@@ -190,6 +189,7 @@ private fun SubtitleSearchScreenLayout(
                                 Icon(
                                     painter = painterResource(CoreR.drawable.ic_arrow_up_right),
                                     contentDescription = null,
+                                    modifier = Modifier.size(AppIconSize),
                                 )
                             }
                         }
@@ -290,7 +290,6 @@ private fun SubtitleSearchScreenLayout(
             availableLabel = stringResource(CoreR.string.available),
             suggestedCodes =
                 (state.recentLanguages + DefaultSuggestedLanguageCodes).distinct().take(6),
-            optionIcon = languageIcon,
             onSelect = { code ->
                 if (code != null) onLanguageChange(code)
                 languagePickerOpen = false
@@ -455,7 +454,7 @@ private fun ExistingSubtitleRow(
             // disabled, or is replaced by the deleting spinner.
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (deleting && canDelete) {
-                    AppRotatingLoader(modifier = Modifier.size(24.dp))
+                    AppRotatingLoader(modifier = Modifier.size(AppIconSize))
                 } else {
                     // Always shown, so deletable and non-deletable rows have the same height.
                     // When it can't be deleted it's disabled and drawn muted.
@@ -475,6 +474,7 @@ private fun ExistingSubtitleRow(
                                             alpha = 0.38f
                                         )
                                     },
+                                modifier = Modifier.size(AppIconSize),
                             )
                         },
                     )
@@ -504,13 +504,14 @@ private fun RemoteSubtitleRow(
                         painter = painterResource(CoreR.drawable.ic_info),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )
             // Fixed size so the row doesn't shift when the button becomes a spinner.
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (isDownloading) {
-                    AppRotatingLoader(modifier = Modifier.size(24.dp))
+                    AppRotatingLoader(modifier = Modifier.size(AppIconSize))
                 } else {
                     AppIconButton(
                         onClick = onDownload,
@@ -521,6 +522,7 @@ private fun RemoteSubtitleRow(
                                 painter = painterResource(CoreR.drawable.ic_arrow_down_to_line),
                                 contentDescription = stringResource(CoreR.string.download),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(AppIconSize),
                             )
                         },
                     )

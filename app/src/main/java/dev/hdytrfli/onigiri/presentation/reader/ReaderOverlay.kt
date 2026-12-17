@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +50,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.ReservedWidthText
 import dev.hdytrfli.onigiri.ui.components.preciseSeekable
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
@@ -159,6 +161,7 @@ fun ReaderOverlay(
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_arrow_left),
                                 contentDescription = "Back",
+                                modifier = Modifier.size(AppIconSize),
                             )
                         }
                         Spacer(modifier = Modifier.weight(1f))
@@ -166,12 +169,14 @@ fun ReaderOverlay(
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_list),
                                 contentDescription = "Contents",
+                                modifier = Modifier.size(AppIconSize),
                             )
                         }
                         AppIconButton(onClick = onOpenSettings, variant = AppButtonVariant.Ghost) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_lucide_settings_2),
                                 contentDescription = "Reader settings",
+                                modifier = Modifier.size(AppIconSize),
                             )
                         }
                     }

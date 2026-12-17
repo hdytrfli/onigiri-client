@@ -99,12 +99,6 @@ fun CollectionScreen(
                 startFromBeginning = startFromBeginning,
             )
         },
-        onShuffle = {
-            playbackLauncher.launchShuffled(
-                itemId = collectionId,
-                itemKind = BaseItemKind.BOX_SET,
-            )
-        },
         onTogglePlayed = { viewModel.setPlayed(!(state.collection?.played ?: false)) },
         onToggleFavorite = { viewModel.setFavorite(!(state.collection?.favorite ?: false)) },
         onToggleDisplayField = viewModel::toggleDisplayField,
@@ -119,7 +113,6 @@ private fun CollectionDetailLayout(
     onAction: (CollectionAction) -> Unit,
     onEditImages: (UUID) -> Unit = {},
     onPlayAll: (startFromBeginning: Boolean) -> Unit = {},
-    onShuffle: () -> Unit = {},
     onTogglePlayed: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
     onToggleDisplayField: (ListDisplayField) -> Unit = {},
@@ -235,7 +228,6 @@ private fun CollectionDetailLayout(
                                             onPlayClick = { onPlayAll(it) },
                                             onMarkAsPlayedClick = onTogglePlayed,
                                             onMarkAsFavoriteClick = onToggleFavorite,
-                                            onShuffleClick = onShuffle,
                                             playLabel = stringResource(CoreR.string.play_all),
                                             canPlay = state.items.isNotEmpty(),
                                         )

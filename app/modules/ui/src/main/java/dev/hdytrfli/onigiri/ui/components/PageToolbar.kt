@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.theme.actionLabel
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import kotlinx.coroutines.launch
 
@@ -137,7 +138,7 @@ private fun TabDropdown(
         ) {
             Text(
                 text = tabs.getOrElse(selectedIndex) { "" },
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.actionLabel,
                 color = MaterialTheme.colorScheme.onPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -262,7 +263,7 @@ private fun PillTabs(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.actionLabel,
                         color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -81,6 +83,7 @@ fun HomeHeader(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_alert_circle),
                             contentDescription = null,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     },
                 )
@@ -97,6 +100,7 @@ fun HomeHeader(
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_rotate_ccw),
                                 contentDescription = stringResource(CoreR.string.refresh),
+                                modifier = Modifier.size(AppIconSize),
                             )
                         } else {
                             AppRotatingLoader()
@@ -112,6 +116,7 @@ fun HomeHeader(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_search),
                             contentDescription = null,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     },
                 )
@@ -123,6 +128,7 @@ fun HomeHeader(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_user),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )

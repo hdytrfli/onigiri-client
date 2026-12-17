@@ -52,9 +52,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfa
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.SkeletonBox
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
@@ -199,7 +202,8 @@ private fun ArtistDetailLayout(
                                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                                         Text(
                                             text = artist.name,
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style =
+                                                MaterialTheme.typography.bodyMedium.asLabelStyle(),
                                             color =
                                                 MaterialTheme.colorScheme.onBackground.copy(
                                                     alpha = 0.85f
@@ -222,7 +226,7 @@ private fun ArtistDetailLayout(
                                         Spacer(
                                             Modifier.height(
                                                 if (LocalShowTitleText.current) {
-                                                    MaterialTheme.spacings.extraSmall
+                                                    LabelSublabelDefaults.Gutter
                                                 } else {
                                                     MaterialTheme.spacings.small
                                                 }
@@ -230,7 +234,9 @@ private fun ArtistDetailLayout(
                                         )
                                         Text(
                                             text = facts,
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style =
+                                                MaterialTheme.typography.bodyMedium
+                                                    .asSublabelStyle(),
                                             color =
                                                 MaterialTheme.colorScheme.onBackground.copy(
                                                     alpha = 0.85f
@@ -348,6 +354,7 @@ private fun ArtistDetailLayout(
                                                                 .joinToString(" · "),
                                                         image = album.images.primary,
                                                         circular = false,
+                                                        itemId = album.id,
                                                         onClick = {
                                                             onAlbumClick(album.id.toString())
                                                         },

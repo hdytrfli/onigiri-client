@@ -87,6 +87,7 @@ import dev.hdytrfli.onigiri.ui.components.AnimatedIconSwap
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.ReservedWidthText
 import dev.hdytrfli.onigiri.ui.components.preciseSeekable
 import dev.hdytrfli.onigiri.ui.theme.Red
@@ -482,6 +483,7 @@ private fun PlayerTopBar(
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_arrow_left),
                     contentDescription = stringResource(CoreR.string.close),
+                    modifier = Modifier.size(AppIconSize),
                 )
             },
         )
@@ -494,6 +496,7 @@ private fun PlayerTopBar(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_list),
                         contentDescription = stringResource(FilmR.string.music_queue),
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )
@@ -505,6 +508,7 @@ private fun PlayerTopBar(
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_lucide_settings_2),
                     contentDescription = stringResource(R.string.player_controls_settings),
+                    modifier = Modifier.size(AppIconSize),
                 )
             },
         )
@@ -872,7 +876,7 @@ private fun AlbumArtwork(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_lucide_disc),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(AppIconSize),
                         tint = PlayerOnBackgroundMuted,
                     )
                 }
@@ -1089,6 +1093,7 @@ private fun TransportControls(
                             contentDescription =
                                 stringResource(CoreR.string.favorite_button_description),
                             tint = favoriteTint,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                 },
@@ -1101,6 +1106,7 @@ private fun TransportControls(
                         painter = painterResource(CoreR.drawable.ic_shuffle),
                         contentDescription = stringResource(FilmR.string.music_shuffle),
                         tint = shuffleTint,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )
@@ -1112,6 +1118,7 @@ private fun TransportControls(
                         painter = painterResource(CoreR.drawable.ic_skip_back),
                         contentDescription = stringResource(FilmR.string.music_previous),
                         tint = PlayerOnBackground,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )
@@ -1143,6 +1150,7 @@ private fun TransportControls(
                                 if (playing) FilmR.string.music_pause else CoreR.string.play
                             ),
                         tint = Color.Black,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 }
             }
@@ -1154,6 +1162,7 @@ private fun TransportControls(
                         painter = painterResource(CoreR.drawable.ic_skip_forward),
                         contentDescription = stringResource(FilmR.string.music_next),
                         tint = PlayerOnBackground,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )
@@ -1171,6 +1180,7 @@ private fun TransportControls(
                                 ),
                             contentDescription = stringResource(FilmR.string.music_repeat),
                             tint = repeatTint,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                 },
@@ -1184,6 +1194,7 @@ private fun TransportControls(
                         painter = painterResource(CoreR.drawable.ic_lucide_disc),
                         contentDescription = stringResource(FilmR.string.music_discover_album),
                         tint = PlayerOnBackgroundMuted,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )

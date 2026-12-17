@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +59,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.media.MediaSection
 import dev.hdytrfli.onigiri.models.FindroidCollection
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
@@ -185,6 +187,7 @@ fun HomeScreen(
                                     Icon(
                                         painter = painterResource(CoreR.drawable.ic_search),
                                         contentDescription = stringResource(CoreR.string.search),
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 },
                             )

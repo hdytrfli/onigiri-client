@@ -33,7 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,14 +59,19 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppSelectField
+import dev.hdytrfli.onigiri.ui.components.AppSwitch
 import dev.hdytrfli.onigiri.ui.components.AppTextField
 import dev.hdytrfli.onigiri.ui.components.DefaultSuggestedLanguageCodes
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.LanguageOption
 import dev.hdytrfli.onigiri.ui.components.LanguagePickerDialog
 import dev.hdytrfli.onigiri.ui.components.LoadingButton
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.OnScrimSecondary
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
@@ -183,6 +187,7 @@ private fun ServerPage(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_server),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
                 keyboardOptions =
@@ -342,7 +347,7 @@ internal fun LanguagesContent(
                 color = OnScrimSecondary,
                 modifier = Modifier.weight(1f),
             )
-            Switch(
+            AppSwitch(
                 checked = alwaysPlaySubtitles,
                 onCheckedChange = onAlwaysPlaySubtitlesChange,
             )
@@ -366,7 +371,6 @@ internal fun LanguagesContent(
             availableLabel = stringResource(CoreR.string.available),
             suggestedCodes = suggested,
             notSetLabel = notSet,
-            optionIcon = CoreR.drawable.ic_lucide_languages,
             onSelect = { code ->
                 if (target == "audio") onAudioLanguageChange(code)
                 else onSubtitleLanguageChange(code)
@@ -409,16 +413,16 @@ private fun LanguageField(
 
 @Composable
 fun OnboardingHeader(title: String, description: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+    Column(verticalArrangement = Arrangement.spacedBy(LabelSublabelDefaults.Gutter)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmall.asLabelStyle(),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
             color = Color.White,
         )
         Text(
             text = description,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
             color = OnScrimSecondary,
         )
     }

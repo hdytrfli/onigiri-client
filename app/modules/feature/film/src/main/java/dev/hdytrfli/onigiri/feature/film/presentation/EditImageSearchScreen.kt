@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -258,7 +257,7 @@ private fun RemoteImageTile(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable(
                         interactionSource = interactionSource,
-                        indication = LocalIndication.current,
+                        indication = null,
                         enabled = enabled,
                         onClick = onClick,
                     ),

@@ -15,7 +15,7 @@ fun OptionIcon.drawableRes(optionValue: String? = null): Int =
     when (this) {
         OptionIcon.TabletMode ->
             when (optionValue) {
-                "auto" -> CoreR.drawable.ic_sparkles
+                "auto" -> CoreR.drawable.ic_star_04
                 "always" -> CoreR.drawable.ic_monitor
                 "landscape" -> CoreR.drawable.ic_rectangle_horizontal
                 "never" -> CoreR.drawable.ic_smartphone

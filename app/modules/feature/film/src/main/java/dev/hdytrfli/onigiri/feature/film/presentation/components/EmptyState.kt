@@ -1,10 +1,5 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,10 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +27,9 @@ import dev.hdytrfli.onigiri.LocalOpenDownloads
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 /**
@@ -47,21 +43,6 @@ fun EmptyState(
     onRefresh: (() -> Unit)? = null,
 ) {
     val openDownloads = LocalOpenDownloads.current
-    val ghostMotion = rememberInfiniteTransition(label = "empty-ghost")
-    val ghostBob by
-        ghostMotion.animateFloat(
-            initialValue = -2.5f,
-            targetValue = 2.5f,
-            animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
-            label = "empty-ghost-bob",
-        )
-    val ghostTilt by
-        ghostMotion.animateFloat(
-            initialValue = -6f,
-            targetValue = 6f,
-            animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
-            label = "empty-ghost-tilt",
-        )
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -74,24 +55,20 @@ fun EmptyState(
             Icon(
                 painter = painterResource(CoreR.drawable.ic_ghost),
                 contentDescription = null,
-                modifier =
-                    Modifier.size(32.dp).graphicsLayer {
-                        translationY = ghostBob.dp.toPx()
-                        rotationZ = ghostTilt
-                    },
+                modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(MaterialTheme.spacings.medium))
             Text(
                 text = stringResource(CoreR.string.empty_state_title, context),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.asLabelStyle(),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(MaterialTheme.spacings.small))
+            Spacer(LabelSublabelDefaults.Gap)
             Text(
                 text = stringResource(CoreR.string.empty_state_message),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),

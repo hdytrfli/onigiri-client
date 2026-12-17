@@ -4,15 +4,19 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,7 +67,7 @@ fun Modifier.pressScale(
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale =
-        androidx.compose.animation.core.animateFloatAsState(
+        animateFloatAsState(
             targetValue = if (pressed && enabled) pressedScale else 1f,
             animationSpec = AppMotion.fastSpatial(),
             label = "pressScale",
@@ -72,6 +76,27 @@ fun Modifier.pressScale(
         scaleX = scale.value
         scaleY = scale.value
     }
+}
+
+/**
+ * Subtle surface highlight for pressable rows, replacing the ripple: it sits over the row's own
+ * background but beneath its content, and fades in/out with the app's effects spring.
+ */
+@Composable
+fun Modifier.pressHighlight(
+    interactionSource: InteractionSource,
+    enabled: Boolean = true,
+    color: Color = LocalContentColor.current,
+    pressedAlpha: Float = 0.08f,
+): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val alpha by
+        animateFloatAsState(
+            targetValue = if (pressed && enabled) pressedAlpha else 0f,
+            animationSpec = AppMotion.fastEffects(),
+            label = "pressHighlight",
+        )
+    return drawBehind { if (alpha > 0f) drawRect(color.copy(alpha = alpha)) }
 }
 
 /**

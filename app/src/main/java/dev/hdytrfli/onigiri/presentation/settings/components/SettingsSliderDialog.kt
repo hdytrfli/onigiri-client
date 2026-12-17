@@ -106,7 +106,7 @@ fun SettingsSliderDialog(
                         Text(
                             text = value,
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                         )
                     }
                     SteppedSlider(

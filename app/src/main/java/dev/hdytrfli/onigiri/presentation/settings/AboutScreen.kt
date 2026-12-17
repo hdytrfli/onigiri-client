@@ -2,7 +2,6 @@ package dev.hdytrfli.onigiri.presentation.settings
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -39,10 +38,14 @@ import dev.hdytrfli.onigiri.BuildConfig
 import dev.hdytrfli.onigiri.R
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.settings.R as SettingsR
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageContent
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
@@ -87,12 +90,12 @@ fun AboutScreen(navigateBack: () -> Unit) {
                 ) {
                     Text(
                         text = stringResource(CoreR.string.app_name),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.asLabelStyle(),
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+                    Spacer(LabelSublabelDefaults.Gap)
                     Text(
                         text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.medium))
@@ -155,7 +158,7 @@ private fun AboutLinkRow(
                 .pressScale(interactionSource, pressedScale = 0.985f)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = null,
                     onClick = onClick,
                 )
                 .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -164,7 +167,7 @@ private fun AboutLinkRow(
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(AppIconSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         )
         Spacer(modifier = Modifier.width(16.dp))

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.SortOrder
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.SheetGroup
@@ -80,7 +81,7 @@ fun MusicSortDialog(
                                         }
                                     ),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(AppIconSize),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }

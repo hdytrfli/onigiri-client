@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 /**
@@ -147,7 +148,7 @@ fun PinCodeField(
                                     painter = painterResource(CoreR.drawable.ic_asterisk),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(AppIconSize),
                                 )
                             } else {
                                 Text(

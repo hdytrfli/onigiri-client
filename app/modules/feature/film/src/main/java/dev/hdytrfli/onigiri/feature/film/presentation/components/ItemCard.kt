@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +41,9 @@ import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.isDownloaded
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
 import dev.hdytrfli.onigiri.ui.preview.dummyMovie
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
@@ -109,7 +111,7 @@ fun ItemCard(
                 .clip(MaterialTheme.shapes.small)
                 .combinedClickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = null,
                     onClick = { onClick(item) },
                     onLongClick = { onActionsRequest(item) },
                 )
@@ -133,22 +135,10 @@ fun ItemCard(
                     ) {
                         DownloadedBadge()
                     }
-                    AnimatedVisibility(
-                        visible = item.played,
-                        enter =
-                            scaleIn(AppMotion.fastSpatial(), initialScale = 0.6f) +
-                                fadeIn(AppMotion.fadeIn),
-                        exit =
-                            scaleOut(AppMotion.fastEffects(), targetScale = 0.6f) +
-                                fadeOut(AppMotion.fadeOut),
-                    ) {
-                        PlayedBadge()
-                    }
-                    if (isCollection) {
-                        collectionItemCount?.let { ItemCountBadge(it) }
-                    } else {
-                        item.unplayedItemCount?.takeIf { it > 0 }?.let { ItemCountBadge(it) }
-                    }
+                    MediaStatusBadge(
+                        played = item.played,
+                        count = if (isCollection) collectionItemCount else item.unplayedItemCount,
+                    )
                 }
                 if (direction == Direction.HORIZONTAL && !showRemainingTime) {
                     ProgressBar(
@@ -186,11 +176,12 @@ fun ItemCard(
         Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
         Text(
             text = if (item is FindroidEpisode) item.seriesName else item.name,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.asLabelStyle(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (item is FindroidEpisode) {
+            Spacer(LabelSublabelDefaults.Gap)
             Text(
                 text =
                     stringResource(
@@ -199,7 +190,7 @@ fun ItemCard(
                         item.indexNumber,
                         item.name,
                     ),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -208,7 +199,7 @@ fun ItemCard(
         if (
             (showYear && productionYear != null) || (showCommunityRating && communityRating != null)
         ) {
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(LabelSublabelDefaults.Gap)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -216,7 +207,7 @@ fun ItemCard(
                 if (showYear && productionYear != null) {
                     Text(
                         text = productionYear.toString(),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                     )
                 }
@@ -229,7 +220,7 @@ fun ItemCard(
                     )
                     Text(
                         text = "%.1f".format(communityRating),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                     )
                 }

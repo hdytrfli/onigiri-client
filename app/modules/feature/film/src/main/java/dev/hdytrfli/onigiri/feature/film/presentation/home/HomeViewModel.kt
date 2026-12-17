@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.database.ServerDatabaseDao
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.CollectionType
 import dev.hdytrfli.onigiri.models.FindroidItem
@@ -14,8 +17,6 @@ import dev.hdytrfli.onigiri.models.SortBy
 import dev.hdytrfli.onigiri.models.SortOrder
 import dev.hdytrfli.onigiri.models.UiText
 import dev.hdytrfli.onigiri.models.View
-import dev.hdytrfli.onigiri.models.withPlaybackPosition
-import dev.hdytrfli.onigiri.models.withUserData
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.QueryKeys
@@ -52,6 +53,7 @@ constructor(
     val appPreferences: AppPreferences,
     val database: ServerDatabaseDao,
     private val swrStore: SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeState())
     val state = _state.asStateFlow()
@@ -284,52 +286,74 @@ constructor(
             }
             is HomeAction.TogglePlayed -> {
                 val played = !action.item.played
-                updateCachedItem(action.item.id) {
-                    val resetPosition = if (played) 0L else it.playbackPositionTicks
-                    it.withUserData(played = played).withPlaybackPosition(resetPosition)
-                }
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = action.item.id,
+                        played = played,
+                        resetPlaybackPosition = played,
+                        item = action.item,
+                    ),
+                )
                 viewModelScope.launch {
-                    runCatching {
+                    val result = runCatching {
                         if (played) {
                             repository.markAsPlayed(action.item.id)
                         } else {
                             repository.markAsUnplayed(action.item.id)
                         }
                     }
+                    if (result.isSuccess) {
+                        swrStore.invalidateMediaLists()
+                    } else {
+                        propagateItemUpdate(
+                            swrStore,
+                            mediaStateSync,
+                            ItemPatch(
+                                itemId = action.item.id,
+                                played = !played,
+                                item = action.item,
+                            ),
+                        )
+                    }
                 }
             }
             is HomeAction.ToggleFavorite -> {
                 val favorite = !action.item.favorite
-                updateCachedItem(action.item.id) { it.withUserData(favorite = favorite) }
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = action.item.id,
+                        favorite = favorite,
+                        item = action.item,
+                    ),
+                )
                 viewModelScope.launch {
-                    runCatching {
+                    val result = runCatching {
                         if (favorite) {
                             repository.markAsFavorite(action.item.id)
                         } else {
                             repository.unmarkAsFavorite(action.item.id)
                         }
                     }
+                    if (result.isSuccess) {
+                        swrStore.invalidateMediaLists()
+                    } else {
+                        propagateItemUpdate(
+                            swrStore,
+                            mediaStateSync,
+                            ItemPatch(
+                                itemId = action.item.id,
+                                favorite = !favorite,
+                                item = action.item,
+                            ),
+                        )
+                    }
                 }
             }
             else -> Unit
-        }
-    }
-
-    /** Rewrites one item in the cached Home payload, so every row and the hero stay in sync. */
-    private fun updateCachedItem(id: UUID, transform: (FindroidItem) -> FindroidItem) {
-        swrStore.mutate(QueryKeys.Home, serializer) { cache ->
-            cache?.let { data ->
-                fun List<FindroidItem>.replace(): List<FindroidItem> = map { item ->
-                    if (item.id == id) transform(item) else item
-                }
-                data.copy(
-                    suggestions = data.suggestions.replace(),
-                    resume = data.resume.replace(),
-                    nextUp = data.nextUp.replace(),
-                    latestBooks = data.latestBooks.replace(),
-                    latestAudiobooks = data.latestAudiobooks.replace(),
-                )
-            }
         }
     }
 

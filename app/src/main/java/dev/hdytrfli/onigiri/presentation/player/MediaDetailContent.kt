@@ -45,9 +45,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.backdropScrim
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberBlurHashPainter
 import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.MediaDetailState
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.SkeletonBox
 import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
 import dev.hdytrfli.onigiri.ui.components.SkeletonStyle
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalBackdropRatios
@@ -92,15 +95,15 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                 detail.title?.let {
                     Text(
                         text = resolvedTitle.text,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.asLabelStyle(),
                         modifier = Modifier.appearOnLoad(index = 1, lift = 10.dp),
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.gutter))
+                    if (detail.subtitle != null) Spacer(LabelSublabelDefaults.Gap)
                 }
                 detail.subtitle?.let { subtitle ->
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                         modifier = Modifier.appearOnLoad(index = 2, lift = 8.dp),
                     )
@@ -468,15 +471,16 @@ private fun PersonRow(person: FindroidItemPerson) {
                 text = person.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.asLabelStyle(),
             )
             if (person.role.isNotBlank()) {
+                Spacer(LabelSublabelDefaults.Gap)
                 Text(
                     text = person.role,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                 )
             }
         }

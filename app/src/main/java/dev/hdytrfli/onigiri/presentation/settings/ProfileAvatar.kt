@@ -40,6 +40,7 @@ import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import dev.hdytrfli.onigiri.R
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 @Composable
@@ -77,7 +78,7 @@ fun ProfileAvatar(
             painter = painterResource(CoreR.drawable.ic_user),
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(AppIconSize),
         )
         if (request != null && !failed) {
             AsyncImage(

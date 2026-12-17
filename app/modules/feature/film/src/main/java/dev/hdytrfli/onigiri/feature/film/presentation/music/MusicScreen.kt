@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,18 +44,25 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicGridSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowActionGroup
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SectionHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SongsListSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.components.section
+import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
+import dev.hdytrfli.onigiri.models.FindroidMusicArtist
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
+import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
+import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.components.PageSearchField
 import dev.hdytrfli.onigiri.ui.components.PageToolbar
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
 import dev.hdytrfli.onigiri.ui.components.TabContent
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.theme.Red
@@ -77,6 +86,8 @@ fun MusicScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showDisplayDialog by rememberSaveable { mutableStateOf(false) }
     var showSortDialog by rememberSaveable { mutableStateOf(false) }
+    var albumActions by remember { mutableStateOf<FindroidMusicAlbum?>(null) }
+    var artistActions by remember { mutableStateOf<FindroidMusicArtist?>(null) }
     val pullState = rememberPullToRefreshState()
     val deleteController = rememberMediaDeleteController()
 
@@ -142,6 +153,7 @@ fun MusicScreen(
                                     Icon(
                                         painter = painterResource(CoreR.drawable.ic_search),
                                         contentDescription = stringResource(CoreR.string.search),
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 },
                             )
@@ -224,6 +236,7 @@ fun MusicScreen(
                                 contentPadding = contentPadding,
                                 onRefresh = viewModel::retry,
                                 onArtistClick = onArtistClick,
+                                onArtistLongClick = { artistActions = it },
                             )
                         MusicTab.ALBUMS ->
                             AlbumsGrid(
@@ -234,6 +247,7 @@ fun MusicScreen(
                                 contentPadding = contentPadding,
                                 onRefresh = viewModel::retry,
                                 onAlbumClick = onAlbumClick,
+                                onAlbumLongClick = { albumActions = it },
                             )
                     }
                 }
@@ -326,6 +340,132 @@ fun MusicScreen(
                     onToggle = { viewModel.toggleDisplayField(MusicTab.ALBUMS, it) },
                     onDismiss = { showDisplayDialog = false },
                 )
+        }
+    }
+
+    albumActions?.let { album ->
+        MusicCardActionsDialog(
+            key = album.id,
+            title = album.name,
+            initiallyFavorite = album.favorite,
+            onDismiss = { albumActions = null },
+            onToggleFavorite = { favorite -> viewModel.toggleAlbumFavorite(album.id) },
+            onPlay = { viewModel.playAlbum(album.id) },
+            onShuffle = { viewModel.playAlbum(album.id, shuffle = true) },
+            navigationActions =
+                listOfNotNull(
+                    MusicCardNavigationAction(
+                        label = stringResource(FilmR.string.music_view_album),
+                        icon = CoreR.drawable.ic_lucide_disc,
+                        onClick = { onAlbumClick(album.id.toString()) },
+                    ),
+                    album.artistId?.let { artistId ->
+                        MusicCardNavigationAction(
+                            label = stringResource(FilmR.string.music_view_artist),
+                            icon = CoreR.drawable.ic_user,
+                            onClick = { onArtistClick(artistId.toString()) },
+                        )
+                    },
+                ),
+        )
+    }
+
+    artistActions?.let { artist ->
+        MusicCardActionsDialog(
+            key = artist.id,
+            title = artist.name,
+            initiallyFavorite = artist.favorite,
+            onDismiss = { artistActions = null },
+            onToggleFavorite = { viewModel.toggleArtistFavorite(artist.id) },
+            onPlay = { viewModel.playArtist(artist.id) },
+            onShuffle = { viewModel.playArtist(artist.id, shuffle = true) },
+            navigationActions =
+                listOf(
+                    MusicCardNavigationAction(
+                        label = stringResource(FilmR.string.music_view_artist),
+                        icon = CoreR.drawable.ic_user,
+                        onClick = { onArtistClick(artist.id.toString()) },
+                    )
+                ),
+        )
+    }
+}
+
+private data class MusicCardNavigationAction(
+    val label: String,
+    val icon: Int,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun MusicCardActionsDialog(
+    key: Any,
+    title: String,
+    initiallyFavorite: Boolean,
+    onDismiss: () -> Unit,
+    onToggleFavorite: (Boolean) -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    navigationActions: List<MusicCardNavigationAction>,
+) {
+    var isFavorite by remember(key) { mutableStateOf(initiallyFavorite) }
+    BaseDialog(
+        title = title,
+        description = stringResource(CoreR.string.menu_options_summary),
+        onDismiss = onDismiss,
+    ) { _ ->
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+            SheetGroup(label = stringResource(CoreR.string.item_actions_group)) {
+                AppOptionRow(
+                    text = stringResource(CoreR.string.play),
+                    onClick = {
+                        onDismiss()
+                        onPlay()
+                    },
+                    showCheck = false,
+                    iconDrawableId = CoreR.drawable.ic_play,
+                )
+                AppOptionRow(
+                    text = stringResource(CoreR.string.shuffle),
+                    onClick = {
+                        onDismiss()
+                        onShuffle()
+                    },
+                    showCheck = false,
+                    iconDrawableId = CoreR.drawable.ic_shuffle,
+                )
+                AppOptionRow(
+                    text =
+                        stringResource(
+                            if (isFavorite) CoreR.string.remove_from_favorites
+                            else CoreR.string.add_to_favorites
+                        ),
+                    onClick = {
+                        val next = !isFavorite
+                        isFavorite = next
+                        onToggleFavorite(next)
+                    },
+                    showCheck = false,
+                    iconDrawableId =
+                        if (isFavorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
+                    iconTint = if (isFavorite) Red else null,
+                )
+            }
+            if (navigationActions.isNotEmpty()) {
+                SheetGroup(label = stringResource(CoreR.string.item_navigation_group)) {
+                    navigationActions.forEach { action ->
+                        AppOptionRow(
+                            text = action.label,
+                            onClick = {
+                                onDismiss()
+                                action.onClick()
+                            },
+                            showCheck = false,
+                            iconDrawableId = action.icon,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -450,48 +590,71 @@ private fun SongListRow(
                 MusicDisplayField.Duration in displayFields
             },
         actions =
-            listOf(
-                MusicRowAction(
-                    label =
-                        stringResource(
-                            if (song.favorite) CoreR.string.remove_from_favorites
-                            else CoreR.string.add_to_favorites
-                        ),
-                    icon =
-                        if (song.favorite) CoreR.drawable.ic_heart_filled
-                        else CoreR.drawable.ic_heart,
-                    iconTint = if (song.favorite) Red else null,
-                    dismissOnClick = false,
-                    onClick = onToggleFavorite,
-                ),
-                MusicRowAction(
-                    label = stringResource(FilmR.string.music_play_next),
-                    icon = CoreR.drawable.ic_skip_forward,
-                    onClick = onPlayNext,
-                ),
-                MusicRowAction(
-                    label = stringResource(FilmR.string.music_add_to_queue),
-                    icon = CoreR.drawable.ic_plus,
-                    onClick = onAddToQueue,
-                ),
-                MusicRowAction(
-                    label = stringResource(FilmR.string.music_discover_album),
-                    icon = CoreR.drawable.ic_lucide_disc,
-                    enabled = onViewAlbum != null,
-                    onClick = { onViewAlbum?.invoke() },
-                ),
-            ) +
+            buildList {
+                add(
+                    MusicRowAction(
+                        label = stringResource(CoreR.string.play),
+                        icon = CoreR.drawable.ic_play,
+                        onClick = onPlay,
+                    )
+                )
+                add(
+                    MusicRowAction(
+                        label = stringResource(FilmR.string.music_play_next),
+                        icon = CoreR.drawable.ic_skip_forward,
+                        onClick = onPlayNext,
+                    )
+                )
+                add(
+                    MusicRowAction(
+                        label = stringResource(FilmR.string.music_add_to_queue),
+                        icon = CoreR.drawable.ic_plus,
+                        onClick = onAddToQueue,
+                    )
+                )
                 if (onDelete != null) {
-                    listOf(
+                    add(
                         MusicRowAction(
                             label = stringResource(FilmR.string.delete_media_action),
                             icon = CoreR.drawable.ic_lucide_trash,
                             onClick = onDelete,
                         )
                     )
-                } else {
-                    emptyList()
-                },
+                }
+                add(
+                    MusicRowAction(
+                        label =
+                            stringResource(
+                                if (song.favorite) CoreR.string.remove_from_favorites
+                                else CoreR.string.add_to_favorites
+                            ),
+                        icon =
+                            if (song.favorite) CoreR.drawable.ic_heart_filled
+                            else CoreR.drawable.ic_heart,
+                        iconTint = if (song.favorite) Red else null,
+                        dismissOnClick = false,
+                        onClick = onToggleFavorite,
+                    )
+                )
+                add(
+                    MusicRowAction(
+                        label = stringResource(FilmR.string.music_view_album),
+                        icon = CoreR.drawable.ic_lucide_disc,
+                        enabled = onViewAlbum != null,
+                        group = MusicRowActionGroup.Navigation,
+                        onClick = { onViewAlbum?.invoke() },
+                    )
+                )
+                add(
+                    MusicRowAction(
+                        label = stringResource(FilmR.string.music_view_artist),
+                        icon = CoreR.drawable.ic_user,
+                        enabled = onViewArtist != null,
+                        group = MusicRowActionGroup.Navigation,
+                        onClick = { onViewArtist?.invoke() },
+                    )
+                )
+            },
         trailingDivider = true,
     )
 }
@@ -503,13 +666,14 @@ private fun formatDuration(ticks: Long): String {
 
 @Composable
 private fun ArtistsGrid(
-    artists: List<dev.hdytrfli.onigiri.models.FindroidMusicArtist>,
+    artists: List<FindroidMusicArtist>,
     displayFields: Set<MusicDisplayField>,
     loading: Boolean,
     error: Exception?,
     contentPadding: PaddingValues,
     onRefresh: () -> Unit,
     onArtistClick: (artistId: String) -> Unit,
+    onArtistLongClick: (FindroidMusicArtist) -> Unit,
 ) {
     val sectionTitle = stringResource(FilmR.string.music_all_artists)
     AnimatedContent(
@@ -579,6 +743,7 @@ private fun ArtistsGrid(
                                         circular = true,
                                         placeholderIcon = CoreR.drawable.ic_user,
                                         onClick = { onArtistClick(artist.id.toString()) },
+                                        onLongClick = { onArtistLongClick(artist) },
                                         modifier = Modifier.animateItem(),
                                     )
                                 }
@@ -593,13 +758,14 @@ private fun ArtistsGrid(
 
 @Composable
 private fun AlbumsGrid(
-    albums: List<dev.hdytrfli.onigiri.models.FindroidMusicAlbum>,
+    albums: List<FindroidMusicAlbum>,
     displayFields: Set<MusicDisplayField>,
     loading: Boolean,
     error: Exception?,
     contentPadding: PaddingValues,
     onRefresh: () -> Unit,
     onAlbumClick: (albumId: String) -> Unit,
+    onAlbumLongClick: (FindroidMusicAlbum) -> Unit,
 ) {
     val sectionTitle = stringResource(FilmR.string.music_all_albums)
     AnimatedContent(
@@ -673,6 +839,7 @@ private fun AlbumsGrid(
                                         circular = false,
                                         placeholderIcon = CoreR.drawable.ic_lucide_disc,
                                         onClick = { onAlbumClick(album.id.toString()) },
+                                        onLongClick = { onAlbumLongClick(album) },
                                         modifier = Modifier.animateItem(),
                                     )
                                 }

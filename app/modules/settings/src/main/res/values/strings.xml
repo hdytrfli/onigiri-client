@@ -145,6 +145,7 @@
     <string name="show_recommendations_summary">Display recommendations, collections, and related content on detail pages</string>
     <string name="mb">MB</string>
     <string name="ms">ms</string>
+    <string name="seconds_unit">s</string>
     <string name="seconds">s</string>
     <string name="app_language">App language</string>
     <string name="subtitles">Subtitles</string>

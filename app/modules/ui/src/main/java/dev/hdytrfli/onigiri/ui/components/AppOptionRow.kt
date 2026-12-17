@@ -2,6 +2,7 @@ package dev.hdytrfli.onigiri.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,21 +14,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.theme.actionLabel
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.pressHighlight
 
 /**
  * Shared metrics for every option/action/menu row in sheets, dialogs and menus, so all of them
@@ -37,17 +43,23 @@ object OptionRowDefaults {
     /** Minimum height of one option/action/menu row; multi-line labels can grow past it. */
     val MinHeight = 56.dp
 
-    /** Row horizontal inset when the row sits inside a sheet card (the card adds 12dp outside). */
-    val SheetHorizontalPadding = 12.dp
+    /** Row horizontal inset inside a sheet/dialog, matching the icon-label gutter. */
+    val SheetHorizontalPadding = 16.dp
 
-    /** Row horizontal inset when the row sits directly in a dialog card, aligned to the header. */
+    /** Row horizontal inset for dropdown menus outside sheets/dialogs, aligned to the header. */
     val DialogHorizontalPadding = 24.dp
 
     val VerticalPadding = 16.dp
-    val IconSize = 24.dp
+    val IconSize = AppIconSize
     val IconSpacing = 16.dp
-    val TrailingSpacing = 16.dp
+    val TrailingSpacing = 12.dp
 }
+
+/** Inset between the outer sheet/dialog edge and the inner option card. */
+private val SheetOptionGroupInset = 12.dp
+
+/** Inner card radius follows the nested-radius rule: outer radius minus its inset. */
+private val SheetOptionGroupShape = RoundedCornerShape(PopupSurfaceRadius - SheetOptionGroupInset)
 
 /** Phone-portrait bottom sheets group option rows into one card with dividers. */
 val LocalSheetOptionRow = compositionLocalOf { false }
@@ -55,9 +67,9 @@ val LocalSheetOptionRow = compositionLocalOf { false }
 @Composable
 fun Modifier.sheetOptionGroup(): Modifier =
     if (LocalSheetOptionRow.current) {
-        padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        padding(horizontal = SheetOptionGroupInset, vertical = 4.dp)
+            .clip(SheetOptionGroupShape)
+            .background(MaterialTheme.colorScheme.background)
     } else {
         this
     }
@@ -126,11 +138,13 @@ fun AppOptionRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     @DrawableRes iconDrawableId: Int? = null,
+    iconTint: Color? = null,
     showCheck: Boolean = true,
     role: Role? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val sheet = LocalSheetOptionRow.current
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
@@ -143,7 +157,14 @@ fun AppOptionRow(
                         Modifier
                     }
                 )
-                .selectable(selected = selected, role = role, onClick = onClick)
+                .pressHighlight(interactionSource)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = role,
+                    onClick = onClick,
+                )
                 .padding(
                     horizontal =
                         if (sheet) {
@@ -160,13 +181,13 @@ fun AppOptionRow(
                 painter = painterResource(iconDrawableId),
                 contentDescription = null,
                 modifier = Modifier.size(OptionRowDefaults.IconSize),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                tint = iconTint ?: MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.width(OptionRowDefaults.IconSpacing))
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.actionLabel,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

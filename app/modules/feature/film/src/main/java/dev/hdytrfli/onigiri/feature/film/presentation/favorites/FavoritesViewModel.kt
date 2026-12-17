@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.collection.MediaListState
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
 import dev.hdytrfli.onigiri.feature.film.presentation.library.ListDisplayField
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMusicFavorite
@@ -32,6 +35,7 @@ constructor(
     private val appPreferences: AppPreferences,
     private val swrStore: SwrStore,
     private val playerManager: MusicPlayerManager,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MediaListState())
     val state = _state.asStateFlow()
@@ -103,9 +107,22 @@ constructor(
     }
 
     fun removeFavorite(item: FindroidMusicFavorite) {
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(itemId = item.id, favorite = false, item = item),
+        )
         viewModelScope.launch {
-            runCatching { repository.unmarkAsFavorite(item.id) }
-                .onSuccess { loadItems(force = true) }
+            val result = runCatching { repository.unmarkAsFavorite(item.id) }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(itemId = item.id, favorite = true, item = item),
+                )
+            }
         }
     }
 

@@ -14,12 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 
 /**
  * The app's only loading symbol for buttons, tiles and other action slots: a compact spinning
- * Lucide loader-circle. Page-level loading always uses skeletons, never a full-page spinner.
+ * Untitled UI loading-02. Page-level loading always uses skeletons, never a full-page spinner.
  */
 @Composable
 fun AppRotatingLoader(
@@ -39,6 +38,6 @@ fun AppRotatingLoader(
         painter = painterResource(CoreR.drawable.ic_loader_circle),
         contentDescription = contentDescription,
         tint = color,
-        modifier = modifier.size(22.dp).rotate(rotation),
+        modifier = modifier.size(AppIconSize).rotate(rotation),
     )
 }

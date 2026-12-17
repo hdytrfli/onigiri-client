@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -37,6 +38,7 @@ import dev.hdytrfli.onigiri.settings.presentation.settings.SettingsFileEditActio
 import dev.hdytrfli.onigiri.settings.presentation.settings.SettingsFileEditViewModel
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
@@ -106,6 +108,7 @@ private fun SettingsFileEditScreenLayout(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_save),
                             contentDescription = null,
+                            modifier = Modifier.size(AppIconSize),
                         )
                         Text(stringResource(SettingsR.string.save))
                     }

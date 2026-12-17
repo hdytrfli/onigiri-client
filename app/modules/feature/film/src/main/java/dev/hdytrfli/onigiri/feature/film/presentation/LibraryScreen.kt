@@ -67,6 +67,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonEffect
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.AppTextField
@@ -239,6 +240,7 @@ fun LibraryContent(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_search),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
                 trailingContent = {
@@ -266,6 +268,7 @@ fun LibraryContent(
                                     Icon(
                                         painter = painterResource(CoreR.drawable.ic_x),
                                         contentDescription = null,
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 },
                             )
@@ -405,6 +408,7 @@ private fun LibraryActionButtons(
             Icon(
                 painter = painterResource(CoreR.drawable.ic_search),
                 contentDescription = null,
+                modifier = Modifier.size(AppIconSize),
             )
         },
     )

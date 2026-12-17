@@ -23,6 +23,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderViewModel
+import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidCollection
 import dev.hdytrfli.onigiri.models.FindroidEpisode
@@ -36,6 +37,7 @@ import dev.hdytrfli.onigiri.models.isDownloading
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.SheetGroup
+import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalPlaybackLauncher
 import java.util.UUID
@@ -44,10 +46,17 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 /** Long-pressing a media card opens quick actions for that item. */
 val LocalItemActionsRequest = compositionLocalOf<(FindroidItem) -> Unit> { {} }
 
+/**
+ * Long-press request for lightweight cards (e.g. search results) that only know an id or kind. The
+ * host resolves the full item before opening the same quick-actions dialog.
+ */
+val LocalItemActionsByIdRequest = compositionLocalOf<(UUID, BaseItemKind?) -> Unit> { { _, _ -> } }
+
 @Composable
 fun ItemActionsHost(
     onOpenShow: (UUID) -> Unit = {},
     onOpenSeason: (UUID) -> Unit = {},
+    onOpenBook: (FindroidBook) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -63,7 +72,13 @@ fun ItemActionsHost(
         downloaderViewModel.events.collect { actionsViewModel.refreshMediaLists() }
     }
 
-    CompositionLocalProvider(LocalItemActionsRequest provides { target = it }) {
+    val requestActionsById: (UUID, BaseItemKind?) -> Unit = { itemId, _ ->
+        actionsViewModel.loadItemForActions(itemId) { item -> if (item != null) target = item }
+    }
+    CompositionLocalProvider(
+        LocalItemActionsRequest provides { target = it },
+        LocalItemActionsByIdRequest provides requestActionsById,
+    ) {
         content()
 
         target?.let { item ->
@@ -76,14 +91,8 @@ fun ItemActionsHost(
                         playbackLauncher.launch(item.id, kind, false)
                     }
                 },
-                onToggleFavorite = {
-                    target = null
-                    actionsViewModel.toggleFavorite(item)
-                },
-                onTogglePlayed = {
-                    target = null
-                    actionsViewModel.togglePlayed(item)
-                },
+                onToggleFavorite = { favorite -> actionsViewModel.setFavorite(item, favorite) },
+                onTogglePlayed = { played -> actionsViewModel.setPlayed(item, played) },
                 onDownload = {
                     target = null
                     when {
@@ -107,6 +116,10 @@ fun ItemActionsHost(
                 onOpenSeason = { seasonId ->
                     target = null
                     onOpenSeason(seasonId)
+                },
+                onOpenBook = { book ->
+                    target = null
+                    onOpenBook(book)
                 },
             )
         }
@@ -171,13 +184,31 @@ private fun ItemActionsDialog(
     item: FindroidItem,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onTogglePlayed: () -> Unit,
+    onToggleFavorite: (Boolean) -> Unit,
+    onTogglePlayed: (Boolean) -> Unit,
     onDownload: () -> Unit,
     onOpenShow: (UUID) -> Unit,
     onOpenSeason: (UUID) -> Unit,
+    onOpenBook: (FindroidBook) -> Unit,
 ) {
+    // Local state keeps the menu open and reflects favourite/played changes immediately.
+    var isFavorite by remember(item.id) { mutableStateOf(item.favorite) }
+    var isPlayed by remember(item.id) { mutableStateOf(item.played) }
+    val book = item as? FindroidBook
     val canPlay = item.canPlay && item.playbackKind() != null
+    val showPrimaryAction = canPlay || book != null
+    val primaryLabel =
+        when {
+            book != null ->
+                stringResource(if (book.isAudiobook) CoreR.string.listen else CoreR.string.read)
+            else -> stringResource(CoreR.string.play)
+        }
+    val primaryIcon =
+        when {
+            book != null && !book.isAudiobook -> CoreR.drawable.ic_book_open
+            book != null -> CoreR.drawable.ic_headphones
+            else -> CoreR.drawable.ic_play
+        }
     val showId =
         when (item) {
             is FindroidEpisode -> item.seriesId
@@ -188,11 +219,17 @@ private fun ItemActionsDialog(
     val hasNavigation = showId != null || seasonId != null
     val favoriteLabel =
         stringResource(
-            if (item.favorite) CoreR.string.remove_from_favorites else CoreR.string.add_to_favorites
+            if (isFavorite) CoreR.string.remove_from_favorites else CoreR.string.add_to_favorites
         )
     val playedLabel =
         stringResource(
-            if (item.played) CoreR.string.unmark_as_played else CoreR.string.mark_as_played
+            when {
+                book?.isAudiobook == true ->
+                    if (isPlayed) CoreR.string.unmark_as_listened else CoreR.string.mark_as_listened
+                book != null ->
+                    if (isPlayed) CoreR.string.unmark_as_read else CoreR.string.mark_as_read
+                else -> if (isPlayed) CoreR.string.unmark_as_played else CoreR.string.mark_as_played
+            }
         )
     val downloadLabel =
         stringResource(
@@ -219,36 +256,27 @@ private fun ItemActionsDialog(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
         ) {
             SheetGroup(label = stringResource(CoreR.string.item_actions_group)) {
-                if (canPlay) {
+                if (showPrimaryAction) {
                     AppOptionRow(
-                        text = stringResource(CoreR.string.play),
+                        text = primaryLabel,
                         onClick = {
                             onDismiss()
-                            onPlay()
+                            if (book != null) onOpenBook(book) else onPlay()
                         },
                         showCheck = false,
-                        iconDrawableId = CoreR.drawable.ic_play,
+                        iconDrawableId = primaryIcon,
                     )
                 }
                 AppOptionRow(
-                    text = favoriteLabel,
-                    onClick = {
-                        onDismiss()
-                        onToggleFavorite()
-                    },
-                    showCheck = false,
-                    iconDrawableId =
-                        if (item.favorite) CoreR.drawable.ic_heart_filled
-                        else CoreR.drawable.ic_heart,
-                )
-                AppOptionRow(
                     text = playedLabel,
                     onClick = {
-                        onDismiss()
-                        onTogglePlayed()
+                        val next = !isPlayed
+                        isPlayed = next
+                        onTogglePlayed(next)
                     },
                     showCheck = false,
                     iconDrawableId = CoreR.drawable.ic_check,
+                    iconTint = if (isPlayed) Red else null,
                 )
                 if (item.canDownload || item.isDownloading() || item.isDownloaded()) {
                     AppOptionRow(
@@ -261,6 +289,19 @@ private fun ItemActionsDialog(
                         iconDrawableId = downloadIcon,
                     )
                 }
+                // Favorite is always the last action in the group, matching every other menu.
+                AppOptionRow(
+                    text = favoriteLabel,
+                    onClick = {
+                        val next = !isFavorite
+                        isFavorite = next
+                        onToggleFavorite(next)
+                    },
+                    showCheck = false,
+                    iconDrawableId =
+                        if (isFavorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
+                    iconTint = if (isFavorite) Red else null,
+                )
             }
             if (hasNavigation) {
                 SheetGroup(label = stringResource(CoreR.string.item_navigation_group)) {
@@ -283,7 +324,7 @@ private fun ItemActionsDialog(
                                 onOpenSeason(id)
                             },
                             showCheck = false,
-                            iconDrawableId = CoreR.drawable.ic_library,
+                            iconDrawableId = CoreR.drawable.ic_tv,
                         )
                     }
                 }
@@ -296,6 +337,7 @@ private fun FindroidItem.playbackKind(): BaseItemKind? =
     when (this) {
         is FindroidMovie -> BaseItemKind.MOVIE
         is FindroidShow -> BaseItemKind.SERIES
+        is FindroidSeason -> BaseItemKind.SEASON
         is FindroidEpisode -> BaseItemKind.EPISODE
         is FindroidCollection,
         is FindroidBoxSet -> BaseItemKind.BOX_SET

@@ -108,15 +108,21 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                         return null
                     }
 
-                    // Use the matching episode from the fetched list so it carries the
-                    // requested fields (e.g. OVERVIEW); getNextUp() does not populate them.
-                    val episode =
-                        nextUpEpisode?.let { nextUp -> episodes.firstOrNull { it.id == nextUp.id } }
-                            ?: episodes.first()
-
-                    items = episodes
-                    queueKind = PlayerQueueKind.EPISODES
-                    episode
+                    if (shuffle) {
+                        items = episodes.shuffled()
+                        queueKind = PlayerQueueKind.EPISODES
+                        items.first()
+                    } else {
+                        // Use the matching episode from the fetched list so it carries the
+                        // requested fields (e.g. OVERVIEW); getNextUp() does not populate them.
+                        val episode =
+                            nextUpEpisode?.let { nextUp ->
+                                episodes.firstOrNull { it.id == nextUp.id }
+                            } ?: episodes.first()
+                        items = episodes
+                        queueKind = PlayerQueueKind.EPISODES
+                        episode
+                    }
                 }
                 BaseItemKind.SEASON -> {
                     val season = repository.getSeason(itemId)
@@ -138,11 +144,10 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                         return null
                     }
 
-                    val episode = episodes.first()
-
-                    items = episodes
+                    val ordered = if (shuffle) episodes.shuffled() else episodes
+                    items = ordered
                     queueKind = PlayerQueueKind.EPISODES
-                    episode
+                    ordered.first()
                 }
                 BaseItemKind.EPISODE -> {
                     val episode = repository.getEpisode(itemId)

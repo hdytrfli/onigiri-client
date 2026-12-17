@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -158,7 +157,7 @@ fun SettingsGroupCard(
                         )
                 }
                 if (index < group.preferences.lastIndex) {
-                    HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.2f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.background)
                 }
             }
         }

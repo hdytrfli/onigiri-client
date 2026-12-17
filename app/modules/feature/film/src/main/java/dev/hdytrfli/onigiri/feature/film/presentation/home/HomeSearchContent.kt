@@ -4,8 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +44,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.HomeSearchSkeleton
+import dev.hdytrfli.onigiri.feature.film.presentation.components.LocalItemActionsByIdRequest
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
 import dev.hdytrfli.onigiri.feature.film.presentation.music.MusicCard
@@ -180,6 +180,7 @@ private fun SearchGroup(
                             imageUri = result.image,
                             isCurrent = false,
                             actions = emptyList(),
+                            songId = result.id,
                             onClick = { onResultClick(result) },
                             modifier = Modifier.appearOnLoad(index.coerceIn(0, 6)),
                         )
@@ -215,6 +216,7 @@ private fun SearchResultCard(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val requestActions = LocalItemActionsByIdRequest.current
     if (result.kind == BaseItemKind.MUSIC_ALBUM || result.kind == BaseItemKind.MUSIC_ARTIST) {
         MusicCard(
             title = result.name,
@@ -223,6 +225,7 @@ private fun SearchResultCard(
             circular = result.kind == BaseItemKind.MUSIC_ARTIST,
             modifier = modifier.width(width),
             placeholderIcon = result.kind.placeholderIcon(),
+            itemId = result.id,
             onClick = if (result.kind.isNavigable()) ({ onClick(result) }) else null,
         )
         return
@@ -230,24 +233,29 @@ private fun SearchResultCard(
 
     val circular = result.isPerson || result.kind == BaseItemKind.MUSIC_ARTIST
     val navigable = result.kind.isNavigable()
+    val canRequestActions = result.kind != null && result.kind != BaseItemKind.PERSON
     val aspectRatio = result.aspectRatio()
 
     Column(
         modifier =
             modifier
                 .width(width)
-                .pressScale(interactionSource, enabled = navigable, pressedScale = 0.97f)
-                .then(
-                    if (navigable) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            onClick(result)
-                        }
-                    } else {
-                        Modifier
-                    }
+                .pressScale(
+                    interactionSource,
+                    enabled = navigable || canRequestActions,
+                    pressedScale = 0.97f,
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = navigable || canRequestActions,
+                    onClick = { if (navigable) onClick(result) },
+                    onLongClick =
+                        if (canRequestActions) {
+                            { requestActions(result.id, result.kind) }
+                        } else {
+                            null
+                        },
                 ),
         horizontalAlignment = if (circular) Alignment.CenterHorizontally else Alignment.Start,
     ) {
@@ -325,21 +333,17 @@ private fun HomeSearchGroupType.title(): String =
         HomeSearchGroupType.MOVIES -> stringResource(CoreR.string.movies_label)
         HomeSearchGroupType.SHOWS -> stringResource(CoreR.string.shows_label)
         HomeSearchGroupType.EPISODES -> stringResource(FilmR.string.search_group_episodes)
-        HomeSearchGroupType.SEASONS -> stringResource(FilmR.string.search_group_seasons)
         HomeSearchGroupType.BOOKS -> stringResource(CoreR.string.books_label)
         HomeSearchGroupType.AUDIOBOOKS -> stringResource(CoreR.string.audiobooks_label)
         HomeSearchGroupType.SONGS -> stringResource(FilmR.string.search_group_songs)
         HomeSearchGroupType.ALBUMS -> stringResource(FilmR.string.search_group_albums)
         HomeSearchGroupType.ARTISTS -> stringResource(FilmR.string.search_group_artists)
-        HomeSearchGroupType.PLAYLISTS -> stringResource(FilmR.string.search_group_playlists)
         HomeSearchGroupType.COLLECTIONS -> stringResource(CoreR.string.collections_label)
-        HomeSearchGroupType.VIDEOS -> stringResource(FilmR.string.search_group_videos)
     }
 
 private fun HomeSearchGroupType.gridSize(): GridSize =
     when (this) {
-        HomeSearchGroupType.EPISODES,
-        HomeSearchGroupType.VIDEOS -> GridSize.THUMBNAIL
+        HomeSearchGroupType.EPISODES -> GridSize.THUMBNAIL
         HomeSearchGroupType.PEOPLE -> GridSize.AVATAR
         else -> GridSize.POSTER
     }

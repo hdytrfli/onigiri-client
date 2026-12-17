@@ -17,4 +17,6 @@ object Constants {
     const val FAVORITE_TYPE_SONGS = 5
     const val FAVORITE_TYPE_ALBUMS = 6
     const val FAVORITE_TYPE_ARTISTS = 7
+    const val FAVORITE_TYPE_AUDIOBOOKS = 8
+    const val FAVORITE_TYPE_COLLECTIONS = 9
 }

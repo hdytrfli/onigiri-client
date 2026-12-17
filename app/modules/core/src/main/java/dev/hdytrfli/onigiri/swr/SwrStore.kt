@@ -185,6 +185,32 @@ constructor(
     }
 
     /**
+     * Applies a payload transform to every cached query payload in place, so an optimistic item
+     * change is visible everywhere without refetching. Returns the same reference for no-ops.
+     */
+    fun mutateCachedPayloads(transform: (SwrKey, Any?) -> Any?) {
+        scope.launch {
+            val now = System.currentTimeMillis()
+            logicalEntries.forEach { (key, flow) ->
+                val current = flow.value
+                val data = current.data ?: return@forEach
+                val updated = transform(key, data)
+                if (updated !== data) {
+                    val entry =
+                        current.copy(
+                            data = updated,
+                            updatedAt = now,
+                            isStale = false,
+                            error = null,
+                        )
+                    flow.value = entry
+                    entries[scoped(key)]?.value = entry
+                }
+            }
+        }
+    }
+
+    /**
      * Updates a cached payload immediately; the caller runs the repository mutation alongside it.
      */
     @Suppress("UNCHECKED_CAST")

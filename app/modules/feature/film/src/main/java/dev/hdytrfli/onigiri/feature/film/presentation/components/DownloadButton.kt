@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.isDownloaded
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
@@ -95,6 +97,7 @@ fun DownloadButton(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_trash),
                             contentDescription = stringResource(CoreR.string.delete_download),
+                            modifier = Modifier.size(AppIconSize),
                         )
                     },
                 )
@@ -114,6 +117,7 @@ fun DownloadButton(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_arrow_down_to_line),
                             contentDescription = stringResource(CoreR.string.download),
+                            modifier = Modifier.size(AppIconSize),
                         )
                     },
                 )

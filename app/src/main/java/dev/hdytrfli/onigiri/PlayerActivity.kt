@@ -759,8 +759,8 @@ class PlayerActivity : BasePlayerActivity() {
         gestureLockButton.setOnClickListener {
             isVolumeBrightnessLocked = !isVolumeBrightnessLocked
             gestureLockButton.setImageResource(
-                if (isVolumeBrightnessLocked) CoreR.drawable.ic_circle_off
-                else CoreR.drawable.ic_circle
+                if (isVolumeBrightnessLocked) CoreR.drawable.ic_mouse_off
+                else CoreR.drawable.ic_mouse
             )
             showPlayerOverlayMessage(
                 getString(
@@ -784,7 +784,7 @@ class PlayerActivity : BasePlayerActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             isControlsLocked = false
             isVolumeBrightnessLocked = false
-            gestureLockButton.setImageResource(CoreR.drawable.ic_circle)
+            gestureLockButton.setImageResource(CoreR.drawable.ic_mouse)
             showPlayerOverlayMessage(getString(R.string.player_screen_unlocked))
         }
 
@@ -1011,7 +1011,7 @@ class PlayerActivity : BasePlayerActivity() {
 
     private fun optionsItems(tab: Int): List<PlayerMenuItem> =
         when (tab) {
-            0 -> trackItems(C.TRACK_TYPE_AUDIO, CoreR.drawable.ic_music)
+            0 -> trackItems(C.TRACK_TYPE_AUDIO, CoreR.drawable.ic_speaker)
             1 -> trackItems(C.TRACK_TYPE_TEXT, CoreR.drawable.ic_case_sensitive)
             2 ->
                 playerSpeeds.mapIndexed { index, speed ->
@@ -1026,7 +1026,7 @@ class PlayerActivity : BasePlayerActivity() {
                                 }
                             ),
                         selected = speed == viewModel.playbackSpeed,
-                        iconRes = CoreR.drawable.ic_gauge,
+                        iconRes = CoreR.drawable.ic_clock,
                     )
                 }
             else -> emptyList()

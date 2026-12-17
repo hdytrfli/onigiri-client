@@ -40,6 +40,7 @@ import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
 import dev.hdytrfli.onigiri.ui.preview.dummyMovies
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
+import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
@@ -165,35 +166,37 @@ private fun FavoritesScreenLayout(
                                             imageUri = item.images.primary,
                                             isCurrent = item.id == currentSongId,
                                             actions =
-                                                listOf(
-                                                    MusicRowAction(
-                                                        label =
-                                                            stringResource(
-                                                                CoreR.string.remove_from_favorites
-                                                            ),
-                                                        icon = CoreR.drawable.ic_heart_filled,
-                                                        iconTint = MaterialTheme.colorScheme.error,
-                                                        onClick = { onRemoveFavorite(item) },
-                                                    ),
-                                                    MusicRowAction(
-                                                        label =
-                                                            stringResource(
-                                                                FilmR.string.music_play_next
-                                                            ),
-                                                        icon = CoreR.drawable.ic_skip_forward,
-                                                        onClick = { onPlayNext(item) },
-                                                    ),
-                                                    MusicRowAction(
-                                                        label =
-                                                            stringResource(
-                                                                FilmR.string.music_add_to_queue
-                                                            ),
-                                                        icon = CoreR.drawable.ic_plus,
-                                                        onClick = { onAddToQueue(item) },
-                                                    ),
-                                                ) +
+                                                buildList {
+                                                    add(
+                                                        MusicRowAction(
+                                                            label =
+                                                                stringResource(CoreR.string.play),
+                                                            icon = CoreR.drawable.ic_play,
+                                                            onClick = { onPlaySong(item) },
+                                                        )
+                                                    )
+                                                    add(
+                                                        MusicRowAction(
+                                                            label =
+                                                                stringResource(
+                                                                    FilmR.string.music_play_next
+                                                                ),
+                                                            icon = CoreR.drawable.ic_skip_forward,
+                                                            onClick = { onPlayNext(item) },
+                                                        )
+                                                    )
+                                                    add(
+                                                        MusicRowAction(
+                                                            label =
+                                                                stringResource(
+                                                                    FilmR.string.music_add_to_queue
+                                                                ),
+                                                            icon = CoreR.drawable.ic_plus,
+                                                            onClick = { onAddToQueue(item) },
+                                                        )
+                                                    )
                                                     if (onDeleteSong != null) {
-                                                        listOf(
+                                                        add(
                                                             MusicRowAction(
                                                                 label =
                                                                     stringResource(
@@ -205,9 +208,21 @@ private fun FavoritesScreenLayout(
                                                                 onClick = { onDeleteSong(item) },
                                                             )
                                                         )
-                                                    } else {
-                                                        emptyList()
-                                                    },
+                                                    }
+                                                    add(
+                                                        MusicRowAction(
+                                                            label =
+                                                                stringResource(
+                                                                    CoreR.string
+                                                                        .remove_from_favorites
+                                                                ),
+                                                            icon = CoreR.drawable.ic_heart_filled,
+                                                            iconTint = Red,
+                                                            dismissOnClick = false,
+                                                            onClick = { onRemoveFavorite(item) },
+                                                        )
+                                                    )
+                                                },
                                             onClick = { onPlaySong(item) },
                                         )
                                     MusicFavoriteKind.Album,
@@ -223,6 +238,7 @@ private fun FavoritesScreenLayout(
                                                 } else {
                                                     CoreR.drawable.ic_music
                                                 },
+                                            itemId = item.id,
                                             onClick = { onItemClick(item) },
                                         )
                                 }

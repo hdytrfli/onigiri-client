@@ -3,6 +3,8 @@ package dev.hdytrfli.onigiri.presentation.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.models.FindroidBook
+import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackItem
 import dev.hdytrfli.onigiri.player.local.music.MusicPlayerManager
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
@@ -106,6 +108,35 @@ constructor(
         viewModelScope.launch {
             repository.getMusicSong(itemId)?.let { manager.playSongs(listOf(it)) }
         }
+    }
+
+    fun playAudiobook(book: FindroidBook) {
+        val authors =
+            book.people
+                .filter { it.type == org.jellyfin.sdk.model.api.PersonKind.AUTHOR }
+                .ifEmpty { book.people }
+                .joinToString(", ") { it.name }
+                .takeIf { it.isNotBlank() }
+        val song =
+            FindroidMusicSong(
+                id = book.id,
+                name = book.name,
+                albumId = null,
+                artistId = null,
+                albumName = null,
+                artistName = authors,
+                artistImage = null,
+                indexNumber = 1,
+                productionYear = book.productionYear,
+                runtimeTicks = book.runtimeTicks,
+                favorite = book.favorite,
+                images = book.images,
+            )
+        manager.playSongs(
+            songs = listOf(song),
+            isAudiobook = true,
+            overview = book.overview,
+        )
     }
 
     fun playQueueItem(index: Int) = manager.playQueueItem(index)

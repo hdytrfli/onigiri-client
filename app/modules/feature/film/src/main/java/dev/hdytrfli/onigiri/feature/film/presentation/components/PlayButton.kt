@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
 import dev.hdytrfli.onigiri.ui.preview.dummyMovie
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
@@ -33,7 +35,11 @@ fun PlayButton(
         }
 
     AppButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-        Icon(painter = painterResource(iconRes), contentDescription = null)
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(AppIconSize),
+        )
         Text(
             text =
                 label

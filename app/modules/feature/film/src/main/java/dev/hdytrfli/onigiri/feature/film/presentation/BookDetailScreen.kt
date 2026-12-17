@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
@@ -113,6 +115,7 @@ fun BookDetailScreen(
                                                     painterResource(CoreR.drawable.ic_ellipsis),
                                                 contentDescription =
                                                     stringResource(CoreR.string.more_options),
+                                                modifier = Modifier.size(AppIconSize),
                                             )
                                         },
                                     )
@@ -171,11 +174,11 @@ fun BookDetailScreen(
                     val audiobook = item.isAudiobook
                     val readLabel =
                         when {
-                            audiobook -> stringResource(CoreR.string.play)
+                            audiobook -> stringResource(CoreR.string.listen)
                             !readable -> stringResource(R.string.book_unsupported)
-                            item.played -> "Read"
+                            item.played -> stringResource(CoreR.string.read)
                             state.pagesLeft > 0 -> "${state.pagesLeft} pages left"
-                            else -> "Read"
+                            else -> stringResource(CoreR.string.read)
                         }
                     val safePadding = rememberSafePadding()
                     val paddingStart = safePadding.start + MaterialTheme.spacings.gutter

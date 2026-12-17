@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -53,6 +52,7 @@ import dev.hdytrfli.onigiri.models.buildItemImageUrl
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.ErrorDialog
@@ -433,6 +433,7 @@ private fun ImagePreview(
                             painter = painterResource(CoreR.drawable.ic_ellipsis),
                             contentDescription = stringResource(CoreR.string.more_options),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     },
                 )
@@ -455,7 +456,7 @@ private fun ImagePreview(
                     }
                     if (onMakePrimary != null) {
                         MenuActionItem(
-                            icon = CoreR.drawable.ic_flame,
+                            icon = CoreR.drawable.ic_pin,
                             label = stringResource(CoreR.string.make_primary),
                             enabled = enabled && makePrimaryEnabled,
                             onClick = {
@@ -496,7 +497,7 @@ private fun PlaceholderTile(
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = null,
                     enabled = enabled,
                     onClick = onAdd,
                 ),
@@ -506,6 +507,7 @@ private fun PlaceholderTile(
             painter = painterResource(CoreR.drawable.ic_plus),
             contentDescription = stringResource(CoreR.string.add),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(AppIconSize),
         )
     }
 }

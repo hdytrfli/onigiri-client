@@ -5,8 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +29,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.isDownloaded
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.preview.dummyEpisode
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -39,15 +41,17 @@ import dev.hdytrfli.onigiri.ui.utils.pressScale
 @Composable
 fun EpisodeGridCard(episode: FindroidEpisode, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
+    val onActionsRequest = LocalItemActionsRequest.current
     Column(
         modifier =
             modifier
                 .pressScale(interactionSource, pressedScale = 0.97f)
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(
+                .combinedClickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = null,
                     onClick = onClick,
+                    onLongClick = { onActionsRequest(episode) },
                 )
     ) {
         Box {
@@ -71,17 +75,7 @@ fun EpisodeGridCard(episode: FindroidEpisode, onClick: () -> Unit, modifier: Mod
                 ) {
                     DownloadedBadge()
                 }
-                AnimatedVisibility(
-                    visible = episode.played,
-                    enter =
-                        scaleIn(AppMotion.fastSpatial(), initialScale = 0.6f) +
-                            fadeIn(AppMotion.fadeIn),
-                    exit =
-                        scaleOut(AppMotion.fastEffects(), targetScale = 0.6f) +
-                            fadeOut(AppMotion.fadeOut),
-                ) {
-                    PlayedBadge()
-                }
+                MediaStatusBadge(played = episode.played, count = null)
             }
         }
         Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
@@ -89,15 +83,16 @@ fun EpisodeGridCard(episode: FindroidEpisode, onClick: () -> Unit, modifier: Mod
             text = stringResource(CoreR.string.episode_name, episode.indexNumber, episode.name),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.asLabelStyle(),
         )
         if (episode.overview.isNotBlank()) {
+            Spacer(LabelSublabelDefaults.Gap)
             Text(
                 text = episode.overview,
                 modifier = Modifier.alpha(0.7f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
             )
         }
     }

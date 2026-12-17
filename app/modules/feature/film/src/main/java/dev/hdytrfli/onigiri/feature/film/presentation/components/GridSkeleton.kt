@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -257,9 +258,9 @@ fun MediaRowsSkeleton(
 }
 
 /**
- * A poster grid with multiple titled sections, mirroring the Downloads, Favorites and Collections
- * grids. The first header is the real page title; a second placeholder header hints at the
- * remaining sections.
+ * Loading grid for the mixed media sections on Favorites and Downloads. Placeholder sections follow
+ * the same order as the loaded grid: Movies, Shows, Episodes, Books, Audiobooks, Songs, Albums,
+ * Artists and Collections, using each kind's card or row shape.
  */
 @Composable
 fun CollectionGridSkeleton(
@@ -271,33 +272,95 @@ fun CollectionGridSkeleton(
     extraRows: Int = 1,
 ) {
     val skeleton = rememberSkeletonStyle()
-    val safeColumns = columns.coerceAtLeast(1)
     val gap = LocalGridGap.current
+    val posterColumns = columns.coerceAtLeast(1)
+    val thumbnailColumns = gridColumns(GridSize.THUMBNAIL).coerceAtLeast(1)
+    val gridColumnCount = leastCommonMultiple(posterColumns, thumbnailColumns)
+    val posterSpan = gridColumnCount / posterColumns
+    val episodeSpan = gridColumnCount / thumbnailColumns
+
     LazyVerticalGrid(
-        columns = GridCells.Fixed(safeColumns),
+        columns = GridCells.Fixed(gridColumnCount),
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        section(title = sectionTitle) {
-            items(count = safeColumns * rows) { PosterCardSkeleton(skeleton) }
+        skeletonSectionHeader(64.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton)
         }
-        if (extraRows > 0) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    SkeletonBox(
-                        modifier = Modifier.width(140.dp).height(20.dp),
-                        style = skeleton,
-                    )
-                }
-            }
-            items(count = safeColumns * extraRows) { PosterCardSkeleton(skeleton) }
+        skeletonSectionHeader(54.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton)
+        }
+        skeletonSectionHeader(70.dp, skeleton)
+        items(count = thumbnailColumns, span = { GridItemSpan(episodeSpan) }) {
+            EpisodeCardSkeleton(skeleton)
+        }
+        skeletonSectionHeader(58.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton)
+        }
+        skeletonSectionHeader(86.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton)
+        }
+        skeletonSectionHeader(58.dp, skeleton)
+        items(count = 3, span = { GridItemSpan(maxLineSpan) }) { TrackRowSkeleton(skeleton) }
+        skeletonSectionHeader(70.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton)
+        }
+        skeletonSectionHeader(62.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton, circular = true)
+        }
+        skeletonSectionHeader(92.dp, skeleton)
+        items(count = posterColumns, span = { GridItemSpan(posterSpan) }) {
+            PosterCardSkeleton(skeleton)
         }
     }
+}
+
+private fun LazyGridScope.skeletonSectionHeader(titleWidth: Dp, skeleton: SkeletonStyle) {
+    item(span = { GridItemSpan(maxLineSpan) }) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(44.dp)
+                    .padding(horizontal = MaterialTheme.spacings.gutter),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            SkeletonBox(
+                modifier = Modifier.width(titleWidth).height(20.dp),
+                style = skeleton,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EpisodeCardSkeleton(skeleton: SkeletonStyle) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth().aspectRatio(LandscapeAspectRatio),
+            style = skeleton,
+            shape = SkeletonCardShape,
+        )
+        Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth(0.75f).height(14.dp),
+            style = skeleton,
+        )
+        Spacer(Modifier.height(4.dp))
+        SkeletonBox(modifier = Modifier.fillMaxWidth(0.55f).height(11.dp), style = skeleton)
+    }
+}
+
+private fun leastCommonMultiple(a: Int, b: Int): Int {
+    fun gcd(x: Int, y: Int): Int = if (y == 0) x else gcd(y, x % y)
+    return a / gcd(a, b) * b
 }
 
 /**
@@ -331,16 +394,25 @@ fun PosterGridRowsSkeleton(
 }
 
 @Composable
-private fun PosterCardSkeleton(skeleton: SkeletonStyle, showMetadata: Boolean = false) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun PosterCardSkeleton(
+    skeleton: SkeletonStyle,
+    showMetadata: Boolean = false,
+    circular: Boolean = false,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (circular) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
         SkeletonBox(
-            modifier = Modifier.fillMaxWidth().aspectRatio(PosterAspectRatio),
+            modifier = Modifier.fillMaxWidth().aspectRatio(if (circular) 1f else PosterAspectRatio),
             style = skeleton,
-            shape = SkeletonCardShape,
+            shape = if (circular) CircleShape else SkeletonCardShape,
         )
         Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
         SkeletonBox(
-            modifier = Modifier.fillMaxWidth(0.9f).height(if (showMetadata) 20.dp else 14.dp),
+            modifier =
+                Modifier.fillMaxWidth(if (circular) 0.6f else 0.9f)
+                    .height(if (showMetadata) 20.dp else 14.dp),
             style = skeleton,
         )
         if (showMetadata) {
@@ -349,7 +421,10 @@ private fun PosterCardSkeleton(skeleton: SkeletonStyle, showMetadata: Boolean = 
             Spacer(Modifier.height(2.dp))
         } else {
             Spacer(Modifier.height(6.dp))
-            SkeletonBox(modifier = Modifier.fillMaxWidth(0.45f).height(11.dp), style = skeleton)
+            SkeletonBox(
+                modifier = Modifier.fillMaxWidth(if (circular) 0.4f else 0.45f).height(11.dp),
+                style = skeleton,
+            )
         }
     }
 }

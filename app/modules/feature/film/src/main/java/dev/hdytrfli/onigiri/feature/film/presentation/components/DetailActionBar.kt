@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -31,6 +32,7 @@ import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.ui.components.AnimatedIconSwap
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
@@ -47,7 +49,6 @@ fun DetailActionBar(
     onMarkAsPlayedClick: () -> Unit,
     onMarkAsFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onShuffleClick: (() -> Unit)? = null,
     playLabel: String? = null,
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
@@ -117,7 +118,7 @@ fun DetailActionBar(
                                 contentDescription = null,
                                 tint = playedTint,
                                 modifier =
-                                    Modifier.graphicsLayer {
+                                    Modifier.size(AppIconSize).graphicsLayer {
                                         scaleX = checkScale.value
                                         scaleY = checkScale.value
                                     },
@@ -133,28 +134,19 @@ fun DetailActionBar(
                                         painter = painterResource(CoreR.drawable.ic_heart_filled),
                                         contentDescription = null,
                                         tint = Red,
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 } else {
                                     Icon(
                                         painter = painterResource(CoreR.drawable.ic_heart),
                                         contentDescription = null,
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 }
                             }
                         },
                     )
                     downloadButton?.invoke()
-                    onShuffleClick?.let { shuffle ->
-                        AppIconButton(
-                            onClick = shuffle,
-                            content = {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_shuffle),
-                                    contentDescription = stringResource(CoreR.string.shuffle),
-                                )
-                            },
-                        )
-                    }
                 }
             }
         }
@@ -171,6 +163,7 @@ fun DetailActionBar(
                             ),
                         contentDescription =
                             stringResource(if (open) CoreR.string.close else CoreR.string.more),
+                        modifier = Modifier.size(AppIconSize),
                     )
                 }
             },

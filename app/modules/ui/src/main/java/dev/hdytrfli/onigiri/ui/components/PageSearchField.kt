@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ fun PageSearchField(
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_search),
                     contentDescription = null,
+                    modifier = Modifier.size(AppIconSize),
                 )
             },
             trailingContent = {
@@ -65,6 +67,7 @@ fun PageSearchField(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_x),
                             contentDescription = stringResource(CoreR.string.cancel),
+                            modifier = Modifier.size(AppIconSize),
                         )
                     },
                 )

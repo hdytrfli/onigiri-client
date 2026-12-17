@@ -48,6 +48,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.SectionHeader
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackItem
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.SearchablePageTopBar
 import dev.hdytrfli.onigiri.ui.components.SkeletonBox
@@ -107,6 +108,7 @@ fun MusicQueueScreen(
                                         CoreR.drawable.ic_search
                                     ),
                                 contentDescription = stringResource(CoreR.string.search),
+                                modifier = Modifier.size(AppIconSize),
                             )
                         },
                     )
@@ -459,19 +461,6 @@ private fun QueueRow(
         actions =
             listOf(
                 MusicRowAction(
-                    label =
-                        stringResource(
-                            if (item.favorite) CoreR.string.remove_from_favorites
-                            else CoreR.string.add_to_favorites
-                        ),
-                    icon =
-                        if (item.favorite) CoreR.drawable.ic_heart_filled
-                        else CoreR.drawable.ic_heart,
-                    iconTint = if (item.favorite) Red else null,
-                    dismissOnClick = false,
-                    onClick = onToggleFavorite,
-                ),
-                MusicRowAction(
                     label = stringResource(FilmR.string.music_jump_to_here),
                     icon = CoreR.drawable.ic_play,
                     enabled = !isCurrent,
@@ -487,6 +476,19 @@ private fun QueueRow(
                     label = stringResource(FilmR.string.music_remove_from_queue),
                     icon = CoreR.drawable.ic_x,
                     onClick = onRemove,
+                ),
+                MusicRowAction(
+                    label =
+                        stringResource(
+                            if (item.favorite) CoreR.string.remove_from_favorites
+                            else CoreR.string.add_to_favorites
+                        ),
+                    icon =
+                        if (item.favorite) CoreR.drawable.ic_heart_filled
+                        else CoreR.drawable.ic_heart,
+                    iconTint = if (item.favorite) Red else null,
+                    dismissOnClick = false,
+                    onClick = onToggleFavorite,
                 ),
             ),
         onClick = onPlayNow,

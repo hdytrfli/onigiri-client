@@ -4,6 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
@@ -31,6 +36,7 @@ constructor(
     private val appPreferences: AppPreferences,
     private val videoMetadataParser: VideoMetadataParser,
     private val swrStore: SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MovieState())
     val state = _state.asStateFlow()
@@ -38,6 +44,20 @@ constructor(
     private val loader = DetailLoadRunner()
 
     lateinit var movieId: UUID
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                _state.update { s ->
+                    s.copy(
+                        movie = s.movie.patched(patch),
+                        recommendations = s.recommendations.patched(patch),
+                        collections = s.collections.patched(patch),
+                    )
+                }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(movieId: UUID) {
@@ -153,35 +173,41 @@ constructor(
 
     fun onAction(action: MovieAction) {
         when (action) {
-            is MovieAction.MarkAsPlayed -> {
-                _state.update { s ->
-                    s.copy(movie = s.movie?.copy(played = true, playbackPositionTicks = 0))
-                }
-                _state.value.movie?.let { DetailPreviewCache.put(it) }
-                mutate { repository.markAsPlayed(movieId) }
-            }
-            is MovieAction.UnmarkAsPlayed -> {
-                _state.update { s -> s.copy(movie = s.movie?.copy(played = false)) }
-                _state.value.movie?.let { DetailPreviewCache.put(it) }
-                mutate { repository.markAsUnplayed(movieId) }
-            }
-            is MovieAction.MarkAsFavorite -> {
-                _state.update { s -> s.copy(movie = s.movie?.copy(favorite = true)) }
-                _state.value.movie?.let { DetailPreviewCache.put(it) }
-                mutate { repository.markAsFavorite(movieId) }
-            }
-            is MovieAction.UnmarkAsFavorite -> {
-                _state.update { s -> s.copy(movie = s.movie?.copy(favorite = false)) }
-                _state.value.movie?.let { DetailPreviewCache.put(it) }
-                mutate { repository.unmarkAsFavorite(movieId) }
-            }
+            is MovieAction.MarkAsPlayed -> updateMovie(played = true, resetPosition = true)
+            is MovieAction.UnmarkAsPlayed -> updateMovie(played = false)
+            is MovieAction.MarkAsFavorite -> updateMovie(favorite = true)
+            is MovieAction.UnmarkAsFavorite -> updateMovie(favorite = false)
             else -> Unit
         }
     }
 
-    private fun mutate(block: suspend () -> Unit) {
+    private fun updateMovie(
+        played: Boolean? = null,
+        favorite: Boolean? = null,
+        resetPosition: Boolean = false,
+    ) {
+        val basePatch =
+            ItemPatch(
+                itemId = movieId,
+                played = played,
+                favorite = favorite,
+                resetPlaybackPosition = resetPosition,
+            )
+        val updated = _state.value.movie?.withPatch(basePatch) as? FindroidMovie
+        val patch = basePatch.copy(item = updated)
+        _state.update { s -> s.copy(movie = updated) }
+        updated?.let { DetailPreviewCache.put(it) }
+        propagateItemUpdate(swrStore, mediaStateSync, patch)
         viewModelScope.launch {
-            if (runCatching { block() }.isSuccess) {
+            val result = runCatching {
+                when {
+                    played == true -> repository.markAsPlayed(movieId)
+                    played == false -> repository.markAsUnplayed(movieId)
+                    favorite == true -> repository.markAsFavorite(movieId)
+                    favorite == false -> repository.unmarkAsFavorite(movieId)
+                }
+            }
+            if (result.isSuccess) {
                 swrStore.invalidateMediaLists()
             }
         }

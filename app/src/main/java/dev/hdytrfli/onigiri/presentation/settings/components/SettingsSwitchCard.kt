@@ -1,12 +1,12 @@
 package dev.hdytrfli.onigiri.presentation.settings.components
 
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.settings.domain.models.Preference
 import dev.hdytrfli.onigiri.settings.presentation.models.PreferenceSwitch
+import dev.hdytrfli.onigiri.ui.components.AppSwitch
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 
 @Composable
@@ -20,7 +20,7 @@ fun SettingsSwitchCard(
         modifier = modifier,
         onClick = onClick,
         trailing = {
-            Switch(
+            AppSwitch(
                 checked = preference.enabled && preference.value,
                 onCheckedChange = { onClick() },
                 enabled = preference.enabled,

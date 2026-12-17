@@ -22,6 +22,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.mediadetail.SubtitleSearch
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
@@ -116,6 +117,7 @@ fun DetailActionsMenu(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_ellipsis),
                         contentDescription = stringResource(CoreR.string.more_options),
+                        modifier = Modifier.size(AppIconSize),
                     )
                 }
             },
@@ -126,7 +128,7 @@ fun DetailActionsMenu(
         ) {
             if (showDisplayInfo) {
                 MenuActionItem(
-                    icon = CoreR.drawable.ic_tv_minimal,
+                    icon = CoreR.drawable.ic_flex_align_bottom,
                     label = stringResource(CoreR.string.display_info),
                     onClick = {
                         menuOpen = false
@@ -146,7 +148,7 @@ fun DetailActionsMenu(
             }
             if (showIdentify) {
                 MenuActionItem(
-                    icon = CoreR.drawable.ic_text_search,
+                    icon = CoreR.drawable.ic_file_search,
                     label = stringResource(CoreR.string.identify),
                     onClick = {
                         menuOpen = false
@@ -166,7 +168,7 @@ fun DetailActionsMenu(
             }
             if (showEditImages) {
                 MenuActionItem(
-                    icon = CoreR.drawable.ic_gallery_thumbnails,
+                    icon = CoreR.drawable.ic_colors,
                     label = stringResource(CoreR.string.edit_images),
                     onClick = {
                         menuOpen = false

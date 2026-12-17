@@ -15,4 +15,6 @@ data class PreferenceLongInput(
     @param:StringRes val prefixRes: Int? = null,
     @param:StringRes val suffixRes: Int? = null,
     val value: Long = -1L,
+    /** Backend milliseconds per displayed unit (e.g. 1000 for a value shown in seconds). */
+    val unitScale: Long = 1L,
 ) : Preference

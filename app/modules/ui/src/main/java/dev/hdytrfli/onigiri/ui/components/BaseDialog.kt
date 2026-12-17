@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -26,13 +27,14 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -113,12 +115,63 @@ internal fun useBottomSheetForPopups(): Boolean {
         configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 }
 
+/** Shared corner radius of the outer popup surface (bottom sheet / dialog card). */
+internal val PopupSurfaceRadius = 28.dp
+
+/** Compact drag indicator for bottom sheets: keeps the sheet header close to the top edge. */
+@Composable
+internal fun PopupSheetDragHandle() {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier.size(width = 32.dp, height = 4.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        shape = RoundedCornerShape(50),
+                    )
+        )
+    }
+}
+
 /** Dialog dim and bottom-sheet scrim share the same alpha for a consistent backdrop. */
 internal const val PopupScrimAlpha = 0.65f
 
 @Composable
 internal fun popupScrimColor(): Color =
     MaterialTheme.colorScheme.scrim.copy(alpha = PopupScrimAlpha)
+
+/**
+ * Phone-portrait bottom sheet built on Material 3's ModalBottomSheet: standard partial/full
+ * expansion, velocity-aware drag gestures, content-first nested scrolling (dragging down past the
+ * top of the content dismisses the sheet), edge-to-edge insets and accessibility support.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PopupBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        sheetState = sheetState,
+        dragHandle = { PopupSheetDragHandle() },
+        shape =
+            RoundedCornerShape(
+                topStart = PopupSurfaceRadius,
+                topEnd = PopupSurfaceRadius,
+            ),
+        scrimColor = popupScrimColor(),
+        containerColor = MaterialTheme.colorScheme.background,
+        tonalElevation = 0.dp,
+        content = content,
+    )
+}
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -131,16 +184,7 @@ private fun BaseDialogImpl(
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
     if (useBottomSheetForPopups()) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            dragHandle = null,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            scrimColor = popupScrimColor(),
-            containerColor = MaterialTheme.colorScheme.background,
-            tonalElevation = 0.dp,
-        ) {
+        PopupBottomSheet(onDismissRequest = onDismiss) {
             SheetDialogContent(
                 title = title,
                 description = description,
@@ -161,7 +205,7 @@ private fun BaseDialogImpl(
                     Modifier.fillMaxWidth()
                         .weight(1f, fill = false)
                         .heightIn(max = Dimens.dialogCompactMaxHeight),
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(PopupSurfaceRadius),
                 colors =
                     CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
             ) {
@@ -207,7 +251,12 @@ private fun SheetDialogContent(
 ) {
     val hasActions = negativeButton != null || positiveButton != null
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = if (hasActions) 0.dp else 24.dp)) {
-        DialogHeader(title = title, description = description, sheet = true)
+        DialogHeader(
+            title = title,
+            description = description,
+            sheet = true,
+            hasDragHandle = true,
+        )
         if (content != null) {
             Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 CompositionLocalProvider(LocalSheetOptionRow provides true) {
@@ -252,32 +301,42 @@ private fun SheetDialogContent(
 }
 
 @Composable
-internal fun DialogHeader(title: String, description: String?, sheet: Boolean = false) {
+internal fun DialogHeader(
+    title: String,
+    description: String?,
+    sheet: Boolean = false,
+    hasDragHandle: Boolean = false,
+) {
     Column(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(
                     start = 24.dp,
                     end = 24.dp,
-                    top = if (sheet) 24.dp else 20.dp,
+                    top =
+                        when {
+                            hasDragHandle -> 8.dp
+                            sheet -> 24.dp
+                            else -> 20.dp
+                        },
                     bottom = if (sheet) 16.dp else 20.dp,
                 )
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (sheet) FontWeight.SemiBold else null,
+            style = MaterialTheme.typography.titleMedium.asLabelStyle(),
         )
         if (!description.isNullOrBlank() && description != title) {
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(LabelSublabelDefaults.Gap)
             Text(
                 text = description,
                 style =
-                    if (sheet) {
-                        MaterialTheme.typography.bodyMedium
-                    } else {
-                        MaterialTheme.typography.bodySmall
-                    },
+                    (if (sheet) {
+                            MaterialTheme.typography.bodyMedium
+                        } else {
+                            MaterialTheme.typography.bodySmall
+                        })
+                        .asSublabelStyle(),
                 color =
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(
                         alpha = if (sheet) 0.85f else 1f

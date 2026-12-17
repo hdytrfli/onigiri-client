@@ -67,7 +67,6 @@ fun SettingsSelectCard(
                 availableLabel = stringResource(CoreR.string.available),
                 suggestedCodes = preference.suggestedValues,
                 notSetLabel = notSetString.takeIf { preference.optionsIncludeNull },
-                optionIcon = CoreR.drawable.ic_lucide_languages,
                 onSelect = { value ->
                     showDialog = false
                     onUpdate(value)

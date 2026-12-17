@@ -1,6 +1,7 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,6 +15,7 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 
 /**
@@ -38,6 +40,7 @@ fun ParentNavMenu(
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_tv),
                     contentDescription = stringResource(CoreR.string.shows_label),
+                    modifier = Modifier.size(AppIconSize),
                 )
             },
         )
@@ -57,7 +60,7 @@ fun ParentNavMenu(
             if (onSeasonClick != null) {
                 MenuActionItem(
                     label = stringResource(CoreR.string.season_detail),
-                    icon = CoreR.drawable.ic_library,
+                    icon = CoreR.drawable.ic_tv,
                     onClick = {
                         expanded = false
                         onSeasonClick()

@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -28,7 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.components.LocalSheetOptionRow
 import dev.hdytrfli.onigiri.ui.components.OptionRowDefaults
+import dev.hdytrfli.onigiri.ui.theme.actionLabel
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
+import dev.hdytrfli.onigiri.ui.utils.pressHighlight
 
 /**
  * A selectable option row for settings dialogs, matching the shared option row's layout with a
@@ -44,6 +48,7 @@ internal fun SettingsOptionRow(
     role: Role? = null,
 ) {
     val sheet = LocalSheetOptionRow.current
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
@@ -56,7 +61,14 @@ internal fun SettingsOptionRow(
                         Modifier
                     }
                 )
-                .selectable(selected = selected, role = role, onClick = onClick)
+                .pressHighlight(interactionSource)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = role,
+                    onClick = onClick,
+                )
                 .padding(
                     horizontal =
                         if (sheet) {
@@ -73,13 +85,13 @@ internal fun SettingsOptionRow(
                 painter = painterResource(iconDrawableId),
                 contentDescription = null,
                 modifier = Modifier.size(OptionRowDefaults.IconSize),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                tint = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.width(OptionRowDefaults.IconSpacing))
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.actionLabel,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

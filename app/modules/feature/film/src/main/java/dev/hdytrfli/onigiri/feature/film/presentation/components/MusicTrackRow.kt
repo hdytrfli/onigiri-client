@@ -2,10 +2,12 @@ package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,8 +39,20 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.utils.pressScale
+import java.util.UUID
+
+enum class MusicRowActionGroup {
+    Actions,
+    Navigation,
+}
 
 /** One action in a [MusicTrackRow]'s dropdown menu. */
 data class MusicRowAction(
@@ -47,6 +61,7 @@ data class MusicRowAction(
     val enabled: Boolean = true,
     val iconTint: Color? = null,
     val dismissOnClick: Boolean = true,
+    val group: MusicRowActionGroup = MusicRowActionGroup.Actions,
     val onClick: () -> Unit,
 )
 
@@ -66,8 +81,14 @@ fun MusicTrackRow(
     dragging: Boolean = false,
     trailingText: String? = null,
     trailingDivider: Boolean = false,
+    songId: UUID? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val requestMusicActions = LocalMusicActionsRequest.current
+    val resolvedOnLongClick: (() -> Unit)? =
+        onLongClick ?: songId?.let { id -> { requestMusicActions(MusicActionTarget.Song(id)) } }
 
     Column(
         modifier =
@@ -83,7 +104,19 @@ fun MusicTrackRow(
             modifier =
                 Modifier.fillMaxWidth()
                     .height(72.dp)
-                    .clickable(onClick = onClick)
+                    .pressScale(interactionSource, enabled = !dragging, pressedScale = 0.97f)
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                        onLongClick = {
+                            if (resolvedOnLongClick != null) {
+                                resolvedOnLongClick()
+                            } else if (actions.isNotEmpty()) {
+                                menuExpanded = true
+                            }
+                        },
+                    )
                     .padding(horizontal = MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -106,6 +139,7 @@ fun MusicTrackRow(
                         painter = painterResource(CoreR.drawable.ic_music),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 }
                 if (isCurrent) {
@@ -116,7 +150,7 @@ fun MusicTrackRow(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_play),
                         contentDescription = stringResource(FilmR.string.music_now_playing),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(AppIconSize),
                         tint = Color.White,
                     )
                 }
@@ -127,13 +161,14 @@ fun MusicTrackRow(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.asLabelStyle(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(LabelSublabelDefaults.Gap)
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -158,26 +193,62 @@ fun MusicTrackRow(
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_ellipsis),
                                 contentDescription = stringResource(CoreR.string.more_options),
+                                modifier = Modifier.size(AppIconSize),
                             )
                         },
                     )
+                    val grouped = actions.any { it.group == MusicRowActionGroup.Navigation }
                     AppDropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
+                        grouped = grouped,
                     ) {
-                        actions.forEach { action ->
-                            MenuActionItem(
-                                label = action.label,
-                                icon = action.icon,
-                                enabled = action.enabled,
-                                iconTint = action.iconTint,
-                                onClick = {
-                                    if (action.dismissOnClick) {
-                                        menuExpanded = false
+                        if (grouped) {
+                            MusicRowActionGroup.entries.forEach { group ->
+                                val groupActions = actions.filter { it.group == group }
+                                if (groupActions.isNotEmpty()) {
+                                    SheetGroup(
+                                        label =
+                                            stringResource(
+                                                if (group == MusicRowActionGroup.Actions) {
+                                                    CoreR.string.item_actions_group
+                                                } else {
+                                                    CoreR.string.item_navigation_group
+                                                }
+                                            )
+                                    ) {
+                                        groupActions.forEach { action ->
+                                            MenuActionItem(
+                                                label = action.label,
+                                                icon = action.icon,
+                                                enabled = action.enabled,
+                                                iconTint = action.iconTint,
+                                                onClick = {
+                                                    if (action.dismissOnClick) {
+                                                        menuExpanded = false
+                                                    }
+                                                    action.onClick()
+                                                },
+                                            )
+                                        }
                                     }
-                                    action.onClick()
-                                },
-                            )
+                                }
+                            }
+                        } else {
+                            actions.forEach { action ->
+                                MenuActionItem(
+                                    label = action.label,
+                                    icon = action.icon,
+                                    enabled = action.enabled,
+                                    iconTint = action.iconTint,
+                                    onClick = {
+                                        if (action.dismissOnClick) {
+                                            menuExpanded = false
+                                        }
+                                        action.onClick()
+                                    },
+                                )
+                            }
                         }
                     }
                 }

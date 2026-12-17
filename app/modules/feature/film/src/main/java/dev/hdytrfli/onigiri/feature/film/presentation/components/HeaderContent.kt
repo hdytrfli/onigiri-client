@@ -22,6 +22,9 @@ import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidShow
+import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.asLabelStyle
+import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
 import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
@@ -150,18 +153,18 @@ fun HeaderFacts(
         if (!titleLine.isNullOrBlank()) {
             Text(
                 text = titleLine,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.asLabelStyle(),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                 textAlign = textAlign,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+            Spacer(LabelSublabelDefaults.Gap)
         }
         if (facts.isNotBlank()) {
             Text(
                 text = facts,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                 textAlign = textAlign,
             )
@@ -196,7 +199,6 @@ fun BoxScope.ItemHeaderContent(
     labels: List<String>? = null,
     ageRating: String? = null,
     rating: Float? = null,
-    onShuffleClick: (() -> Unit)? = null,
     playLabel: String? = null,
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
@@ -228,7 +230,6 @@ fun BoxScope.ItemHeaderContent(
             onPlayClick = onPlayClick,
             onMarkAsPlayedClick = onMarkAsPlayedClick,
             onMarkAsFavoriteClick = onMarkAsFavoriteClick,
-            onShuffleClick = onShuffleClick,
             playLabel = playLabel,
             playIconRes = playIconRes,
             canPlay = canPlay,

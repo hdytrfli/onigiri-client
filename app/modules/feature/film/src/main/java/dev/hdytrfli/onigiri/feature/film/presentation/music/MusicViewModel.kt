@@ -3,6 +3,10 @@ package dev.hdytrfli.onigiri.feature.film.presentation.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toFindroidMusicFavorite
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
@@ -50,9 +54,34 @@ constructor(
     private val appPreferences: AppPreferences,
     private val playerManager: MusicPlayerManager,
     private val swrStore: dev.hdytrfli.onigiri.swr.SwrStore,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MusicState())
     val state = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                val favorite = patch.favorite ?: return@collect
+                _state.update { s ->
+                    s.copy(
+                        songs =
+                            s.songs.map {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                        albums =
+                            s.albums.map {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                        artists =
+                            s.artists.map {
+                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            },
+                    )
+                }
+            }
+        }
+    }
 
     /** Changes only when the playing track changes, not on every progress tick. */
     val currentSongId =
@@ -226,6 +255,24 @@ constructor(
         }
     }
 
+    fun playAlbum(albumId: java.util.UUID, shuffle: Boolean = false) {
+        viewModelScope.launch {
+            val songs = repository.getMusicSongs(albumId)
+            if (songs.isNotEmpty()) {
+                playerManager.playSongs(songs = songs, shuffle = shuffle)
+            }
+        }
+    }
+
+    fun playArtist(artistId: java.util.UUID, shuffle: Boolean = false) {
+        viewModelScope.launch {
+            val songs = repository.getMusicSongsByArtist(artistId)
+            if (songs.isNotEmpty()) {
+                playerManager.playSongs(songs = songs, shuffle = shuffle)
+            }
+        }
+    }
+
     fun playNext(songId: java.util.UUID) {
         _state.value.songs
             .firstOrNull { it.id == songId }
@@ -240,26 +287,126 @@ constructor(
 
     fun toggleFavorite(songId: java.util.UUID) {
         val song = _state.value.songs.firstOrNull { it.id == songId } ?: return
+        val favorite = !song.favorite
+        val updated = song.copy(favorite = favorite)
+        _state.update { state ->
+            state.copy(songs = state.songs.map { if (it.id == songId) updated else it })
+        }
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = songId,
+                favorite = favorite,
+                item = updated.toFindroidMusicFavorite(),
+            ),
+        )
         viewModelScope.launch {
-            val favorite = !song.favorite
-            runCatching {
-                if (favorite) {
-                    repository.markAsFavorite(songId)
-                } else {
-                    repository.unmarkAsFavorite(songId)
-                }
+            val result = runCatching {
+                if (favorite) repository.markAsFavorite(songId)
+                else repository.unmarkAsFavorite(songId)
             }
-                .onSuccess {
-                    _state.update { state ->
-                        state.copy(
-                            songs =
-                                state.songs.map {
-                                    if (it.id == songId) it.copy(favorite = favorite) else it
-                                }
-                        )
-                    }
-                    swrStore.invalidateMediaLists()
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                val reverted = song.copy(favorite = !favorite)
+                _state.update { state ->
+                    state.copy(songs = state.songs.map { if (it.id == songId) reverted else it })
                 }
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = songId,
+                        favorite = !favorite,
+                        item = reverted.toFindroidMusicFavorite(),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun toggleAlbumFavorite(albumId: java.util.UUID) {
+        val album = _state.value.albums.firstOrNull { it.id == albumId } ?: return
+        val favorite = !album.favorite
+        val updated = album.copy(favorite = favorite)
+        _state.update { state ->
+            state.copy(albums = state.albums.map { if (it.id == albumId) updated else it })
+        }
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = albumId,
+                favorite = favorite,
+                item = updated.toFindroidMusicFavorite(),
+            ),
+        )
+        viewModelScope.launch {
+            val result = runCatching {
+                if (favorite) repository.markAsFavorite(albumId)
+                else repository.unmarkAsFavorite(albumId)
+            }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                val reverted = album.copy(favorite = !favorite)
+                _state.update { state ->
+                    state.copy(albums = state.albums.map { if (it.id == albumId) reverted else it })
+                }
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = albumId,
+                        favorite = !favorite,
+                        item = reverted.toFindroidMusicFavorite(),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun toggleArtistFavorite(artistId: java.util.UUID) {
+        val artist = _state.value.artists.firstOrNull { it.id == artistId } ?: return
+        val favorite = !artist.favorite
+        val updated = artist.copy(favorite = favorite)
+        _state.update { state ->
+            state.copy(artists = state.artists.map { if (it.id == artistId) updated else it })
+        }
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = artistId,
+                favorite = favorite,
+                item = updated.toFindroidMusicFavorite(),
+            ),
+        )
+        viewModelScope.launch {
+            val result = runCatching {
+                if (favorite) repository.markAsFavorite(artistId)
+                else repository.unmarkAsFavorite(artistId)
+            }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                val reverted = artist.copy(favorite = !favorite)
+                _state.update { state ->
+                    state.copy(
+                        artists = state.artists.map { if (it.id == artistId) reverted else it }
+                    )
+                }
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = artistId,
+                        favorite = !favorite,
+                        item = reverted.toFindroidMusicFavorite(),
+                    ),
+                )
+            }
         }
     }
 

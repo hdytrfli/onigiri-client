@@ -3,6 +3,11 @@ package dev.hdytrfli.onigiri.feature.film.presentation.book
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
+import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
+import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
+import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailUiState
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
@@ -42,11 +47,20 @@ constructor(
     private val appPreferences: AppPreferences,
     private val swrStore: SwrStore,
     private val playerManager: MusicPlayerManager,
+    private val mediaStateSync: MediaStateSync,
 ) : ViewModel() {
     private val _state = MutableStateFlow(BookDetailState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+
+    init {
+        viewModelScope.launch {
+            mediaStateSync.patches.collect { patch ->
+                _state.update { s -> s.copy(item = s.item.patched(patch)) }
+            }
+        }
+    }
 
     /** Seed state during composition so cached pages never show the skeleton. */
     fun seed(bookId: UUID) {
@@ -118,27 +132,42 @@ constructor(
     }
 
     fun setPlayed(bookId: UUID, played: Boolean) {
-        _state.update { s ->
-            s.copy(item = s.item?.copy(played = played, playbackPositionTicks = 0))
-        }
-        _state.value.item?.let { DetailPreviewCache.put(it) }
+        updateBook(bookId, played = played)
+    }
+
+    fun setFavorite(bookId: UUID, favorite: Boolean) {
+        updateBook(bookId, favorite = favorite)
+    }
+
+    private fun updateBook(
+        bookId: UUID,
+        played: Boolean? = null,
+        favorite: Boolean? = null,
+    ) {
+        val basePatch =
+            ItemPatch(
+                itemId = bookId,
+                played = played,
+                favorite = favorite,
+                resetPlaybackPosition = played == true,
+            )
+        val updated = _state.value.item?.withPatch(basePatch) as? FindroidBook
+        val patch = basePatch.copy(item = updated)
+        _state.update { s -> s.copy(item = updated) }
+        updated?.let { DetailPreviewCache.put(it) }
+        propagateItemUpdate(swrStore, mediaStateSync, patch)
         update {
-            if (played) repository.markAsPlayed(bookId) else repository.markAsUnplayed(bookId)
-            if (played) {
+            if (played == true) repository.markAsPlayed(bookId)
+            else if (played == false) repository.markAsUnplayed(bookId)
+            else if (favorite == true) repository.markAsFavorite(bookId)
+            else if (favorite == false) repository.unmarkAsFavorite(bookId)
+            if (played == true) {
                 appPreferences.sharedPreferences
                     .edit()
                     .remove("reader_locator_$bookId")
                     .remove("reader_page_count_$bookId")
                     .apply()
             }
-        }
-    }
-
-    fun setFavorite(bookId: UUID, favorite: Boolean) {
-        _state.update { s -> s.copy(item = s.item?.copy(favorite = favorite)) }
-        _state.value.item?.let { DetailPreviewCache.put(it) }
-        update {
-            if (favorite) repository.markAsFavorite(bookId) else repository.unmarkAsFavorite(bookId)
         }
     }
 

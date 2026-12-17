@@ -6,11 +6,10 @@ import dev.hdytrfli.onigiri.core.R as CoreR
 data class CollectionSection(val id: Int, val name: UiText, var items: List<FindroidItem>)
 
 /**
- * Splits a flat item list into the Movies, Shows, Seasons and Episodes sections shared by the
- * Favorites and Downloads pages, so both group content the same way: every kind gets its own header
- * and the grid can give episodes their 16:9 thumbnail density while the poster kinds keep the
- * poster grid, and empty sections are dropped so a page that holds only one kind of item shows a
- * single header.
+ * Splits a flat item list into the Movies, Shows, Episodes, Books, Audiobooks, Songs, Albums,
+ * Artists and Collections sections shared by the Favorites and Downloads pages, in the same order
+ * as global search. Every kind gets its own header and the grid gives episodes their 16:9 thumbnail
+ * density while poster kinds keep the poster grid; empty sections are dropped.
  */
 fun mediaSections(items: List<FindroidItem>): List<CollectionSection> {
     if (items.isEmpty()) return emptyList()
@@ -19,17 +18,65 @@ fun mediaSections(items: List<FindroidItem>): List<CollectionSection> {
     val albums = music.filter { it.kind == MusicFavoriteKind.Album }
     val artists = music.filter { it.kind == MusicFavoriteKind.Artist }
     val episodes = items.filter { it is FindroidEpisode }
-    val seasons = items.filter { it is FindroidSeason }
-    val shows = items.filter { it is FindroidShow }
-    val books = items.filter { it is FindroidBook }
+    val shows = items.filter { it is FindroidShow || it is FindroidSeason }
+    val books = items.filter { it is FindroidBook && !it.isAudiobook }
+    val audiobooks = items.filter { it is FindroidBook && it.isAudiobook }
+    val collections = items.filter { it is FindroidBoxSet || it is FindroidCollection }
     val movies = items.filterNot {
         it is FindroidShow ||
             it is FindroidSeason ||
             it is FindroidEpisode ||
             it is FindroidBook ||
-            it is FindroidMusicFavorite
+            it is FindroidMusicFavorite ||
+            it is FindroidBoxSet ||
+            it is FindroidCollection
     }
     return buildList {
+        if (movies.isNotEmpty()) {
+            add(
+                CollectionSection(
+                    id = Constants.FAVORITE_TYPE_MOVIES,
+                    name = UiText.StringResource(CoreR.string.movies_label),
+                    items = movies,
+                )
+            )
+        }
+        if (shows.isNotEmpty()) {
+            add(
+                CollectionSection(
+                    id = Constants.FAVORITE_TYPE_SHOWS,
+                    name = UiText.StringResource(CoreR.string.shows_label),
+                    items = shows,
+                )
+            )
+        }
+        if (episodes.isNotEmpty()) {
+            add(
+                CollectionSection(
+                    id = Constants.FAVORITE_TYPE_EPISODES,
+                    name = UiText.StringResource(CoreR.string.episodes_label),
+                    items = episodes,
+                )
+            )
+        }
+        if (books.isNotEmpty()) {
+            add(
+                CollectionSection(
+                    id = Constants.FAVORITE_TYPE_BOOKS,
+                    name = UiText.StringResource(CoreR.string.books_label),
+                    items = books,
+                )
+            )
+        }
+        if (audiobooks.isNotEmpty()) {
+            add(
+                CollectionSection(
+                    id = Constants.FAVORITE_TYPE_AUDIOBOOKS,
+                    name = UiText.StringResource(CoreR.string.audiobooks_label),
+                    items = audiobooks,
+                )
+            )
+        }
         if (songs.isNotEmpty()) {
             add(
                 CollectionSection(
@@ -57,48 +104,12 @@ fun mediaSections(items: List<FindroidItem>): List<CollectionSection> {
                 )
             )
         }
-        if (books.isNotEmpty()) {
+        if (collections.isNotEmpty()) {
             add(
                 CollectionSection(
-                    id = Constants.FAVORITE_TYPE_BOOKS,
-                    name = UiText.StringResource(CoreR.string.books_label),
-                    items = books,
-                )
-            )
-        }
-        if (movies.isNotEmpty()) {
-            add(
-                CollectionSection(
-                    id = Constants.FAVORITE_TYPE_MOVIES,
-                    name = UiText.StringResource(CoreR.string.movies_label),
-                    items = movies,
-                )
-            )
-        }
-        if (shows.isNotEmpty()) {
-            add(
-                CollectionSection(
-                    id = Constants.FAVORITE_TYPE_SHOWS,
-                    name = UiText.StringResource(CoreR.string.shows_label),
-                    items = shows,
-                )
-            )
-        }
-        if (seasons.isNotEmpty()) {
-            add(
-                CollectionSection(
-                    id = Constants.FAVORITE_TYPE_SEASONS,
-                    name = UiText.StringResource(CoreR.string.seasons),
-                    items = seasons,
-                )
-            )
-        }
-        if (episodes.isNotEmpty()) {
-            add(
-                CollectionSection(
-                    id = Constants.FAVORITE_TYPE_EPISODES,
-                    name = UiText.StringResource(CoreR.string.episodes_label),
-                    items = episodes,
+                    id = Constants.FAVORITE_TYPE_COLLECTIONS,
+                    name = UiText.StringResource(CoreR.string.collections_label),
+                    items = collections,
                 )
             )
         }

@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.R as AppR
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.settings.domain.SubtitleFonts
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
 import dev.hdytrfli.onigiri.ui.components.PageTopBar
 import dev.hdytrfli.onigiri.ui.components.SkeletonBox
@@ -286,7 +286,7 @@ private fun FontRow(
                 .pressScale(interactionSource, pressedScale = 0.985f)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = null,
                 ) {
                     onSelect(font)
                 }
@@ -313,6 +313,7 @@ private fun FontRow(
                     painter = painterResource(CoreR.drawable.ic_check),
                     contentDescription = stringResource(AppR.string.subtitle_font_selected),
                     tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(AppIconSize),
                 )
             }
         }

@@ -23,15 +23,12 @@ enum class HomeSearchGroupType {
     MOVIES,
     SHOWS,
     EPISODES,
-    SEASONS,
     BOOKS,
     AUDIOBOOKS,
     SONGS,
     ALBUMS,
     ARTISTS,
-    PLAYLISTS,
     COLLECTIONS,
-    VIDEOS,
 }
 
 data class HomeSearchResult(
@@ -166,19 +163,12 @@ private fun BaseItemKind?.toGroupType(): HomeSearchGroupType? =
         BaseItemKind.MOVIE -> HomeSearchGroupType.MOVIES
         BaseItemKind.SERIES -> HomeSearchGroupType.SHOWS
         BaseItemKind.EPISODE -> HomeSearchGroupType.EPISODES
-        BaseItemKind.SEASON -> HomeSearchGroupType.SEASONS
+        BaseItemKind.SEASON -> HomeSearchGroupType.SHOWS
         BaseItemKind.BOOK -> HomeSearchGroupType.BOOKS
         BaseItemKind.AUDIO_BOOK -> HomeSearchGroupType.AUDIOBOOKS
         BaseItemKind.AUDIO -> HomeSearchGroupType.SONGS
         BaseItemKind.MUSIC_ALBUM -> HomeSearchGroupType.ALBUMS
         BaseItemKind.MUSIC_ARTIST -> HomeSearchGroupType.ARTISTS
-        BaseItemKind.PLAYLIST -> HomeSearchGroupType.PLAYLISTS
         BaseItemKind.BOX_SET -> HomeSearchGroupType.COLLECTIONS
-        BaseItemKind.VIDEO,
-        BaseItemKind.MUSIC_VIDEO,
-        BaseItemKind.TRAILER,
-        BaseItemKind.PROGRAM,
-        BaseItemKind.LIVE_TV_PROGRAM,
-        BaseItemKind.RECORDING -> HomeSearchGroupType.VIDEOS
         else -> null
     }

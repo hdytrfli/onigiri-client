@@ -58,7 +58,7 @@
                 android:background="@drawable/transparent_circle_background"
                 android:contentDescription="@string/player_controls_stats"
                 android:padding="12dp"
-                android:src="@drawable/ic_timer"
+                android:src="@drawable/ic_line_chart_up_05"
                 app:tint="@android:color/white" />
 
             <ImageButton
@@ -69,7 +69,7 @@
                 android:background="@drawable/transparent_circle_background"
                 android:contentDescription="@string/player_controls_lock_gestures"
                 android:padding="12dp"
-                android:src="@drawable/ic_circle"
+                android:src="@drawable/ic_mouse"
                 android:visibility="gone"
                 app:tint="@android:color/white" />
 
@@ -103,7 +103,7 @@
                 android:background="@drawable/transparent_circle_background"
                 android:contentDescription="@string/player_controls_options"
                 android:padding="12dp"
-                android:src="@drawable/ic_lucide_text_initial"
+                android:src="@drawable/ic_case_sensitive"
                 app:tint="@android:color/white" />
 
             <ImageButton

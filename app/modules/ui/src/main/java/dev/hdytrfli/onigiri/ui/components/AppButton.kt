@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.OnScrim
+import dev.hdytrfli.onigiri.ui.theme.actionLabel
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.pressScale
@@ -200,7 +201,7 @@ private fun AppButtonImpl(
 
         CompositionLocalProvider(
             LocalContentColor provides shownContentColor,
-            LocalTextStyle provides MaterialTheme.typography.labelLarge,
+            LocalTextStyle provides MaterialTheme.typography.actionLabel,
         ) {
             Row(
                 modifier =
@@ -301,6 +302,7 @@ private fun AppButtonPreview() {
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_play),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                     Text("Play")
                 },
@@ -312,7 +314,7 @@ private fun AppButtonPreview() {
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_tune),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )

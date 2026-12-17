@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import dev.hdytrfli.onigiri.settings.presentation.models.PreferenceStepper
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
@@ -55,6 +57,7 @@ fun SettingsStepperCard(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_minus_fat),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )
@@ -91,6 +94,7 @@ fun SettingsStepperCard(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_plus),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
             )

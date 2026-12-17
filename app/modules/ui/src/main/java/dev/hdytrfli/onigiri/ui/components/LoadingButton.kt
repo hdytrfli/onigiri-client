@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
@@ -25,7 +24,7 @@ fun LoadingButton(
             AppRotatingLoader(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 modifier =
-                    Modifier.size(24.dp)
+                    Modifier.size(AppIconSize)
                         .align(Alignment.CenterStart)
                         .offset(x = MaterialTheme.spacings.small),
             )

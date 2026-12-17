@@ -14,7 +14,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,6 +69,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppDropdownMenu
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppTextField
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
@@ -128,6 +128,7 @@ fun ProfilePickerScreen(
                             painter = painterResource(CoreR.drawable.ic_server),
                             contentDescription =
                                 stringResource(SettingsR.string.settings_change_server),
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                 },
@@ -665,6 +666,7 @@ private fun ProfileCard(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_ellipsis),
                             contentDescription = stringResource(R.string.profile_options),
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                     AppDropdownMenu(
@@ -806,7 +808,7 @@ private fun AddProfileCard(
                     .background(Color.White.copy(alpha = 0.14f))
                     .clickable(
                         interactionSource = interactionSource,
-                        indication = LocalIndication.current,
+                        indication = null,
                         onClick = onClick,
                     ),
             contentAlignment = Alignment.Center,

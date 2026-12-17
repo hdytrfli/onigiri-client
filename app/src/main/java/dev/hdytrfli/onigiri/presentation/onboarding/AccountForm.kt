@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.presentation.onboarding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonSize
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppTextField
 import dev.hdytrfli.onigiri.ui.components.LoadingButton
 import dev.hdytrfli.onigiri.ui.theme.OnScrimSecondary
@@ -56,6 +58,7 @@ fun AccountForm(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_user),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
                 enabled = !isLoggingIn,
@@ -76,6 +79,7 @@ fun AccountForm(
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_lock),
                         contentDescription = null,
+                        modifier = Modifier.size(AppIconSize),
                     )
                 },
                 trailingContent = {
@@ -91,6 +95,7 @@ fun AccountForm(
                                     else CoreR.drawable.ic_eye
                                 ),
                             contentDescription = null,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                 },

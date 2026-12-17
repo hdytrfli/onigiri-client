@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +23,7 @@ import dev.hdytrfli.onigiri.models.VideoMetadata
 import dev.hdytrfli.onigiri.ui.preview.dummyVideoMetadata
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun VideoMetadataBar(videoMetadata: VideoMetadata) {
@@ -55,6 +58,7 @@ fun VideoMetadataBarItem(text: String, @DrawableRes icon: Int? = null) {
         modifier =
             Modifier.clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .heightIn(min = 24.dp)
                 .padding(
                     horizontal = MaterialTheme.spacings.small,
                     vertical = MaterialTheme.spacings.extraSmall,
@@ -63,7 +67,12 @@ fun VideoMetadataBarItem(text: String, @DrawableRes icon: Int? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(painter = painterResource(icon), contentDescription = null)
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                // Keep badge icons in line with the label text so they never inflate the pill.
+                modifier = Modifier.size(14.dp),
+            )
         }
         Text(text = text, style = MaterialTheme.typography.labelMedium)
     }

@@ -48,6 +48,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.search.SearchState
 import dev.hdytrfli.onigiri.ui.components.AppButtonEffect
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.SkeletonBox
 import dev.hdytrfli.onigiri.ui.components.SkeletonLineShape
 import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
@@ -165,6 +166,7 @@ fun MediaSearchBar(
                                 Icon(
                                     painter = painterResource(CoreR.drawable.ic_arrow_left),
                                     contentDescription = null,
+                                    modifier = Modifier.size(AppIconSize),
                                 )
                             },
                         )
@@ -172,6 +174,7 @@ fun MediaSearchBar(
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_search),
                             contentDescription = null,
+                            modifier = Modifier.size(AppIconSize),
                         )
                     }
                 }
@@ -203,6 +206,7 @@ fun MediaSearchBar(
                                     Icon(
                                         painter = painterResource(CoreR.drawable.ic_x),
                                         contentDescription = null,
+                                        modifier = Modifier.size(AppIconSize),
                                     )
                                 },
                             )

@@ -136,7 +136,6 @@ constructor(
                                                     nameStringResource = R.string.app_language,
                                                     descriptionStringRes =
                                                         R.string.app_language_summary,
-                                                    iconDrawableId = R.drawable.ic_languages,
                                                     enabled =
                                                         Build.VERSION.SDK_INT >=
                                                             Build.VERSION_CODES.TIRAMISU,
@@ -1338,7 +1337,8 @@ constructor(
                                                         R.string.settings_request_timeout_summary,
                                                     backendPreference =
                                                         appPreferences.requestTimeout,
-                                                    suffixRes = R.string.ms,
+                                                    suffixRes = R.string.seconds_unit,
+                                                    unitScale = 1_000L,
                                                 ),
                                                 PreferenceLongInput(
                                                     nameStringResource =
@@ -1347,7 +1347,8 @@ constructor(
                                                         R.string.settings_connect_timeout_summary,
                                                     backendPreference =
                                                         appPreferences.connectTimeout,
-                                                    suffixRes = R.string.ms,
+                                                    suffixRes = R.string.seconds_unit,
+                                                    unitScale = 1_000L,
                                                 ),
                                                 PreferenceLongInput(
                                                     nameStringResource =
@@ -1356,7 +1357,8 @@ constructor(
                                                         R.string.settings_socket_timeout_summary,
                                                     backendPreference =
                                                         appPreferences.socketTimeout,
-                                                    suffixRes = R.string.ms,
+                                                    suffixRes = R.string.seconds_unit,
+                                                    unitScale = 1_000L,
                                                 ),
                                             ),
                                     )
@@ -1590,7 +1592,7 @@ constructor(
                                                     value =
                                                         appPreferences.getValue(
                                                             preference.backendPreference
-                                                        ),
+                                                        ) / preference.unitScale,
                                                 )
                                             }
                                             is PreferenceAction -> {
@@ -1708,7 +1710,7 @@ constructor(
                     is PreferenceLongInput ->
                         appPreferences.setValue(
                             action.preference.backendPreference,
-                            action.preference.value,
+                            action.preference.value * action.preference.unitScale,
                         )
                     is PreferenceSlider ->
                         appPreferences.setValue(
