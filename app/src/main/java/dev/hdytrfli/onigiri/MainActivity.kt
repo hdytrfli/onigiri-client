@@ -38,7 +38,6 @@ import dev.hdytrfli.onigiri.ui.utils.LocalImageSearchAllLanguages
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPredictiveBack
 import dev.hdytrfli.onigiri.ui.utils.LocalSetOfflineMode
-import dev.hdytrfli.onigiri.ui.utils.LocalShowMediaDetails
 import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
 import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
 import dev.hdytrfli.onigiri.viewmodels.MainViewModel
@@ -126,7 +125,6 @@ class MainActivity : AppCompatActivity() {
                                     profileLandscape = state.gridProfileLandscape,
                                 ),
                             LocalGridGap provides GridGapBase * state.gridGapScale,
-                            LocalShowMediaDetails provides state.showMediaDetails,
                             LocalImageSearchAllLanguages provides state.imageSearchAllLanguages,
                             LocalEpisodeShowBackdrop provides state.episodeShowBackdrop,
                             LocalUseOriginalTitles provides state.useOriginalTitles,

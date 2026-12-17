@@ -303,9 +303,6 @@
     <string name="settings_reader_word_spacing_summary">Extra space between words</string>
     <string name="settings_reader_letter_spacing">Letter spacing</string>
     <string name="settings_reader_letter_spacing_summary">Extra space between letters</string>
-    <string name="settings_group_media_details">Media details</string>
-    <string name="pref_show_media_details">Show by default</string>
-    <string name="pref_show_media_details_summary">Show the resolution, codecs and track list on item pages</string>
     <string name="pref_all_languages">All languages</string>
     <string name="pref_all_languages_summary">Search images in every language, not just the metadata language</string>
     <string name="pref_episode_backdrop">Episode backdrop</string>

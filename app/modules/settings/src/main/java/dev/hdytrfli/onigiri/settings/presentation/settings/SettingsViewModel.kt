@@ -283,14 +283,6 @@ constructor(
                                                     backendPreference =
                                                         appPreferences.showRecommendations,
                                                 ),
-                                                PreferenceSwitch(
-                                                    nameStringResource =
-                                                        R.string.pref_show_media_details,
-                                                    descriptionStringRes =
-                                                        R.string.pref_show_media_details_summary,
-                                                    backendPreference =
-                                                        appPreferences.showMediaDetails,
-                                                ),
                                                 PreferenceSelect(
                                                     nameStringResource =
                                                         R.string.pref_episode_backdrop,

@@ -104,11 +104,6 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         tabletUiMode ->
                         prefs.copy(tabletUiMode = tabletUiMode)
                     }
-                    .combine(appPreferences.observe(appPreferences.showMediaDetails)) {
-                        prefs,
-                        showMediaDetails ->
-                        prefs.copy(showMediaDetails = showMediaDetails)
-                    }
                     .combine(appPreferences.observe(appPreferences.imageSearchAllLanguages)) {
                         prefs,
                         allLanguages ->
@@ -195,7 +190,6 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         profileLoggedOut = flags.profileLoggedOut,
                         isOfflineMode = offlineMode,
                         contentSpacingScale = Constants.CONTENT_SPACING_SCALE,
-                        showMediaDetails = interfacePrefs.showMediaDetails,
                         imageSearchAllLanguages = interfacePrefs.imageSearchAllLanguages,
                         episodeShowBackdrop = interfacePrefs.episodeShowBackdrop,
                         useOriginalTitles = interfacePrefs.titleDisplayMode == "original",
@@ -234,7 +228,6 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val blurHash: Boolean,
         val predictiveBack: Boolean,
         val tabletUiMode: String?,
-        val showMediaDetails: Boolean = false,
         val imageSearchAllLanguages: Boolean = false,
         val episodeShowBackdrop: Boolean = false,
         val titleDisplayMode: String = "localized",
@@ -270,7 +263,6 @@ data class MainState(
     val profileLoggedOut: Boolean = false,
     val isOfflineMode: Boolean = false,
     val contentSpacingScale: Float = Constants.CONTENT_SPACING_SCALE,
-    val showMediaDetails: Boolean = false,
     val imageSearchAllLanguages: Boolean = false,
     val episodeShowBackdrop: Boolean = false,
     val useOriginalTitles: Boolean = false,
