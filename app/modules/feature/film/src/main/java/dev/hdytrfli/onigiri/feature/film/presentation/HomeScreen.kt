@@ -369,7 +369,6 @@ private fun HomeScreenLayout(
                                 HomeHeroCarousel(
                                     items = heroItems,
                                     onAction = onAction,
-                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         } else {
@@ -392,7 +391,6 @@ private fun HomeScreenLayout(
                                     onItemClick = { item ->
                                         onAction(HomeAction.OnItemClick(item))
                                     },
-                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -402,7 +400,6 @@ private fun HomeScreenLayout(
                                     section = section.homeSection,
                                     itemsPadding = itemsPadding,
                                     onAction = onAction,
-                                    modifier = Modifier.animateItem(),
                                     displayFields = state.displayFields,
                                 )
                             }
@@ -415,7 +412,6 @@ private fun HomeScreenLayout(
                                 view = view,
                                 itemsPadding = itemsPadding,
                                 onAction = onAction,
-                                modifier = Modifier.animateItem(),
                                 displayFields = state.displayFields,
                             )
                         }
@@ -425,7 +421,6 @@ private fun HomeScreenLayout(
                                     section = section.homeSection,
                                     itemsPadding = itemsPadding,
                                     onAction = onAction,
-                                    modifier = Modifier.animateItem(),
                                     displayFields = state.displayFields,
                                     gridSize = GridSize.POSTER,
                                     vertical = true,
@@ -439,7 +434,6 @@ private fun HomeScreenLayout(
                                     section = section.homeSection,
                                     itemsPadding = itemsPadding,
                                     onAction = onAction,
-                                    modifier = Modifier.animateItem(),
                                     displayFields = state.displayFields,
                                     gridSize = GridSize.POSTER,
                                     vertical = true,

@@ -88,9 +88,9 @@ fun HomeHeroCarousel(
 }
 
 /**
- * Slides between the artworks as the finger moves: the drag itself drives the offset, a flick
- * commits immediately, and a slower drag commits past a quarter of the width. The automatic advance
- * uses the same animation path, so it slides in like a user swipe.
+ * Crossfades the artwork while sliding the overlaid content horizontally as the finger moves: the
+ * drag drives both progress values, a flick commits immediately, and a slower drag commits past a
+ * quarter of the width. The automatic advance uses the same animation path, like a user swipe.
  */
 @Composable
 private fun SlidingHero(
@@ -166,6 +166,7 @@ private fun SlidingHero(
             progress > 0.001f -> items[(index - 1 + itemCount) % itemCount]
             else -> null
         }
+    val blend = abs(progress)
 
     Box(
         modifier =
@@ -205,13 +206,15 @@ private fun SlidingHero(
         HeroSlide(
             item = items[index],
             onAction = onAction,
-            slideOffset = progress,
+            backgroundAlpha = 1f - blend,
+            contentOffset = progress,
         )
         neighbor?.let {
             HeroSlide(
                 item = it,
                 onAction = onAction,
-                slideOffset = progress + if (progress < 0f) 1f else -1f,
+                backgroundAlpha = blend,
+                contentOffset = progress + if (progress < 0f) 1f else -1f,
             )
         }
 
@@ -235,8 +238,12 @@ private fun HeroSlide(
     item: FindroidItem,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
-    /** Horizontal offset in screen widths: 0 is centred, ±1 is fully off-screen. */
-    slideOffset: Float = 0f,
+    /**
+     * Opacity of the artwork layer; the incoming backdrop fades in as the outgoing one fades out.
+     */
+    backgroundAlpha: Float = 1f,
+    /** Horizontal offset of the overlaid content in screen widths: 0 centred, ±1 off-screen. */
+    contentOffset: Float = 0f,
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val configuration = LocalConfiguration.current
@@ -248,13 +255,21 @@ private fun HeroSlide(
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
     val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val heroClickSource = remember { MutableInteractionSource() }
-    Box(
-        modifier =
-            modifier.fillMaxWidth().pullOverscrollHeight(heroHeight).graphicsLayer {
-                translationX = slideOffset * size.width
-            }
-    ) {
-        Box(modifier = Modifier.fillMaxSize().clipToBounds().backdropScrim(backgroundColor, wide)) {
+    Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(heroHeight).clipToBounds()) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .graphicsLayer {
+                        alpha = backgroundAlpha
+                        // Parallax the artwork in the swipe direction while it crossfades. The
+                        // overscan scale keeps the moved edges covered, so no hard edge appears.
+                        translationX = contentOffset * size.width * HERO_BACKGROUND_PARALLAX
+                        scaleX = HERO_BACKGROUND_SCALE
+                        scaleY = HERO_BACKGROUND_SCALE
+                    }
+                    .clipToBounds()
+                    .backdropScrim(backgroundColor, wide)
+        ) {
             val backdrop = item.images.backdrop
             val context = LocalContext.current
             val placeholder =
@@ -292,18 +307,20 @@ private fun HeroSlide(
 
         CompositionLocalProvider(LocalHeaderWide provides wide) {
             // Exactly the same content as a detail header - title, facts, badges and actions - in
-            // the same bottom rail. Only the crossfade and the small parallax are hero-specific.
+            // the same bottom rail. Only the artwork crossfade and content slide are hero-specific.
             ItemHeaderContent(
                 item = item,
                 paddingStart = MaterialTheme.spacings.gutter,
                 paddingEnd = MaterialTheme.spacings.gutter,
                 modifier =
-                    Modifier.padding(bottom = HeaderRailHeight).clickable(
-                        interactionSource = heroClickSource,
-                        indication = null,
-                    ) {
-                        onAction(HomeAction.OnItemClick(item))
-                    },
+                    Modifier.graphicsLayer { translationX = contentOffset * size.width }
+                        .padding(bottom = HeaderRailHeight)
+                        .clickable(
+                            interactionSource = heroClickSource,
+                            indication = null,
+                        ) {
+                            onAction(HomeAction.OnItemClick(item))
+                        },
                 onPlayClick = { startFromBeginning ->
                     playbackLauncher.launch(
                         itemId = item.id,
@@ -331,6 +348,8 @@ private const val HERO_AUTO_SCROLL_MS = 7_000L
 private const val HERO_SLIDE_MS = 500
 private const val HERO_SETTLE_MS = 240
 private const val HERO_COMMIT_FRACTION = 0.25f
+private const val HERO_BACKGROUND_PARALLAX = 0.08f
+private const val HERO_BACKGROUND_SCALE = 1.2f
 private const val TABLET_MIN_WIDTH_DP = 600
 private val HERO_FLING_DP = 800.dp
 
