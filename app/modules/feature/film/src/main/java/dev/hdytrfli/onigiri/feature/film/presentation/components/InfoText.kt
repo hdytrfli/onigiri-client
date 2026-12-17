@@ -7,17 +7,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
+import dev.hdytrfli.onigiri.ui.theme.Yellow
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 private val InfoRowsResizeSpec =
@@ -44,9 +51,12 @@ fun InfoText(
         modifier = modifier.animateContentSize(animationSpec = InfoRowsResizeSpec),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
     ) {
-        if (genres.isNotEmpty()) {
-            InfoRow(label = genresLabel, value = genres.joinToString(", "))
-        }
+        genres
+            .filter { it.isNotBlank() }
+            .distinct()
+            .forEachIndexed { index, genre ->
+                InfoRow(label = if (index == 0) genresLabel else "", value = genre)
+            }
         director?.let { InfoRow(label = directorLabel, value = it.name) }
         // A film can credit a dozen writers; show the first and count the rest so the row stays
         // one line tall.
@@ -73,7 +83,7 @@ fun InfoText(
     }
 }
 
-private val LabelWidth = 96.dp
+private val LabelWidth = 150.dp
 
 /** Generic label/value metadata rows, shared by every detail page. */
 @Composable
@@ -90,18 +100,62 @@ fun InfoRows(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     }
 }
 
+/** Rating row using the same star + value treatment as the detail header badges. */
 @Composable
-private fun InfoRow(label: String, value: String) {
-    Row(verticalAlignment = Alignment.Top) {
+fun InfoRatingRow(
+    label: String,
+    rating: Float,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            modifier = Modifier.width(LabelWidth),
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+        Spacer(modifier = Modifier.width(MaterialTheme.spacings.medium))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_star),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = Yellow,
+            )
+            Text(
+                text = "%.1f".format(java.util.Locale.getDefault(), rating),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.width(MaterialTheme.spacings.medium))
         Text(
             text = value,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

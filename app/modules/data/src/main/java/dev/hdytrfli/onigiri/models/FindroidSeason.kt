@@ -45,6 +45,8 @@ data class FindroidSeason(
     val episodeCount: Int? = null,
     val originalLanguage: String? = null,
     val status: String? = null,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): FindroidSeason {
@@ -71,12 +73,14 @@ fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): Findro
         officialRating = officialRating,
         genres = genres.orEmpty(),
         tags = findroidTags(),
-        studios = findroidStudios(),
+        studios =
+            findroidStudios().ifEmpty { listOfNotNull(seriesStudio?.takeIf { it.isNotBlank() }) },
         providerIds = findroidProviderIds(),
         externalUrls = findroidExternalUrls(),
         productionLocations = findroidProductionLocations(),
         episodeCount = recursiveItemCount ?: childCount,
         status = status,
+        dateCreated = dateCreated.findroidValidDate(),
     )
 }
 

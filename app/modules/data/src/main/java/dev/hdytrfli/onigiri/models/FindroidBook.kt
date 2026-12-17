@@ -48,6 +48,8 @@ data class FindroidBook(
     val people: List<FindroidItemPerson> = emptyList(),
     /** Whether the in-app reader can open this book. */
     val isReadable: Boolean = true,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
 ) : FindroidItem
 
 suspend fun BaseItemDto.toFindroidBook(
@@ -90,11 +92,10 @@ suspend fun BaseItemDto.toFindroidBook(
         originalLanguage = sources.findroidOriginalLanguage(),
         officialRating = officialRating,
         communityRating = communityRating,
-        container =
-            container?.takeIf { it.isNotBlank() }
-                ?: path?.substringAfterLast('.', "")?.takeIf { it.isNotBlank() },
+        container = resolveContainer(container, path),
         people = people?.map { it.toFindroidPerson(jellyfinRepository) } ?: emptyList(),
         isReadable = isReadableBook(),
+        dateCreated = dateCreated.findroidValidDate(),
     )
 }
 

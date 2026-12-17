@@ -47,6 +47,8 @@ data class FindroidEpisode(
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter>,
     override val trickplayInfo: Map<String, FindroidTrickplayInfo>?,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
 ) : FindroidItem, FindroidSources
 
 suspend fun BaseItemDto.toFindroidEpisode(
@@ -83,7 +85,10 @@ suspend fun BaseItemDto.toFindroidEpisode(
             officialRating = officialRating,
             genres = genres.orEmpty(),
             originalLanguage = sources.findroidOriginalLanguage(),
-            studios = findroidStudios(),
+            studios =
+                findroidStudios().ifEmpty {
+                    listOfNotNull(seriesStudio?.takeIf { it.isNotBlank() })
+                },
             tags = findroidTags(),
             providerIds = findroidProviderIds(),
             externalUrls = findroidExternalUrls(),
@@ -94,6 +99,7 @@ suspend fun BaseItemDto.toFindroidEpisode(
             chapters = toFindroidChapters(),
             trickplayInfo =
                 trickplay?.mapValues { it.value[it.value.keys.max()]!!.toFindroidTrickplayInfo() },
+            dateCreated = dateCreated.findroidValidDate(),
         )
     } catch (_: NullPointerException) {
         null

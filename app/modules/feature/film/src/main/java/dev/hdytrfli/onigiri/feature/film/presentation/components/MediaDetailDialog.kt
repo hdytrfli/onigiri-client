@@ -1,53 +1,95 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
 import android.text.format.Formatter
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidChapter
 import dev.hdytrfli.onigiri.models.FindroidEpisode
-import dev.hdytrfli.onigiri.models.FindroidExternalUrl
+import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.models.FindroidMediaStream
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
-import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
 import dev.hdytrfli.onigiri.models.FindroidSourceType
 import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
+import dev.hdytrfli.onigiri.ui.components.AppIconButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.SheetGroupLabel
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
-import dev.hdytrfli.onigiri.ui.theme.actionLabel
+import dev.hdytrfli.onigiri.ui.theme.Radius
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PersonKind
 
@@ -78,20 +120,6 @@ data class MediaDetailSource(
     val streams: List<FindroidMediaStream> = emptyList(),
 )
 
-data class MediaDetailEntry(
-    val number: Int? = null,
-    val title: String,
-    val subtitle: String? = null,
-    val runtimeTicks: Long? = null,
-    val container: String? = null,
-    val audioCodec: String? = null,
-    val audioProfile: String? = null,
-    val audioChannels: Int? = null,
-    val audioChannelLayout: String? = null,
-    val audioSampleRate: Int? = null,
-    val audioBitrate: Int? = null,
-)
-
 data class MediaDetailInfo(
     val name: String,
     val kind: MediaDetailKind,
@@ -102,11 +130,16 @@ data class MediaDetailInfo(
     val episodeNumberEnd: Int? = null,
     val releaseDate: LocalDateTime? = null,
     val endDate: LocalDateTime? = null,
+    val dateCreated: LocalDateTime? = null,
     val year: Int? = null,
     val runtimeTicks: Long? = null,
     val status: String? = null,
     val officialRating: String? = null,
     val communityRating: Float? = null,
+    val criticRating: Float? = null,
+    val taglines: List<String> = emptyList(),
+    val airTime: String? = null,
+    val airDays: List<String> = emptyList(),
     val genres: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
     val studios: List<String> = emptyList(),
@@ -114,8 +147,10 @@ data class MediaDetailInfo(
     val originalLanguage: String? = null,
     val artistName: String? = null,
     val authors: List<String> = emptyList(),
+    val directors: List<String> = emptyList(),
+    val writers: List<String> = emptyList(),
+    val narrators: List<String> = emptyList(),
     val providerIds: Map<String, String> = emptyMap(),
-    val externalLinks: List<FindroidExternalUrl> = emptyList(),
     val seasonCount: Int? = null,
     val episodeCount: Int? = null,
     val itemCount: Int? = null,
@@ -125,9 +160,15 @@ data class MediaDetailInfo(
     val isReadable: Boolean? = null,
     val isAudiobook: Boolean? = null,
     val sources: List<MediaDetailSource> = emptyList(),
-    val entries: List<MediaDetailEntry> = emptyList(),
     val chapters: List<FindroidChapter> = emptyList(),
 )
+
+private fun List<FindroidItemPerson>.namesOf(type: PersonKind): List<String> = filter {
+    it.type == type
+}
+    .map { it.name }
+    .filter { it.isNotBlank() }
+    .distinct()
 
 fun FindroidMovie.toMediaDetailInfo(): MediaDetailInfo =
     MediaDetailInfo(
@@ -141,13 +182,17 @@ fun FindroidMovie.toMediaDetailInfo(): MediaDetailInfo =
         status = status,
         officialRating = officialRating,
         communityRating = communityRating,
+        criticRating = criticRating,
+        taglines = taglines,
         genres = genres,
         tags = tags,
         studios = studios,
         productionLocations = productionLocations,
         originalLanguage = originalLanguage,
         providerIds = providerIds,
-        externalLinks = externalUrls,
+        directors = people.namesOf(PersonKind.DIRECTOR),
+        writers = people.namesOf(PersonKind.WRITER),
+        dateCreated = dateCreated,
         sources = sources.map { it.toMediaDetailSource() },
         chapters = chapters,
     )
@@ -172,7 +217,9 @@ fun FindroidEpisode.toMediaDetailInfo(): MediaDetailInfo =
         productionLocations = productionLocations,
         originalLanguage = originalLanguage,
         providerIds = providerIds,
-        externalLinks = externalUrls,
+        directors = people.namesOf(PersonKind.DIRECTOR),
+        writers = people.namesOf(PersonKind.WRITER),
+        dateCreated = dateCreated,
         sources = sources.map { it.toMediaDetailSource() },
         chapters = chapters,
     )
@@ -189,13 +236,17 @@ fun FindroidShow.toMediaDetailInfo(): MediaDetailInfo =
         status = status,
         officialRating = officialRating,
         communityRating = communityRating,
+        airTime = airTime,
+        airDays = airDays,
         genres = genres,
         tags = tags,
         studios = studios,
         productionLocations = productionLocations,
         originalLanguage = originalLanguage,
         providerIds = providerIds,
-        externalLinks = externalUrls,
+        directors = people.namesOf(PersonKind.DIRECTOR),
+        writers = people.namesOf(PersonKind.WRITER),
+        dateCreated = dateCreated,
         seasonCount = seasonCount.takeIf { it > 0 } ?: seasons.size.takeIf { it > 0 },
         episodeCount = episodeCount,
     )
@@ -224,7 +275,7 @@ fun FindroidSeason.toMediaDetailInfo(
         productionLocations = productionLocations,
         originalLanguage = originalLanguage,
         providerIds = providerIds,
-        externalLinks = externalUrls,
+        dateCreated = dateCreated,
         episodeCount = episodes.size.takeIf { it > 0 } ?: episodeCount,
     )
 
@@ -251,11 +302,17 @@ fun FindroidBook.toMediaDetailInfo(): MediaDetailInfo {
         productionLocations = productionLocations,
         originalLanguage = originalLanguage,
         authors = bookAuthors,
+        narrators =
+            if (isAudiobook) {
+                people.namesOf(PersonKind.UNKNOWN).filterNot { it in bookAuthors }
+            } else {
+                emptyList()
+            },
         providerIds = providerIds,
-        externalLinks = externalUrls,
         container = container,
         isReadable = isReadable,
         isAudiobook = isAudiobook,
+        dateCreated = dateCreated,
         sources = sources.map { it.toMediaDetailSource() },
     )
 }
@@ -265,13 +322,20 @@ fun FindroidBoxSet.toMediaDetailInfo(): MediaDetailInfo =
         name = name,
         kind = MediaDetailKind.COLLECTION,
         originalTitle = originalTitle,
+        releaseDate = premiereDate,
+        year = productionYear,
         genres = genres,
+        tags = tags,
+        studios = studios,
+        productionLocations = productionLocations,
         officialRating = officialRating,
         communityRating = communityRating,
+        providerIds = providerIds,
         itemCount = itemCount.takeIf { it > 0 },
+        dateCreated = dateCreated,
     )
 
-fun FindroidMusicAlbum.toMediaDetailInfo(songs: List<FindroidMusicSong>): MediaDetailInfo =
+fun FindroidMusicAlbum.toMediaDetailInfo(): MediaDetailInfo =
     MediaDetailInfo(
         name = name,
         kind = MediaDetailKind.ALBUM,
@@ -283,24 +347,8 @@ fun FindroidMusicAlbum.toMediaDetailInfo(songs: List<FindroidMusicSong>): MediaD
         studios = studios,
         artistName = artistName,
         providerIds = providerIds,
-        externalLinks = externalUrls,
-        songCount = songCount ?: songs.size.takeIf { it > 0 },
-        entries =
-            songs.map { song ->
-                MediaDetailEntry(
-                    number = song.indexNumber,
-                    title = song.name,
-                    subtitle = song.artistName,
-                    runtimeTicks = song.runtimeTicks.takeIf { it > 0 },
-                    container = song.container,
-                    audioCodec = song.audioCodec,
-                    audioProfile = song.audioProfile,
-                    audioChannels = song.audioChannels,
-                    audioChannelLayout = song.audioChannelLayout,
-                    audioSampleRate = song.audioSampleRate,
-                    audioBitrate = song.audioBitrate,
-                )
-            },
+        songCount = songCount,
+        dateCreated = dateCreated,
     )
 
 fun FindroidMusicArtist.toMediaDetailInfo(): MediaDetailInfo =
@@ -310,9 +358,9 @@ fun FindroidMusicArtist.toMediaDetailInfo(): MediaDetailInfo =
         genres = genres,
         tags = tags,
         providerIds = providerIds,
-        externalLinks = externalUrls,
         albumCount = albumCount,
         songCount = songCount,
+        dateCreated = dateCreated,
     )
 
 private fun FindroidSource.toMediaDetailSource(): MediaDetailSource =
@@ -336,6 +384,23 @@ fun MediaDetailDialog(
     info: MediaDetailInfo,
     onDismiss: () -> Unit,
 ) {
+    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
+    var trackListPage by remember { mutableStateOf<TrackListPage?>(null) }
+    if (isTablet) {
+        MediaDetailSideSheet(
+            info = info,
+            trackListPage = trackListPage,
+            onOpenTrackList = { trackListPage = it },
+            onBack = { trackListPage = null },
+            onDismiss = onDismiss,
+        )
+        return
+    }
+    val page = trackListPage
+    if (page != null) {
+        TrackListDialog(info = info, page = page, onBack = { trackListPage = null })
+        return
+    }
     BaseDialog(
         title = stringResource(CoreR.string.media_detail),
         description = info.name,
@@ -343,77 +408,203 @@ fun MediaDetailDialog(
         positiveButton = {
             AppButton(onClick = onDismiss) { Text(stringResource(CoreR.string.close)) }
         },
-    ) { contentPadding ->
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-        ) {
-            MetadataSection(info)
-            BadgeSection(
-                title = stringResource(CoreR.string.genres),
-                items = info.genres,
-            )
-            BadgeSection(
-                title = stringResource(CoreR.string.media_info_studios),
-                items = info.studios,
-            )
-            BadgeSection(
-                title = stringResource(CoreR.string.authors),
-                items = info.authors,
-            )
-            BadgeSection(
-                title = stringResource(CoreR.string.media_info_tags),
-                items = info.tags,
-            )
-            BadgeSection(
-                title = stringResource(CoreR.string.media_info_production_locations),
-                items = info.productionLocations,
-            )
-            if (info.providerIds.isNotEmpty()) {
-                DetailSection(stringResource(CoreR.string.identify_providers)) {
-                    InfoRows(
-                        rows =
-                            info.providerIds.entries
-                                .sortedBy { it.key }
-                                .map { (key, value) -> key to value }
-                    )
-                }
-            }
-            if (info.externalLinks.isNotEmpty()) {
-                DetailSection(stringResource(CoreR.string.media_info_links)) {
-                    InfoRows(
-                        rows =
-                            info.externalLinks.map { link ->
-                                link.name.ifBlank { link.url } to link.url
-                            }
-                    )
-                }
-            }
-            info.sources.forEachIndexed { index, source ->
-                SourceSection(
-                    source = source,
-                    index = index,
-                    total = info.sources.size,
+    ) { _ ->
+        MediaDetailBody(
+            info = info,
+            onOpenTrackList = { trackListPage = it },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+private enum class TrackListKind(
+    val titleRes: Int,
+    val actionRes: Int,
+    val iconRes: Int,
+) {
+    AUDIO(
+        titleRes = CoreR.string.media_info_audio_tracks,
+        actionRes = CoreR.string.media_info_view_audio_tracks,
+        iconRes = CoreR.drawable.ic_headphones,
+    ),
+    SUBTITLES(
+        titleRes = CoreR.string.media_info_subtitle_tracks,
+        actionRes = CoreR.string.media_info_view_subtitle_tracks,
+        iconRes = CoreR.drawable.ic_closed_caption,
+    ),
+}
+
+private data class TrackListPage(
+    val kind: TrackListKind,
+    val streams: List<FindroidMediaStream>,
+)
+
+@Composable
+private fun TrackListDialog(
+    info: MediaDetailInfo,
+    page: TrackListPage,
+    onBack: () -> Unit,
+) {
+    BaseDialog(
+        title = stringResource(page.kind.titleRes),
+        description = info.name,
+        onDismiss = onBack,
+        positiveButton = {
+            AppButton(onClick = onBack) { Text(stringResource(CoreR.string.media_info_back)) }
+        },
+    ) { _ ->
+        TrackListBody(page = page, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun MediaDetailSideSheet(
+    info: MediaDetailInfo,
+    trackListPage: TrackListPage?,
+    onOpenTrackList: (TrackListPage) -> Unit,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val configuration = LocalConfiguration.current
+    val sheetWidth = maxOf(configuration.screenWidthDp.dp * 0.30f, 400.dp)
+    val sheetShape = RoundedCornerShape(topStart = Radius.sheet, bottomStart = Radius.sheet)
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec =
+                tween(
+                    durationMillis = 280,
+                    easing =
+                        Easing { fraction ->
+                            android.view.animation
+                                .OvershootInterpolator(0.72f)
+                                .getInterpolation(fraction)
+                        },
+                ),
+        )
+    }
+
+    val dismiss: () -> Unit = {
+        if (!closing) {
+            closing = true
+            scope.launch {
+                progress.animateTo(
+                    targetValue = 0f,
+                    animationSpec =
+                        tween(
+                            durationMillis = 190,
+                            easing =
+                                Easing { fraction ->
+                                    android.view.animation
+                                        .AccelerateInterpolator()
+                                        .getInterpolation(fraction)
+                                },
+                        ),
                 )
+                onDismiss()
             }
-            if (info.entries.isNotEmpty()) {
-                TrackListSection(info.entries)
-            }
-            if (info.chapters.isNotEmpty()) {
-                DetailSection(stringResource(CoreR.string.media_info_chapters)) {
-                    InfoRows(
-                        rows =
-                            info.chapters.mapIndexed { index, chapter ->
-                                formatSeconds(chapter.startPosition / 1000L) to
-                                    (chapter.name?.takeIf { it.isNotBlank() }
-                                        ?: stringResource(
-                                            CoreR.string.media_info_chapter,
-                                            index + 1,
-                                        ))
-                            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = dismiss,
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+    ) {
+        val view = LocalView.current
+        SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f) }
+        val sheetWidthPx = with(LocalDensity.current) { sheetWidth.toPx() }
+        val animation = progress.value
+        val scrimAlpha = (animation.coerceIn(0f, 1f) * 0.4f).coerceIn(0f, 1f)
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxHeight()
+                        .background(Color.Black.copy(alpha = scrimAlpha))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = dismiss,
+                        )
+            )
+            Column(
+                modifier =
+                    Modifier.width(sheetWidth)
+                        .fillMaxHeight()
+                        .graphicsLayer { translationX = (1f - animation) * sheetWidthPx }
+                        .shadow(8.dp, sheetShape)
+                        .clip(sheetShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (trackListPage != null) {
+                        AppIconButton(
+                            onClick = onBack,
+                            variant = AppButtonVariant.Secondary,
+                            content = {
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_arrow_left),
+                                    contentDescription =
+                                        stringResource(CoreR.string.media_info_back),
+                                    modifier = Modifier.size(AppIconSize),
+                                )
+                            },
+                        )
+                        Spacer(Modifier.width(MaterialTheme.spacings.small))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text =
+                                stringResource(
+                                    trackListPage?.kind?.titleRes ?: CoreR.string.media_detail
+                                ),
+                            style = MaterialTheme.typography.titleMedium.asLabelStyle(),
+                        )
+                        Spacer(LabelSublabelDefaults.Gap)
+                        Text(
+                            text = info.name,
+                            style = MaterialTheme.typography.bodyMedium.asSublabelStyle(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    AppIconButton(
+                        onClick = dismiss,
+                        variant = AppButtonVariant.Secondary,
+                        content = {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_x),
+                                contentDescription = stringResource(CoreR.string.close),
+                                modifier = Modifier.size(AppIconSize),
+                            )
+                        },
+                    )
+                }
+                if (trackListPage == null) {
+                    MediaDetailBody(
+                        info = info,
+                        onOpenTrackList = onOpenTrackList,
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 24.dp),
+                    )
+                } else {
+                    TrackListBody(
+                        page = trackListPage,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                     )
                 }
             }
@@ -421,91 +612,217 @@ fun MediaDetailDialog(
     }
 }
 
+private fun List<String>.labelledRows(label: String): List<Pair<String, String>> = filter {
+    it.isNotBlank()
+}
+    .distinct()
+    .mapIndexed { index, value -> (if (index == 0) label else "") to value }
+
 @Composable
-private fun MetadataSection(info: MediaDetailInfo) {
-    val rows = buildList {
-        add(stringResource(CoreR.string.media_info_type) to stringResource(info.kind.labelRes))
-        info.originalTitle
-            ?.takeIf { it.isNotBlank() && it != info.name }
-            ?.let { add(stringResource(CoreR.string.media_info_original_title) to it) }
-        info.seriesName
-            ?.takeIf { it.isNotBlank() }
-            ?.let { add(stringResource(CoreR.string.media_info_series) to it) }
-        info.seasonNumber
-            ?.takeIf { it > 0 }
-            ?.let { add(stringResource(CoreR.string.media_info_season) to it.toString()) }
-        info.episodeNumber?.let { start ->
-            val end = info.episodeNumberEnd
-            val value =
-                if (end != null && end > start) {
-                    "$start-$end"
-                } else {
-                    start.toString()
-                }
-            add(stringResource(CoreR.string.media_info_episode) to value)
-        }
-        info.artistName
-            ?.takeIf { it.isNotBlank() }
-            ?.let { add(stringResource(CoreR.string.media_info_artist) to it) }
-        val release = formatDate(info.releaseDate) ?: info.year?.toString()
-        release?.let { add(stringResource(CoreR.string.media_info_release_date) to it) }
-        formatDate(info.endDate)?.let {
-            add(stringResource(CoreR.string.media_info_end_date) to it)
-        }
-        info.status
-            ?.takeIf { it.isNotBlank() }
-            ?.let { add(stringResource(CoreR.string.media_info_status) to it) }
-        info.runtimeTicks?.let { ticks ->
-            formatDuration(ticks)?.let {
-                add(stringResource(CoreR.string.media_info_runtime) to it)
-            }
-        }
-        info.officialRating
-            ?.takeIf { it.isNotBlank() }
-            ?.let { add(stringResource(CoreR.string.display_age_rating) to it) }
-        info.communityRating?.let {
-            add(
-                stringResource(CoreR.string.display_rating) to
-                    "%.1f".format(Locale.getDefault(), it)
-            )
-        }
-        languageDisplayName(info.originalLanguage)?.let {
-            add(stringResource(CoreR.string.media_info_original_language) to it)
-        }
-        info.seasonCount
-            ?.takeIf { it > 0 }
-            ?.let { add(stringResource(CoreR.string.seasons) to it.toString()) }
-        info.episodeCount
-            ?.takeIf { it > 0 }
-            ?.let { add(stringResource(CoreR.string.episodes_label) to it.toString()) }
-        info.itemCount
-            ?.takeIf { it > 0 }
-            ?.let { add(stringResource(CoreR.string.media_info_item_count) to it.toString()) }
-        info.songCount
-            ?.takeIf { it > 0 }
-            ?.let { add(stringResource(CoreR.string.media_info_song_count) to it.toString()) }
-        info.albumCount
-            ?.takeIf { it > 0 }
-            ?.let { add(stringResource(CoreR.string.media_info_album_count) to it.toString()) }
-        info.container
-            ?.takeIf { it.isNotBlank() && info.sources.isEmpty() }
-            ?.let {
-                add(
-                    stringResource(CoreR.string.media_info_container) to
-                        it.uppercase(Locale.getDefault())
-                )
-            }
-        info.isReadable?.let {
-            add(
-                stringResource(CoreR.string.media_info_reader_supported) to
-                    stringResource(
-                        if (it) CoreR.string.media_info_yes else CoreR.string.media_info_no
-                    )
-            )
-        }
+private fun MediaDetailBody(
+    info: MediaDetailInfo,
+    onOpenTrackList: (TrackListPage) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val creditRows = buildList {
+        addAll(info.directors.labelledRows(stringResource(CoreR.string.director)))
+        addAll(info.writers.labelledRows(stringResource(CoreR.string.writers)))
+        addAll(info.authors.labelledRows(stringResource(CoreR.string.media_info_author)))
+        addAll(info.narrators.labelledRows(stringResource(CoreR.string.media_info_narrator)))
+        addAll(info.studios.labelledRows(stringResource(CoreR.string.media_info_studio)))
     }
+    val tagLocationRows = buildList {
+        addAll(info.tags.labelledRows(stringResource(CoreR.string.media_info_tag)))
+        addAll(
+            info.productionLocations.labelledRows(stringResource(CoreR.string.media_info_location))
+        )
+    }
+    val referenceRows =
+        info.providerIds.entries
+            .sortedBy { it.key }
+            .map { (key, value) -> providerLabel(key) to value }
+    val chapterRows =
+        info.chapters.mapIndexed { index, chapter ->
+            formatSeconds(chapter.startPosition / 1000L) to
+                (chapter.name?.takeIf { it.isNotBlank() }
+                    ?: stringResource(CoreR.string.media_info_chapter, index + 1))
+        }
+    val extraRows = buildList {
+        if (creditRows.size == 1) add(creditRows.single())
+        if (tagLocationRows.size == 1) add(tagLocationRows.single())
+        if (referenceRows.size == 1) add(referenceRows.single())
+        if (chapterRows.size == 1) add(chapterRows.single())
+    }
+    // The same metadata can arrive from more than one Jellyfin field (for example provider IDs
+    // matched against another value); keep each key/value pair in the first card that shows it.
+    val shownRows = mutableSetOf<Pair<String, String>>()
+    fun List<Pair<String, String>>.freshRows(): List<Pair<String, String>> = filter {
+        it.second.isNotBlank() && shownRows.add(it)
+    }
+
+    val metadataRows = (buildMetadataRows(info) + extraRows).freshRows()
+    val visibleCreditRows = creditRows.freshRows()
+    val visibleTagLocationRows = tagLocationRows.freshRows()
+    val visibleReferenceRows = referenceRows.freshRows()
+    val visibleChapterRows = chapterRows.freshRows()
+
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+    ) {
+        MetadataSection(info = info, rows = metadataRows)
+        BadgeSection(title = stringResource(CoreR.string.genres), items = info.genres)
+        if (visibleCreditRows.size >= 2) {
+            RowsSection(
+                title = stringResource(CoreR.string.media_info_credits),
+                rows = visibleCreditRows,
+            )
+        }
+        if (visibleTagLocationRows.size >= 2) {
+            RowsSection(
+                title = stringResource(CoreR.string.media_info_tags_locations),
+                rows = visibleTagLocationRows,
+            )
+        }
+        if (visibleReferenceRows.size >= 2) {
+            RowsSection(
+                title = stringResource(CoreR.string.identify_providers),
+                rows = visibleReferenceRows,
+            )
+        }
+        info.sources.forEachIndexed { index, source ->
+            SourceSection(
+                source = source,
+                index = index,
+                total = info.sources.size,
+                itemRuntimeTicks = info.runtimeTicks,
+                onOpenTrackList = onOpenTrackList,
+            )
+        }
+        if (visibleChapterRows.size >= 2) {
+            RowsSection(
+                title = stringResource(CoreR.string.media_info_chapters),
+                rows = visibleChapterRows,
+            )
+        }
+        Spacer(Modifier.height(MaterialTheme.spacings.small))
+    }
+}
+
+private const val TABLET_MIN_WIDTH_DP = 600
+
+@Composable
+private fun buildMetadataRows(info: MediaDetailInfo): List<Pair<String, String>> = buildList {
+    add(stringResource(CoreR.string.media_info_type) to stringResource(info.kind.labelRes))
+    info.originalTitle
+        ?.takeIf { it.isNotBlank() && it != info.name }
+        ?.let { add(stringResource(CoreR.string.media_info_original_title) to it) }
+    addAll(info.taglines.labelledRows(stringResource(CoreR.string.media_info_tagline)))
+    info.seriesName
+        ?.takeIf { it.isNotBlank() }
+        ?.let { add(stringResource(CoreR.string.media_info_series) to it) }
+    info.seasonNumber
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.media_info_season) to it.toString()) }
+    info.episodeNumber?.let { start ->
+        val end = info.episodeNumberEnd
+        val value =
+            if (end != null && end > start) {
+                "$start-$end"
+            } else {
+                start.toString()
+            }
+        add(stringResource(CoreR.string.media_info_episode) to value)
+    }
+    info.artistName
+        ?.takeIf { it.isNotBlank() }
+        ?.let { add(stringResource(CoreR.string.media_info_artist) to it) }
+    val release = formatDate(info.releaseDate) ?: info.year?.toString()
+    release?.let { add(stringResource(CoreR.string.media_info_release_date) to it) }
+    formatDate(info.endDate)?.let { add(stringResource(CoreR.string.media_info_end_date) to it) }
+    info.status
+        ?.takeIf { it.isNotBlank() }
+        ?.let { add(stringResource(CoreR.string.media_info_status) to it) }
+    addAll(info.airDays.labelledRows(stringResource(CoreR.string.media_info_air_days)))
+    info.airTime
+        ?.takeIf { it.isNotBlank() }
+        ?.let { add(stringResource(CoreR.string.media_info_air_time) to it) }
+    info.runtimeTicks?.let { ticks ->
+        formatDuration(ticks)?.let { add(stringResource(CoreR.string.media_info_runtime) to it) }
+    }
+    info.officialRating
+        ?.takeIf { it.isNotBlank() }
+        ?.let { add(stringResource(CoreR.string.display_age_rating) to it) }
+    info.criticRating?.let {
+        add(stringResource(CoreR.string.media_info_critic_rating) to "${it.roundToInt()}%")
+    }
+    languageDisplayName(info.originalLanguage)?.let {
+        add(stringResource(CoreR.string.media_info_original_language) to it)
+    }
+    info.seasonCount
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.seasons) to it.toString()) }
+    info.episodeCount
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.episodes_label) to it.toString()) }
+    info.itemCount
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.media_info_item_count) to it.toString()) }
+    info.songCount
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.media_info_song_count) to it.toString()) }
+    info.albumCount
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.media_info_album_count) to it.toString()) }
+    info.container
+        ?.takeIf { it.isNotBlank() && info.sources.isEmpty() }
+        ?.let {
+            add(
+                stringResource(CoreR.string.media_info_container) to
+                    it.uppercase(Locale.getDefault())
+            )
+        }
+    info.isReadable?.let {
+        add(
+            stringResource(CoreR.string.media_info_reader_supported) to
+                stringResource(if (it) CoreR.string.media_info_yes else CoreR.string.media_info_no)
+        )
+    }
+    formatDate(info.dateCreated)?.let {
+        add(stringResource(CoreR.string.media_info_date_added) to it)
+    }
+}
+
+@Composable
+private fun MetadataSection(
+    info: MediaDetailInfo,
+    rows: List<Pair<String, String>>,
+) {
     if (rows.isNotEmpty()) {
-        DetailSection(stringResource(CoreR.string.details)) { InfoRows(rows = rows) }
+        DetailSection(title = stringResource(CoreR.string.details)) {
+            InfoCard {
+                val ageRatingLabel = stringResource(CoreR.string.display_age_rating)
+                val ratingInsertionIndex =
+                    rows.indexOfFirst { it.first == ageRatingLabel }.takeIf { it >= 0 }?.plus(1)
+                        ?: rows.size
+                val rowsBefore = rows.take(ratingInsertionIndex)
+                val rowsAfter = rows.drop(ratingInsertionIndex)
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium)) {
+                    if (rowsBefore.isNotEmpty()) {
+                        InfoRows(rows = rowsBefore)
+                    }
+                    info.communityRating?.let { rating ->
+                        InfoRatingRow(
+                            label = stringResource(CoreR.string.display_rating),
+                            rating = rating,
+                        )
+                    }
+                    if (rowsAfter.isNotEmpty()) {
+                        InfoRows(rows = rowsAfter)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -528,13 +845,34 @@ private fun DetailSection(
     title: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SheetGroupLabel(text = title)
+        Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
         content()
     }
+}
+
+@Composable
+private fun InfoCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        colors =
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun RowsSection(
+    title: String,
+    rows: List<Pair<String, String>>,
+) {
+    if (rows.isEmpty()) return
+    DetailSection(title) { InfoCard { InfoRows(rows = rows) } }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -543,12 +881,13 @@ private fun BadgeSection(
     title: String,
     items: List<String>,
 ) {
-    val visible = items.filter { it.isNotBlank() }
+    val visible = items.filter { it.isNotBlank() }.distinct()
     if (visible.isEmpty()) return
     DetailSection(title) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
         ) {
             visible.forEach { GenreBadge(genre = it) }
         }
@@ -560,14 +899,11 @@ private fun SourceSection(
     source: MediaDetailSource,
     index: Int,
     total: Int,
+    itemRuntimeTicks: Long?,
+    onOpenTrackList: (TrackListPage) -> Unit,
 ) {
     val context = LocalContext.current
-    val title =
-        if (total > 1) {
-            "${stringResource(CoreR.string.media_info_source)} ${index + 1}"
-        } else {
-            stringResource(CoreR.string.media_info_file)
-        }
+    val sourceSuffix = if (total > 1) " ${index + 1}" else ""
     val fileRows = buildList {
         source.name
             .takeIf { it.isNotBlank() && total > 1 }
@@ -587,7 +923,7 @@ private fun SourceSection(
             add(stringResource(CoreR.string.media_info_bitrate) to formatBitrate(it))
         }
         source.runtimeTicks
-            ?.takeIf { it > 0 }
+            ?.takeIf { it > 0 && it != itemRuntimeTicks }
             ?.let { ticks ->
                 formatDuration(ticks)?.let {
                     add(stringResource(CoreR.string.media_info_duration) to it)
@@ -628,74 +964,213 @@ private fun SourceSection(
                 it.type != MediaStreamType.SUBTITLE
         }
 
-    DetailSection(title) {
-        if (fileRows.isNotEmpty()) {
-            InfoRows(rows = fileRows)
+    if (fileRows.isNotEmpty()) {
+        RowsSection(
+            title = stringResource(CoreR.string.media_info_file) + sourceSuffix,
+            rows = fileRows,
+        )
+    }
+    if (videoStreams.isNotEmpty()) {
+        DetailSection(title = stringResource(CoreR.string.video) + sourceSuffix) {
+            InfoCard { TrackGroup(streams = videoStreams) }
         }
-        if (videoStreams.isNotEmpty()) {
-            TrackGroup(
-                title = stringResource(CoreR.string.video),
-                streams = videoStreams,
-            )
+    }
+    if (audioStreams.isNotEmpty()) {
+        DetailSection(title = stringResource(CoreR.string.audio) + sourceSuffix) {
+            if (audioStreams.size > 1) {
+                TrackSummaryCard(
+                    streams = audioStreams,
+                    kind = TrackListKind.AUDIO,
+                    onClick = { onOpenTrackList(TrackListPage(TrackListKind.AUDIO, audioStreams)) },
+                )
+            } else {
+                InfoCard { TrackGroup(streams = audioStreams) }
+            }
         }
-        if (audioStreams.isNotEmpty()) {
-            TrackGroup(
-                title = stringResource(CoreR.string.audio),
-                streams = audioStreams,
-            )
+    }
+    if (subtitleStreams.isNotEmpty()) {
+        DetailSection(title = stringResource(CoreR.string.subtitle) + sourceSuffix) {
+            if (subtitleStreams.size > 1) {
+                TrackSummaryCard(
+                    streams = subtitleStreams,
+                    kind = TrackListKind.SUBTITLES,
+                    onClick = {
+                        onOpenTrackList(TrackListPage(TrackListKind.SUBTITLES, subtitleStreams))
+                    },
+                )
+            } else {
+                InfoCard { TrackGroup(streams = subtitleStreams) }
+            }
         }
-        if (subtitleStreams.isNotEmpty()) {
-            TrackGroup(
-                title = stringResource(CoreR.string.subtitle),
-                streams = subtitleStreams,
-            )
+    }
+    if (otherStreams.isNotEmpty()) {
+        DetailSection(title = stringResource(CoreR.string.media_info_other_tracks) + sourceSuffix) {
+            InfoCard { TrackGroup(streams = otherStreams) }
         }
-        if (otherStreams.isNotEmpty()) {
-            TrackGroup(
-                title = stringResource(CoreR.string.media_info_other_tracks),
-                streams = otherStreams,
-            )
-        }
-        if (source.streams.isEmpty()) {
-            Text(
-                text = stringResource(CoreR.string.media_info_no_tracks),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    }
+    if (source.streams.isEmpty()) {
+        DetailSection(title = stringResource(CoreR.string.media_info_tracks) + sourceSuffix) {
+            InfoCard {
+                Text(
+                    text = stringResource(CoreR.string.media_info_no_tracks),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrackGroup(
-    title: String,
+private fun streamSummaryRows(streams: List<FindroidMediaStream>): List<Pair<String, String>> =
+    buildList {
+        add(stringResource(CoreR.string.media_info_tracks) to streams.size.toString())
+        val defaultIndex = streams.indexOfFirst { it.isDefault }
+        val defaultLabel =
+            if (defaultIndex >= 0) {
+                streamLabel(stream = streams[defaultIndex], ordinal = defaultIndex)
+            } else {
+                stringResource(CoreR.string.none)
+            }
+        add(stringResource(CoreR.string.media_info_default) to defaultLabel)
+    }
+
+@Composable
+private fun streamLabel(
+    stream: FindroidMediaStream,
+    ordinal: Int,
+): String {
+    val language = languageDisplayName(stream.language)
+    return stream.title.takeIf { it.isNotBlank() }
+        ?: language
+        ?: stringResource(CoreR.string.media_info_track, ordinal + 1)
+}
+
+@Composable
+private fun streamSummaryMeta(stream: FindroidMediaStream): String {
+    val parts = buildList {
+        if (stream.isDefault) add(stringResource(CoreR.string.media_info_default))
+        if (stream.isForced) add(stringResource(CoreR.string.subtitle_forced))
+        if (stream.isHearingImpaired) {
+            add(stringResource(CoreR.string.subtitle_hearing_impaired))
+        }
+        if (stream.isExternal) add(stringResource(CoreR.string.external))
+        stream.codec.takeIf { it.isNotBlank() }?.let { add(codecLabel(it)) }
+        when (stream.type) {
+            MediaStreamType.AUDIO -> {
+                stream.channelLayout?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    ?: stream.channels?.let { add(it.toString() + " ch") }
+                stream.bitRate?.let { add(formatBitrate(it)) }
+            }
+            else -> {}
+        }
+    }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun TrackSummaryCard(
     streams: List<FindroidMediaStream>,
+    kind: TrackListKind,
+    onClick: () -> Unit,
 ) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        colors =
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            InfoRows(
+                rows = streamSummaryRows(streams),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.background)
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(kind.actionRes),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_lucide_chevron_right),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppIconSize),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackListBody(
+    page: TrackListPage,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                page.streams.forEachIndexed { index, stream ->
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = streamLabel(stream = stream, ordinal = index),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val meta = streamSummaryMeta(stream)
+                        if (meta.isNotBlank()) {
+                            Spacer(Modifier.width(MaterialTheme.spacings.small))
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (index < page.streams.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.background)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackGroup(streams: List<FindroidMediaStream>) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        streams.forEachIndexed { index, stream ->
-            StreamBlock(
-                label = "$title ${index + 1}",
-                stream = stream,
-            )
-        }
+        streams.forEach { stream -> StreamBlock(stream = stream) }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StreamBlock(
-    label: String,
-    stream: FindroidMediaStream,
-) {
+private fun StreamBlock(stream: FindroidMediaStream) {
     val rows = buildList {
         if (stream.index >= 0) {
             add(stringResource(CoreR.string.media_info_track_index) to stream.index.toString())
@@ -705,6 +1180,29 @@ private fun StreamBlock(
             ?.let { add(stringResource(CoreR.string.media_info_title) to it) }
         languageDisplayName(stream.language)?.let {
             add(stringResource(CoreR.string.language) to it)
+        }
+        if (stream.isDefault) {
+            add(
+                stringResource(CoreR.string.media_info_default) to
+                    stringResource(CoreR.string.media_info_yes)
+            )
+        }
+        if (stream.isForced) {
+            add(
+                stringResource(CoreR.string.subtitle_forced) to
+                    stringResource(CoreR.string.media_info_yes)
+            )
+        }
+        if (stream.isHearingImpaired) {
+            add(
+                stringResource(CoreR.string.subtitle_hearing_impaired) to
+                    stringResource(CoreR.string.media_info_yes)
+            )
+        }
+        if (stream.isExternal) {
+            add(
+                stringResource(CoreR.string.external) to stringResource(CoreR.string.media_info_yes)
+            )
         }
         when (stream.type) {
             MediaStreamType.VIDEO -> {
@@ -838,116 +1336,28 @@ private fun StreamBlock(
             }
         }
     }
-    val flagChips = buildList {
-        if (stream.isDefault) add(stringResource(CoreR.string.media_info_default))
-        if (stream.isForced) add(stringResource(CoreR.string.subtitle_forced))
-        if (stream.isHearingImpaired) {
-            add(stringResource(CoreR.string.subtitle_hearing_impaired))
-        }
-        if (stream.isExternal) add(stringResource(CoreR.string.external))
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.actionLabel,
-        )
-        if (flagChips.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
-            ) {
-                flagChips.forEach { VideoMetadataBarItem(text = it) }
-            }
-        }
-        InfoRows(rows = rows)
-    }
+    InfoRows(rows = rows)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TrackListSection(entries: List<MediaDetailEntry>) {
-    DetailSection(stringResource(CoreR.string.media_info_tracks)) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-        ) {
-            entries.forEach { entry ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    entry.number?.let { number ->
-                        Text(
-                            text = number.toString(),
-                            modifier = Modifier.width(24.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement =
-                                Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        ) {
-                            Text(
-                                text = entry.title,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium.asLabelStyle(),
-                            )
-                            entry.runtimeTicks?.let { ticks ->
-                                Text(
-                                    text = formatShortClock(ticks),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        entry.subtitle
-                            ?.takeIf { it.isNotBlank() }
-                            ?.let { subtitle ->
-                                Spacer(LabelSublabelDefaults.Gap)
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall.asSublabelStyle(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        val chips = buildList {
-                            entry.container
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let { add(it.uppercase(Locale.getDefault())) }
-                            entry.audioCodec
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let { add(codecLabel(it)) }
-                            entry.audioProfile?.takeIf { it.isNotBlank() }?.let { add(it) }
-                            entry.audioChannelLayout?.takeIf { it.isNotBlank() }?.let { add(it) }
-                                ?: entry.audioChannels?.let { add("$it ch") }
-                            entry.audioSampleRate?.let { add(formatSampleRate(it)) }
-                            entry.audioBitrate?.let { add(formatBitrate(it)) }
-                        }
-                        if (chips.isNotEmpty()) {
-                            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
-                            FlowRow(
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
-                                verticalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
-                            ) {
-                                chips.distinct().forEach { VideoMetadataBarItem(text = it) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+private fun providerLabel(key: String): String =
+    when (key.lowercase(Locale.ROOT)) {
+        "imdb" -> "IMDb"
+        "tmdb" -> "TMDb"
+        "tvdb" -> "TVDb"
+        "musicbrainzalbum" -> "MusicBrainz Album"
+        "musicbrainzartist" -> "MusicBrainz Artist"
+        "musicbrainzreleasegroup" -> "MusicBrainz Release"
+        "musicbrainztrack" -> "MusicBrainz Track"
+        "musicbrainzrecording" -> "MusicBrainz Recording"
+        "musicbrainzwork" -> "MusicBrainz Work"
+        "anidb" -> "AniDB"
+        "anilist" -> "AniList"
+        "discogs" -> "Discogs"
+        else ->
+            Regex("([a-z0-9])([A-Z])")
+                .replace(key) { "${it.groupValues[1]} ${it.groupValues[2]}" }
+                .replaceFirstChar { it.uppercase(Locale.getDefault()) }
     }
-}
 
 private fun formatDate(date: LocalDateTime?): String? =
     date
@@ -1011,8 +1421,6 @@ private fun formatSampleRate(hertz: Int): String {
         "%.1f kHz".format(Locale.getDefault(), kilohertz)
     }
 }
-
-private fun formatShortClock(ticks: Long): String = formatSeconds(ticks / 10_000_000L)
 
 private fun formatSeconds(totalSeconds: Long): String {
     val seconds = totalSeconds.coerceAtLeast(0L)

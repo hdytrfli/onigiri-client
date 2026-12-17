@@ -25,6 +25,8 @@ data class FindroidMusicAlbum(
     val runtimeTicks: Long,
     val favorite: Boolean,
     val images: FindroidImages,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
 )
 
 fun BaseItemDto.toFindroidMusicAlbum(
@@ -51,4 +53,5 @@ fun BaseItemDto.toFindroidMusicAlbum(
         runtimeTicks = runTimeTicks ?: 0,
         favorite = userData?.isFavorite == true,
         images = toFindroidImages(repository),
+        dateCreated = dateCreated.findroidValidDate(),
     )

@@ -44,6 +44,10 @@ data class FindroidShow(
     val productionLocations: List<String> = emptyList(),
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter> = emptyList(),
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
+    val airTime: String? = null,
+    val airDays: List<String> = emptyList(),
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidShow(jellyfinRepository: JellyfinRepository): FindroidShow {
@@ -78,6 +82,9 @@ fun BaseItemDto.toFindroidShow(jellyfinRepository: JellyfinRepository): Findroid
         externalUrls = findroidExternalUrls(),
         productionLocations = findroidProductionLocations(),
         images = toFindroidImages(jellyfinRepository),
+        dateCreated = dateCreated.findroidValidDate(),
+        airTime = airTime?.takeIf { it.isNotBlank() },
+        airDays = airDays.orEmpty().map { it.serialName },
     )
 }
 

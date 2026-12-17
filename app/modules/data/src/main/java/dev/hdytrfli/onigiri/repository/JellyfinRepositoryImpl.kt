@@ -211,31 +211,10 @@ class JellyfinRepositoryImpl(
 
     override suspend fun getItem(itemId: UUID): FindroidItem? =
         withContext(Dispatchers.IO) {
-            jellyfinApi.itemsApi
-                .getItems(
-                    jellyfinApi.userId!!,
-                    ids = listOf(itemId),
-                    fields =
-                        listOf(
-                            ItemFields.OVERVIEW,
-                            ItemFields.PEOPLE,
-                            ItemFields.PRIMARY_IMAGE_ASPECT_RATIO,
-                            ItemFields.STUDIOS,
-                            ItemFields.GENRES,
-                            ItemFields.TAGS,
-                            ItemFields.PROVIDER_IDS,
-                            ItemFields.PRODUCTION_LOCATIONS,
-                            ItemFields.EXTERNAL_URLS,
-                            ItemFields.MEDIA_SOURCES,
-                            ItemFields.ITEM_COUNTS,
-                            ItemFields.RECURSIVE_ITEM_COUNT,
-                            ItemFields.PATH,
-                        ),
-                )
+            jellyfinApi.userLibraryApi
+                .getItem(itemId, jellyfinApi.userId!!)
                 .content
-                .items
-                .firstOrNull()
-                ?.toFindroidItem(this@JellyfinRepositoryImpl, database)
+                .toFindroidItem(this@JellyfinRepositoryImpl, database)
         }
 
     override suspend fun getMusicArtists(): List<FindroidMusicArtist> =

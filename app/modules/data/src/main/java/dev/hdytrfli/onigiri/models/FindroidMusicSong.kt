@@ -74,7 +74,7 @@ fun BaseItemDto.toFindroidMusicSong(
         indexNumber = indexNumber,
         productionYear = productionYear,
         runtimeTicks = runTimeTicks ?: 0,
-        container = container ?: source?.container,
+        container = resolveContainer(container ?: source?.container, path),
         bitrate = source?.bitrate ?: audioStream?.bitRate,
         audioCodec = audioStream?.codec,
         audioProfile = audioStream?.profile,

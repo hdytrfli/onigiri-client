@@ -43,6 +43,9 @@ data class FindroidMovie(
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter>,
     override val trickplayInfo: Map<String, FindroidTrickplayInfo>?,
+    @Serializable(with = LocalDateTimeSerializer::class) val dateCreated: LocalDateTime? = null,
+    val taglines: List<String> = emptyList(),
+    val criticRating: Float? = null,
 ) : FindroidItem, FindroidSources
 
 suspend fun BaseItemDto.toFindroidMovie(
@@ -95,6 +98,9 @@ suspend fun BaseItemDto.toFindroidMovie(
         chapters = toFindroidChapters(),
         trickplayInfo =
             trickplay?.mapValues { it.value[it.value.keys.max()]!!.toFindroidTrickplayInfo() },
+        dateCreated = dateCreated.findroidValidDate(),
+        taglines = taglines.orEmpty().filter { it.isNotBlank() },
+        criticRating = criticRating,
     )
 }
 

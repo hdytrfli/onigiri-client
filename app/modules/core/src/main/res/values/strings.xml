@@ -313,7 +313,6 @@
     <string name="media_info_studios">Studios</string>
     <string name="media_info_tags">Tags</string>
     <string name="media_info_production_locations">Production locations</string>
-    <string name="media_info_links">Links</string>
     <string name="media_info_item_count">Items</string>
     <string name="media_info_song_count">Songs</string>
     <string name="media_info_album_count">Albums</string>
@@ -360,4 +359,22 @@
     <string name="media_info_track_index">Track index</string>
     <string name="media_info_title">Title</string>
     <string name="media_info_codec">Codec</string>
+    <string name="media_info_track">Track %1$d</string>
+    <string name="media_info_studio">Studio</string>
+    <string name="media_info_author">Author</string>
+    <string name="media_info_tag">Tag</string>
+    <string name="media_info_location">Location</string>
+    <string name="media_info_credits">Credits</string>
+    <string name="media_info_tags_locations">Tags &amp; locations</string>
+    <string name="media_info_audio_tracks">Audio tracks</string>
+    <string name="media_info_subtitle_tracks">Subtitle tracks</string>
+    <string name="media_info_view_audio_tracks">View all audio tracks</string>
+    <string name="media_info_view_subtitle_tracks">View all subtitle tracks</string>
+    <string name="media_info_back">Back</string>
+    <string name="media_info_date_added">Added</string>
+    <string name="media_info_tagline">Tagline</string>
+    <string name="media_info_critic_rating">Critic rating</string>
+    <string name="media_info_air_days">Air days</string>
+    <string name="media_info_air_time">Air time</string>
+    <string name="media_info_narrator">Narrator</string>
 </resources>

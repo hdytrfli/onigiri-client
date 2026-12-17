@@ -425,7 +425,7 @@ private fun AlbumDetailLayout(
     if (showMediaDetails) {
         album?.let {
             MediaDetailDialog(
-                info = it.toMediaDetailInfo(state.songs),
+                info = it.toMediaDetailInfo(),
                 onDismiss = { showMediaDetails = false },
             )
         }

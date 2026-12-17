@@ -52,7 +52,7 @@ suspend fun MediaSourceInfo.toFindroidSource(
         path = path,
         size = size ?: 0,
         bitrate = bitrate,
-        container = container,
+        container = resolveContainer(container, this.path),
         runTimeTicks = runTimeTicks,
         isRemote = isRemote,
         supportsDirectPlay = supportsDirectPlay,

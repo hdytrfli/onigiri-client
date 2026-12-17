@@ -27,6 +27,15 @@ data class FindroidBoxSet(
     val communityRating: Float? = null,
     override val images: FindroidImages,
     override val chapters: List<FindroidChapter> = emptyList(),
+    val productionYear: Int? = null,
+    @kotlinx.serialization.Serializable(with = LocalDateTimeSerializer::class)
+    val premiereDate: java.time.LocalDateTime? = null,
+    val studios: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val providerIds: Map<String, String> = emptyMap(),
+    val productionLocations: List<String> = emptyList(),
+    @kotlinx.serialization.Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidBoxSet(jellyfinRepository: JellyfinRepository): FindroidBoxSet {
@@ -39,10 +48,17 @@ fun BaseItemDto.toFindroidBoxSet(jellyfinRepository: JellyfinRepository): Findro
         canPlay = true,
         runtimeTicks = runTimeTicks ?: 0,
         playbackPositionTicks = userData?.playbackPositionTicks ?: 0,
-        itemCount = childCount ?: 0,
+        itemCount = recursiveItemCount ?: childCount ?: 0,
         genres = genres.orEmpty(),
         officialRating = officialRating,
         communityRating = communityRating,
         images = toFindroidImages(jellyfinRepository),
+        productionYear = productionYear,
+        premiereDate = premiereDate,
+        studios = findroidStudios(),
+        tags = findroidTags(),
+        providerIds = findroidProviderIds(),
+        productionLocations = findroidProductionLocations(),
+        dateCreated = dateCreated.findroidValidDate(),
     )
 }

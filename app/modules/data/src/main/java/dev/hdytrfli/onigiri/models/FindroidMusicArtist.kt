@@ -19,6 +19,8 @@ data class FindroidMusicArtist(
     val externalUrls: List<FindroidExternalUrl> = emptyList(),
     val favorite: Boolean,
     val images: FindroidImages,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val dateCreated: java.time.LocalDateTime? = null,
 )
 
 fun BaseItemDto.toFindroidMusicArtist(
@@ -36,4 +38,5 @@ fun BaseItemDto.toFindroidMusicArtist(
         externalUrls = findroidExternalUrls(),
         favorite = userData?.isFavorite == true,
         images = toFindroidImages(repository),
+        dateCreated = dateCreated.findroidValidDate(),
     )
