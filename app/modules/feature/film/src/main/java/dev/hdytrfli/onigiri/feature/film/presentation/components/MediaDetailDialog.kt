@@ -939,7 +939,7 @@ private fun TrackListSection(entries: List<MediaDetailEntry>) {
                                 verticalArrangement =
                                     Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
                             ) {
-                                chips.forEach { VideoMetadataBarItem(text = it) }
+                                chips.distinct().forEach { VideoMetadataBarItem(text = it) }
                             }
                         }
                     }
@@ -1002,12 +1002,15 @@ private fun formatBitrate(bitsPerSecond: Int): String =
         "%d kb/s".format(Locale.getDefault(), (bitsPerSecond + 500) / 1000)
     }
 
-private fun formatSampleRate(hertz: Int): String =
-    if (hertz % 1000 == 0) {
-        "${hertz / 1000} kHz"
+private fun formatSampleRate(hertz: Int): String {
+    if (hertz < 1000) return "$hertz Hz"
+    val kilohertz = hertz / 1000.0
+    return if (kilohertz == kilohertz.toLong().toDouble()) {
+        "${kilohertz.toLong()} kHz"
     } else {
-        "$hertz Hz"
+        "%.1f kHz".format(Locale.getDefault(), kilohertz)
     }
+}
 
 private fun formatShortClock(ticks: Long): String = formatSeconds(ticks / 10_000_000L)
 

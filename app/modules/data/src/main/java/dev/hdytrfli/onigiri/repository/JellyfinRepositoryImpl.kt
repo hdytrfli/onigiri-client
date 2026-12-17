@@ -229,6 +229,7 @@ class JellyfinRepositoryImpl(
                             ItemFields.MEDIA_SOURCES,
                             ItemFields.ITEM_COUNTS,
                             ItemFields.RECURSIVE_ITEM_COUNT,
+                            ItemFields.PATH,
                         ),
                 )
                 .content
