@@ -93,7 +93,7 @@ constructor(
             val show = repository.getShow(showId)
             val actors = getActors(show)
             val guestStars = getGuestStars(show)
-            val director = getDirector(show)
+            val directors = getDirectors(show)
             val writers = getWriters(show)
             // Header and cast appear first; keep any already-loaded seasons in place so
             // returning from an episode never drops the seasons row below the cast.
@@ -106,8 +106,10 @@ constructor(
                     seasonsLoaded = s.seasonsLoaded || cachedSeasons.isNotEmpty(),
                     actors = actors,
                     guestStars = guestStars,
-                    director = director,
+                    directors = directors,
                     writers = writers,
+                    studios = show.studios,
+                    originalLanguage = show.originalLanguage,
                     isRefreshing = false,
                     error = null,
                 )
@@ -117,7 +119,12 @@ constructor(
                 launch {
                     _state.loadSection(
                         fetch = { getNextUp(showId) },
-                        apply = { s, nextUp -> s.copy(nextUp = nextUp) },
+                        apply = { s, nextUp ->
+                            s.copy(
+                                nextUp = nextUp,
+                                originalLanguage = s.originalLanguage ?: nextUp?.originalLanguage,
+                            )
+                        },
                         onFailure = { it },
                     )
                 }
@@ -202,9 +209,9 @@ constructor(
         }
     }
 
-    private suspend fun getDirector(item: FindroidShow): FindroidItemPerson? {
+    private suspend fun getDirectors(item: FindroidShow): List<FindroidItemPerson> {
         return withContext(Dispatchers.Default) {
-            item.people.firstOrNull { it.type == PersonKind.DIRECTOR }
+            item.people.filter { it.type == PersonKind.DIRECTOR }
         }
     }
 

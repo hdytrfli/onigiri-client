@@ -326,16 +326,22 @@ private fun EpisodeScreenLayout(
                                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                                         OverviewText(text = episode.overview, maxCollapsedLines = 3)
                                     }
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
+                                    val hasShortInfo =
+                                        state.directors.isNotEmpty() ||
+                                            state.writers.isNotEmpty() ||
+                                            state.studios.isNotEmpty() ||
+                                            !state.originalLanguage.isNullOrBlank()
+                                    if (hasShortInfo) {
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
                                         )
-                                    )
-                                    if (state.director != null || state.writers.isNotEmpty()) {
                                         InfoText(
-                                            genres = emptyList(),
-                                            director = state.director,
+                                            directors = state.directors,
                                             writers = state.writers,
+                                            studios = state.studios,
+                                            originalLanguage = state.originalLanguage,
                                             modifier = Modifier.appearOnLoad(index = 1),
                                         )
                                         Spacer(

@@ -61,8 +61,8 @@ class AppPreferences(
     /** Show recommendations, collections, and related rows on detail pages. */
     val showRecommendations = Preference("pref_show_recommendations", true)
 
-    /** Title display in headers/player: "localized" (default) or "original". */
-    val titleDisplayMode = Preference("pref_title_display_mode", "localized")
+    /** Title sublabel under headers: "none", "original", "localized" (default) or "tagline". */
+    val titleSublabelMode = Preference("pref_title_display_mode", "localized")
 
     /** Search images in every language instead of the metadata language only. */
     val imageSearchAllLanguages = Preference("pref_image_search_all_languages", false)

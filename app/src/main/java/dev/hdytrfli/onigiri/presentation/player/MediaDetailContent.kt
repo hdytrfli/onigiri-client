@@ -138,13 +138,17 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                     Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
             if (
-                detail.genres.isNotEmpty() || detail.director != null || detail.writers.isNotEmpty()
+                detail.directors.isNotEmpty() ||
+                    detail.writers.isNotEmpty() ||
+                    detail.studios.isNotEmpty() ||
+                    !detail.originalLanguage.isNullOrBlank()
             ) {
                 Box(modifier = Modifier.appearOnLoad(index = 6, lift = 8.dp)) {
                     InfoText(
-                        genres = detail.genres,
-                        director = detail.director,
+                        directors = detail.directors,
                         writers = detail.writers,
+                        studios = detail.studios,
+                        originalLanguage = detail.originalLanguage,
                     )
                 }
                 Spacer(Modifier.height(MaterialTheme.spacings.gutter))

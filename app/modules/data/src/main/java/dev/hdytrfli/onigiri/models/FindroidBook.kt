@@ -50,6 +50,7 @@ data class FindroidBook(
     val isReadable: Boolean = true,
     @Serializable(with = LocalDateTimeSerializer::class)
     val dateCreated: java.time.LocalDateTime? = null,
+    val taglines: List<String> = emptyList(),
 ) : FindroidItem
 
 suspend fun BaseItemDto.toFindroidBook(
@@ -96,6 +97,7 @@ suspend fun BaseItemDto.toFindroidBook(
         people = people?.map { it.toFindroidPerson(jellyfinRepository) } ?: emptyList(),
         isReadable = isReadableBook(),
         dateCreated = dateCreated.findroidValidDate(),
+        taglines = taglines.orEmpty().filter { it.isNotBlank() },
     )
 }
 

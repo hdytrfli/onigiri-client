@@ -66,9 +66,9 @@ import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.GridSize
-import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
 import dev.hdytrfli.onigiri.ui.utils.gridColumns
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
+import dev.hdytrfli.onigiri.ui.utils.resolveTitleSublabel
 import java.util.UUID
 
 @Composable
@@ -197,6 +197,7 @@ private fun ArtistDetailLayout(
                                 lazyListState = listState,
                                 modifier = Modifier.animateItem(),
                             ) {
+                                val titleSublabel = resolveTitleSublabel(artist.name, null, null)
                                 Column(
                                     modifier = headerContentModifier(paddingStart, paddingEnd),
                                     horizontalAlignment = headerHorizontalAlignment(),
@@ -205,10 +206,10 @@ private fun ArtistDetailLayout(
                                         title = artist.name,
                                         logoUri = artist.images.logo,
                                     )
-                                    if (LocalShowTitleText.current) {
+                                    if (titleSublabel != null) {
                                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                                         Text(
-                                            text = artist.name,
+                                            text = titleSublabel,
                                             style =
                                                 MaterialTheme.typography.bodyMedium.asLabelStyle(),
                                             color =
@@ -232,7 +233,7 @@ private fun ArtistDetailLayout(
                                     if (facts.isNotBlank()) {
                                         Spacer(
                                             Modifier.height(
-                                                if (LocalShowTitleText.current) {
+                                                if (titleSublabel != null) {
                                                     LabelSublabelDefaults.Gutter
                                                 } else {
                                                     MaterialTheme.spacings.small

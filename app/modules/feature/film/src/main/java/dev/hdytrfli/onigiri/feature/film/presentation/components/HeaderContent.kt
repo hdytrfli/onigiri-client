@@ -21,15 +21,26 @@ import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidMovie
+import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalHeaderWide
-import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
-import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
 import dev.hdytrfli.onigiri.ui.utils.rememberResolvedTitle
+import dev.hdytrfli.onigiri.ui.utils.resolveTitleSublabel
+
+fun FindroidItem.titleTagline(): String? =
+    when (this) {
+        is FindroidMovie -> taglines.firstOrNull()
+        is FindroidShow -> taglines.firstOrNull()
+        is FindroidSeason -> taglines.firstOrNull()
+        is FindroidEpisode -> taglines.firstOrNull()
+        is FindroidBook -> taglines.firstOrNull()
+        is FindroidBoxSet -> taglines.firstOrNull()
+        else -> null
+    }?.takeIf { it.isNotBlank() }
 
 /** Header content sits bottom-left in landscape and bottom-centre otherwise. */
 @Composable
@@ -91,16 +102,9 @@ fun HeaderFacts(
                 stringResource(CoreR.string.seasons_count, count)
             }
         } ?: duration
-    val showTitleText = LocalShowTitleText.current
     val localizedTitle = title.takeIf { it.isNotBlank() } ?: item.name.takeIf { it.isNotBlank() }
     val originalTitle = item.originalTitle?.takeIf { it.isNotBlank() }
-    val selectedTitle =
-        if (LocalUseOriginalTitles.current) {
-            originalTitle ?: localizedTitle
-        } else {
-            localizedTitle ?: originalTitle
-        }
-    val titleLine = if (showTitleText) selectedTitle else null
+    val titleLine = resolveTitleSublabel(localizedTitle, originalTitle, item.titleTagline())
     val facts =
         factsOverride
             ?: when (item) {

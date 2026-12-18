@@ -307,6 +307,6 @@
     <string name="pref_all_languages_summary">Search images in every language, not just the metadata language</string>
     <string name="pref_episode_backdrop">Episode backdrop</string>
     <string name="pref_episode_backdrop_summary">Image used behind an episode: its still or the show backdrop</string>
-    <string name="pref_title_display">Title display</string>
-    <string name="pref_title_display_summary">Use the localized title, the original title, or hide the title text</string>
+    <string name="pref_title_display">Title sublabel</string>
+    <string name="pref_title_display_summary">Text shown under the header title: original title, localized title, or tagline</string>
 </resources>

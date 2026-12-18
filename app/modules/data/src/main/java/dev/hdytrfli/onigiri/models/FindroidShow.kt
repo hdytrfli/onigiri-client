@@ -48,6 +48,7 @@ data class FindroidShow(
     val dateCreated: java.time.LocalDateTime? = null,
     val airTime: String? = null,
     val airDays: List<String> = emptyList(),
+    val taglines: List<String> = emptyList(),
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidShow(jellyfinRepository: JellyfinRepository): FindroidShow {
@@ -85,6 +86,7 @@ fun BaseItemDto.toFindroidShow(jellyfinRepository: JellyfinRepository): Findroid
         dateCreated = dateCreated.findroidValidDate(),
         airTime = airTime?.takeIf { it.isNotBlank() },
         airDays = airDays.orEmpty().map { it.serialName },
+        taglines = taglines.orEmpty().filter { it.isNotBlank() },
     )
 }
 

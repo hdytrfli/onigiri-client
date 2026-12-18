@@ -1366,12 +1366,6 @@ private fun formatDate(date: LocalDateTime?): String? =
             DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
         )
 
-private fun languageDisplayName(code: String?): String? {
-    if (code.isNullOrBlank() || code.equals("und", ignoreCase = true)) return null
-    val name = Locale.forLanguageTag(code).displayLanguage
-    return if (name.isBlank() || name.equals(code, ignoreCase = true)) code else name
-}
-
 private fun codecLabel(codec: String): String =
     codec.trim().lowercase(Locale.getDefault()).let { value ->
         when (value) {

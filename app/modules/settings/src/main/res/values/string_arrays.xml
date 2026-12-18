@@ -892,13 +892,15 @@
         <item>show</item>
     </string-array>
     <string-array name="title_display_options">
-        <item>Localized</item>
-        <item>Original</item>
         <item>None</item>
+        <item>Original title</item>
+        <item>Localized title</item>
+        <item>Tagline</item>
     </string-array>
     <string-array name="title_display_values">
-        <item>localized</item>
-        <item>original</item>
         <item>none</item>
+        <item>original</item>
+        <item>localized</item>
+        <item>tagline</item>
     </string-array>
 </resources>

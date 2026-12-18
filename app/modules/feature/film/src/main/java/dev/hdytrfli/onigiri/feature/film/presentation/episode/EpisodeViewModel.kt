@@ -133,7 +133,7 @@ constructor(
                     }
             val actors = getActors(people)
             val guestStars = getGuestStars(people)
-            val director = getDirector(people)
+            val directors = getDirectors(people)
             val writers = getWriters(people)
             _state.update { s ->
                 s.copy(
@@ -142,8 +142,10 @@ constructor(
                     guestStars = guestStars,
                     videoMetadata = videoMetadata,
                     actors = actors,
-                    director = director,
+                    directors = directors,
                     writers = writers,
+                    studios = episode.studios.ifEmpty { series?.studios.orEmpty() },
+                    originalLanguage = episode.originalLanguage ?: series?.originalLanguage,
                     moreFromSeason = moreFromSeason,
                     seasonName = episode.seasonName,
                     showRecommendations = showRecommendations,
@@ -167,10 +169,8 @@ constructor(
         }
     }
 
-    private suspend fun getDirector(people: List<FindroidItemPerson>): FindroidItemPerson? {
-        return withContext(Dispatchers.Default) {
-            people.firstOrNull { it.type == PersonKind.DIRECTOR }
-        }
+    private suspend fun getDirectors(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
+        return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.DIRECTOR } }
     }
 
     private suspend fun getWriters(people: List<FindroidItemPerson>): List<FindroidItemPerson> {

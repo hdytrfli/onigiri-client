@@ -299,7 +299,7 @@ constructor(
                                                     descriptionStringRes =
                                                         R.string.pref_title_display_summary,
                                                     backendPreference =
-                                                        appPreferences.titleDisplayMode,
+                                                        appPreferences.titleSublabelMode,
                                                     options = R.array.title_display_options,
                                                     optionValues = R.array.title_display_values,
                                                 ),

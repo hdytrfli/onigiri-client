@@ -47,6 +47,7 @@ data class FindroidSeason(
     val status: String? = null,
     @Serializable(with = LocalDateTimeSerializer::class)
     val dateCreated: java.time.LocalDateTime? = null,
+    val taglines: List<String> = emptyList(),
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): FindroidSeason {
@@ -81,6 +82,7 @@ fun BaseItemDto.toFindroidSeason(jellyfinRepository: JellyfinRepository): Findro
         episodeCount = recursiveItemCount ?: childCount,
         status = status,
         dateCreated = dateCreated.findroidValidDate(),
+        taglines = taglines.orEmpty().filter { it.isNotBlank() },
     )
 }
 

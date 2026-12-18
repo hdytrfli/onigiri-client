@@ -38,8 +38,7 @@ import dev.hdytrfli.onigiri.ui.utils.LocalImageSearchAllLanguages
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import dev.hdytrfli.onigiri.ui.utils.LocalPredictiveBack
 import dev.hdytrfli.onigiri.ui.utils.LocalSetOfflineMode
-import dev.hdytrfli.onigiri.ui.utils.LocalShowTitleText
-import dev.hdytrfli.onigiri.ui.utils.LocalUseOriginalTitles
+import dev.hdytrfli.onigiri.ui.utils.LocalTitleSublabelMode
 import dev.hdytrfli.onigiri.viewmodels.MainViewModel
 import javax.inject.Inject
 
@@ -127,8 +126,7 @@ class MainActivity : AppCompatActivity() {
                             LocalGridGap provides GridGapBase * state.gridGapScale,
                             LocalImageSearchAllLanguages provides state.imageSearchAllLanguages,
                             LocalEpisodeShowBackdrop provides state.episodeShowBackdrop,
-                            LocalUseOriginalTitles provides state.useOriginalTitles,
-                            LocalShowTitleText provides state.showTitleText,
+                            LocalTitleSublabelMode provides state.titleSublabelMode,
                         ) {
                             NavigationRoot(
                                 hasServers = state.hasServers,

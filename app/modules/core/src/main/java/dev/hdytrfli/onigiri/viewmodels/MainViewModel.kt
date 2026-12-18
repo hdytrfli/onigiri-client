@@ -114,10 +114,10 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         episodeBackdrop ->
                         prefs.copy(episodeShowBackdrop = episodeBackdrop == "show")
                     }
-                    .combine(appPreferences.observe(appPreferences.titleDisplayMode)) {
+                    .combine(appPreferences.observe(appPreferences.titleSublabelMode)) {
                         prefs,
-                        titleDisplayMode ->
-                        prefs.copy(titleDisplayMode = titleDisplayMode)
+                        titleSublabelMode ->
+                        prefs.copy(titleSublabelMode = titleSublabelMode)
                     }
 
             // Layout grid column counts: the two tile sizes, portrait and landscape, plus the gap.
@@ -192,8 +192,7 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
                         contentSpacingScale = Constants.CONTENT_SPACING_SCALE,
                         imageSearchAllLanguages = interfacePrefs.imageSearchAllLanguages,
                         episodeShowBackdrop = interfacePrefs.episodeShowBackdrop,
-                        useOriginalTitles = interfacePrefs.titleDisplayMode == "original",
-                        showTitleText = interfacePrefs.titleDisplayMode != "none",
+                        titleSublabelMode = interfacePrefs.titleSublabelMode,
                         confirmExit = interfacePrefs.confirmExit,
                         hideStatusBar = interfacePrefs.hideStatusBar,
                         blurHash = interfacePrefs.blurHash,
@@ -230,7 +229,7 @@ constructor(private val appPreferences: AppPreferences, private val database: Se
         val tabletUiMode: String?,
         val imageSearchAllLanguages: Boolean = false,
         val episodeShowBackdrop: Boolean = false,
-        val titleDisplayMode: String = "localized",
+        val titleSublabelMode: String = "localized",
     )
 
     private data class GridColumnsPrefs(
@@ -265,8 +264,7 @@ data class MainState(
     val contentSpacingScale: Float = Constants.CONTENT_SPACING_SCALE,
     val imageSearchAllLanguages: Boolean = false,
     val episodeShowBackdrop: Boolean = false,
-    val useOriginalTitles: Boolean = false,
-    val showTitleText: Boolean = true,
+    val titleSublabelMode: String = "localized",
     val confirmExit: Boolean = false,
     val hideStatusBar: Boolean = false,
     val blurHash: Boolean = true,

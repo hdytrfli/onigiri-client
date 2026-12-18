@@ -241,18 +241,30 @@ private fun ShowScreenLayout(
                                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                                     OverviewText(text = show.overview, maxCollapsedLines = 3)
                                 }
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
-                                InfoText(
-                                    genres = show.genres,
-                                    director = state.director,
-                                    writers = state.writers,
-                                    modifier = Modifier.appearOnLoad(index = 1),
-                                )
-                                Spacer(
-                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
-                                )
+                                val hasShortInfo =
+                                    state.directors.isNotEmpty() ||
+                                        state.writers.isNotEmpty() ||
+                                        state.studios.isNotEmpty() ||
+                                        !state.originalLanguage.isNullOrBlank()
+                                if (hasShortInfo) {
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    InfoText(
+                                        directors = state.directors,
+                                        writers = state.writers,
+                                        studios = state.studios,
+                                        originalLanguage = state.originalLanguage,
+                                        modifier = Modifier.appearOnLoad(index = 1),
+                                    )
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                }
                             }
 
                             if (!state.seasonsLoaded && state.error == null) {

@@ -85,7 +85,7 @@ constructor(
             val movie = repository.getMovie(movieId)
             val actors = getActors(movie)
             val guestStars = getGuestStars(movie)
-            val director = getDirector(movie)
+            val directors = getDirectors(movie)
             val writers = getWriters(movie)
             val source = movie.sources.firstOrNull()
             val metadata = source?.let { videoMetadataParser.parse(it) }
@@ -96,8 +96,10 @@ constructor(
                     detailsLoaded = true,
                     guestStars = guestStars,
                     actors = actors,
-                    director = director,
+                    directors = directors,
                     writers = writers,
+                    studios = movie.studios,
+                    originalLanguage = movie.originalLanguage,
                     videoMetadata = metadata,
                     isRefreshing = false,
                     error = null,
@@ -159,9 +161,9 @@ constructor(
         }
     }
 
-    private suspend fun getDirector(item: FindroidMovie): FindroidItemPerson? {
+    private suspend fun getDirectors(item: FindroidMovie): List<FindroidItemPerson> {
         return withContext(Dispatchers.Default) {
-            item.people.firstOrNull { it.type == PersonKind.DIRECTOR }
+            item.people.filter { it.type == PersonKind.DIRECTOR }
         }
     }
 

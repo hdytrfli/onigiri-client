@@ -41,12 +41,13 @@ constructor(
                     if (isEpisode) {
                         val episode = repository.getEpisode(itemId)
                         // Aggregate series-level cast & crew with episode-level entries.
-                        val seriesPeople =
+                        val series =
                             try {
-                                repository.getShow(episode.seriesId).people
+                                repository.getShow(episode.seriesId)
                             } catch (_: Exception) {
-                                emptyList()
+                                null
                             }
+                        val seriesPeople = series?.people.orEmpty()
                         val people =
                             episode.people +
                                 seriesPeople.filter { seriesPerson ->
@@ -72,8 +73,10 @@ constructor(
                             people = people,
                             actors = getActors(people),
                             guestStars = getGuestStars(people),
-                            director = getDirector(people),
+                            directors = getDirectors(people),
                             writers = getWriters(people),
+                            studios = episode.studios.ifEmpty { series?.studios.orEmpty() },
+                            originalLanguage = episode.originalLanguage ?: series?.originalLanguage,
                             videoMetadata =
                                 episode.sources.firstOrNull()?.let {
                                     videoMetadataParser.parse(it)
@@ -105,8 +108,10 @@ constructor(
                             people = movie.people,
                             actors = getActors(movie.people),
                             guestStars = getGuestStars(movie.people),
-                            director = getDirector(movie.people),
+                            directors = getDirectors(movie.people),
                             writers = getWriters(movie.people),
+                            studios = movie.studios,
+                            originalLanguage = movie.originalLanguage,
                             videoMetadata =
                                 movie.sources.firstOrNull()?.let { videoMetadataParser.parse(it) },
                             backdropUri = movie.images.backdrop?.toString(),
@@ -129,10 +134,8 @@ constructor(
         }
     }
 
-    private suspend fun getDirector(people: List<FindroidItemPerson>): FindroidItemPerson? {
-        return withContext(Dispatchers.Default) {
-            people.firstOrNull { it.type == PersonKind.DIRECTOR }
-        }
+    private suspend fun getDirectors(people: List<FindroidItemPerson>): List<FindroidItemPerson> {
+        return withContext(Dispatchers.Default) { people.filter { it.type == PersonKind.DIRECTOR } }
     }
 
     private suspend fun getWriters(people: List<FindroidItemPerson>): List<FindroidItemPerson> {

@@ -36,6 +36,7 @@ data class FindroidBoxSet(
     val productionLocations: List<String> = emptyList(),
     @kotlinx.serialization.Serializable(with = LocalDateTimeSerializer::class)
     val dateCreated: java.time.LocalDateTime? = null,
+    val taglines: List<String> = emptyList(),
 ) : FindroidItem
 
 fun BaseItemDto.toFindroidBoxSet(jellyfinRepository: JellyfinRepository): FindroidBoxSet {
@@ -60,5 +61,6 @@ fun BaseItemDto.toFindroidBoxSet(jellyfinRepository: JellyfinRepository): Findro
         providerIds = findroidProviderIds(),
         productionLocations = findroidProductionLocations(),
         dateCreated = dateCreated.findroidValidDate(),
+        taglines = taglines.orEmpty().filter { it.isNotBlank() },
     )
 }
