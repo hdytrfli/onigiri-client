@@ -155,6 +155,16 @@ fun DetailActionsMenu(
                             },
                         )
                     }
+                    if (showEditImages) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_colors,
+                            label = stringResource(CoreR.string.edit_images),
+                            onClick = {
+                                menuOpen = false
+                                onEditImages()
+                            },
+                        )
+                    }
                     if (showIdentify) {
                         MenuActionItem(
                             icon = CoreR.drawable.ic_file_search,
@@ -172,16 +182,6 @@ fun DetailActionsMenu(
                             onClick = {
                                 menuOpen = false
                                 refreshOpen = true
-                            },
-                        )
-                    }
-                    if (showEditImages) {
-                        MenuActionItem(
-                            icon = CoreR.drawable.ic_colors,
-                            label = stringResource(CoreR.string.edit_images),
-                            onClick = {
-                                menuOpen = false
-                                onEditImages()
                             },
                         )
                     }
