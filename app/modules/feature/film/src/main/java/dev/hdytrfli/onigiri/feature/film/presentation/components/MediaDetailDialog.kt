@@ -1133,6 +1133,13 @@ private fun TrackSummaryCard(
                         ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    painter = painterResource(kind.iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppIconSize),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(OptionRowDefaults.IconSpacing))
                 Text(
                     text = stringResource(kind.actionRes),
                     modifier = Modifier.weight(1f),
@@ -1182,7 +1189,7 @@ private fun TrackListBody(
                             modifier = Modifier.size(AppIconSize),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.width(MaterialTheme.spacings.small))
+                        Spacer(Modifier.width(OptionRowDefaults.IconSpacing))
                         Text(
                             text = streamLabel(stream = stream, ordinal = index),
                             modifier = Modifier.weight(1f),
