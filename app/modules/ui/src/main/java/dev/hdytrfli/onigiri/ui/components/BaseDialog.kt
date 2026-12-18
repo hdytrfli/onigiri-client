@@ -166,9 +166,10 @@ internal fun popupScrimColor(): Color =
 internal fun PopupBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    defaultExpanded: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = defaultExpanded)
     val scrimColor = popupScrimColor()
     val scrimArgb = scrimColor.toArgb()
     var sheetHeightPx by remember { mutableIntStateOf(0) }

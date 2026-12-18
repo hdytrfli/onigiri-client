@@ -375,6 +375,7 @@
     <string name="media_info_subtitle_tracks">Subtitle tracks</string>
     <string name="media_info_view_audio_tracks">View all audio tracks</string>
     <string name="media_info_view_subtitle_tracks">View all subtitle tracks</string>
+    <string name="media_info_view_other_tracks">View all other tracks</string>
     <string name="media_info_back">Back</string>
     <string name="media_info_date_added">Added</string>
     <string name="media_info_tagline">Tagline</string>

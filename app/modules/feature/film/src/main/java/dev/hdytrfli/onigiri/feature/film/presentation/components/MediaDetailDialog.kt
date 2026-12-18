@@ -469,6 +469,11 @@ private enum class TrackListKind(
         actionRes = CoreR.string.media_info_view_subtitle_tracks,
         iconRes = CoreR.drawable.ic_case_sensitive,
     ),
+    OTHER(
+        titleRes = CoreR.string.media_info_other_tracks,
+        actionRes = CoreR.string.media_info_view_other_tracks,
+        iconRes = CoreR.drawable.ic_lightbulb_01,
+    ),
 }
 
 private data class TrackListPage(
@@ -1042,7 +1047,11 @@ private fun SourceSection(
     }
     if (otherStreams.isNotEmpty()) {
         DetailSection(title = stringResource(CoreR.string.media_info_other_tracks) + sourceSuffix) {
-            InfoCard { TrackGroup(streams = otherStreams) }
+            TrackSummaryCard(
+                streams = otherStreams,
+                kind = TrackListKind.OTHER,
+                onClick = { onOpenTrackList(TrackListPage(TrackListKind.OTHER, otherStreams)) },
+            )
         }
     }
     if (source.streams.isEmpty()) {

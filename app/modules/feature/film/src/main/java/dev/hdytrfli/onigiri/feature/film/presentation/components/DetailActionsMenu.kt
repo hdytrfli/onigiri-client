@@ -130,6 +130,7 @@ fun DetailActionsMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
             grouped = true,
+            defaultExpanded = true,
         ) {
             if (showMediaDetails) {
                 SheetGroup(label = stringResource(CoreR.string.item_actions_group)) {
@@ -145,16 +146,6 @@ fun DetailActionsMenu(
             }
             if (hasAdminActions) {
                 SheetGroup(label = stringResource(CoreR.string.item_admin_group)) {
-                    if (showSubtitleSearch) {
-                        MenuActionItem(
-                            icon = CoreR.drawable.ic_case_sensitive,
-                            label = stringResource(CoreR.string.search_subtitles),
-                            onClick = {
-                                menuOpen = false
-                                onSubtitleSearch()
-                            },
-                        )
-                    }
                     if (showEditImages) {
                         MenuActionItem(
                             icon = CoreR.drawable.ic_colors,
@@ -162,6 +153,16 @@ fun DetailActionsMenu(
                             onClick = {
                                 menuOpen = false
                                 onEditImages()
+                            },
+                        )
+                    }
+                    if (showSubtitleSearch) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_case_sensitive,
+                            label = stringResource(CoreR.string.search_subtitles),
+                            onClick = {
+                                menuOpen = false
+                                onSubtitleSearch()
                             },
                         )
                     }

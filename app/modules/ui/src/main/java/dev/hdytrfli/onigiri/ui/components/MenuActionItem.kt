@@ -52,6 +52,7 @@ fun AppDropdownMenu(
     description: String? = null,
     groupLabel: String? = null,
     grouped: Boolean = false,
+    defaultExpanded: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetTitle = title ?: stringResource(CoreR.string.more_options)
@@ -63,6 +64,7 @@ fun AppDropdownMenu(
             PopupBottomSheet(
                 onDismissRequest = onDismissRequest,
                 modifier = modifier,
+                defaultExpanded = defaultExpanded,
             ) {
                 CompositionLocalProvider(
                     LocalMenuSheetItem provides true,
