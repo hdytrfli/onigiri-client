@@ -248,7 +248,6 @@ private fun EpisodeScreenLayout(
                                 scrollState = scrollState,
                                 content = {
                                     ItemHeaderContent(
-                                        onMediaDetailsClick = { showMediaDetails = true },
                                         item = episode,
                                         paddingStart = paddingStart,
                                         paddingEnd = paddingEnd,

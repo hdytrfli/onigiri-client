@@ -24,7 +24,6 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 
 enum class QuickActionGroup {
     ACTIONS,
-    DETAILS,
     NAVIGATION,
 }
 
@@ -36,7 +35,6 @@ enum class QuickActionId {
     TOGGLE_PLAYED,
     DOWNLOAD,
     FAVORITE,
-    MEDIA_DETAILS,
     SHOW_DETAIL,
     SEASON_DETAIL,
     OPEN_ALBUM,
@@ -81,7 +79,6 @@ fun itemQuickActions(
     onTogglePlayed: (Boolean) -> Unit,
     onDownload: () -> Unit,
     onToggleFavorite: (Boolean) -> Unit,
-    onMediaDetails: (() -> Unit)?,
     onOpenShow: ((UUID) -> Unit)? = null,
     onOpenSeason: ((UUID) -> Unit)? = null,
 ): List<QuickAction> = buildList {
@@ -171,19 +168,6 @@ fun itemQuickActions(
             onClick = { onToggleFavorite(!isFavorite) },
         )
     )
-    if (onMediaDetails != null) {
-        add(
-            QuickAction(
-                id = QuickActionId.MEDIA_DETAILS,
-                label = stringResource(CoreR.string.show_media_details),
-                iconRes = CoreR.drawable.ic_notification_box,
-                group = QuickActionGroup.DETAILS,
-                showInExpandable = true,
-                expandableOrder = 3,
-                onClick = onMediaDetails,
-            )
-        )
-    }
     val showId =
         when (item) {
             is FindroidEpisode -> item.seriesId
@@ -220,7 +204,6 @@ fun musicQuickActions(
     favorite: Boolean,
     onPlay: () -> Unit,
     onFavorite: (Boolean) -> Unit,
-    onMediaDetails: () -> Unit,
     onPlayNext: (() -> Unit)? = null,
     onShuffle: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
@@ -284,17 +267,6 @@ fun musicQuickActions(
             onClick = { onFavorite(!favorite) },
         )
     )
-    add(
-        QuickAction(
-            id = QuickActionId.MEDIA_DETAILS,
-            label = stringResource(CoreR.string.show_media_details),
-            iconRes = CoreR.drawable.ic_notification_box,
-            group = QuickActionGroup.DETAILS,
-            showInExpandable = true,
-            expandableOrder = 2,
-            onClick = onMediaDetails,
-        )
-    )
     onOpenAlbum?.let { click ->
         add(
             QuickAction(
@@ -330,7 +302,6 @@ fun QuickActionSheetGroups(actions: List<QuickAction>) {
                     stringResource(
                         when (group) {
                             QuickActionGroup.ACTIONS -> CoreR.string.item_actions_group
-                            QuickActionGroup.DETAILS -> CoreR.string.item_details_group
                             QuickActionGroup.NAVIGATION -> CoreR.string.item_navigation_group
                         }
                     )

@@ -45,7 +45,6 @@ fun MusicActionsBar(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onFavorite: () -> Unit,
-    onMediaDetailsClick: () -> Unit,
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,7 +54,6 @@ fun MusicActionsBar(
             favorite = favorite,
             onPlay = onPlay,
             onFavorite = { onFavorite() },
-            onMediaDetails = onMediaDetailsClick,
             onShuffle = onShuffle,
             onAddToQueue = onAddToQueue,
         )

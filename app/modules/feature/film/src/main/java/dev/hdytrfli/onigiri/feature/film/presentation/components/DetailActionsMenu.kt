@@ -26,6 +26,7 @@ import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.components.SheetGroup
+import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import java.util.UUID
 
@@ -107,7 +108,7 @@ fun DetailActionsMenu(
         return
 
     val hasAdminActions =
-        showSubtitleSearch || showIdentify || showRefreshMetadata || showEditImages || showDelete
+        showSubtitleSearch || showIdentify || showRefreshMetadata || showEditImages
 
     Box(modifier = modifier) {
         AppIconButton(
@@ -184,16 +185,19 @@ fun DetailActionsMenu(
                             },
                         )
                     }
-                    if (showDelete) {
-                        MenuActionItem(
-                            icon = CoreR.drawable.ic_lucide_trash,
-                            label = stringResource(FilmR.string.delete_media_action),
-                            onClick = {
-                                menuOpen = false
-                                deleteController.request(itemId, onDeleted = onDeleted)
-                            },
-                        )
-                    }
+                }
+            }
+            if (showDelete) {
+                SheetGroup(label = stringResource(CoreR.string.delete)) {
+                    MenuActionItem(
+                        icon = CoreR.drawable.ic_lucide_trash,
+                        iconTint = Red,
+                        label = stringResource(FilmR.string.delete_media_action),
+                        onClick = {
+                            menuOpen = false
+                            deleteController.request(itemId, onDeleted = onDeleted)
+                        },
+                    )
                 }
             }
         }

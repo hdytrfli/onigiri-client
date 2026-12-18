@@ -46,7 +46,6 @@ fun DetailActionBar(
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
     downloadButton: (@Composable () -> Unit)? = null,
-    onMediaDetailsClick: (() -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val expandedActions =
@@ -59,7 +58,6 @@ fun DetailActionBar(
                 onTogglePlayed = { onMarkAsPlayedClick() },
                 onDownload = {},
                 onToggleFavorite = { onMarkAsFavoriteClick() },
-                onMediaDetails = onMediaDetailsClick,
             )
             .filter { it.showInExpandable }
             .sortedBy { it.expandableOrder }

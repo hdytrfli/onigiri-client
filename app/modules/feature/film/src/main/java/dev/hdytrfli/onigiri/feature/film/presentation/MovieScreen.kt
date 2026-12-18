@@ -236,7 +236,6 @@ private fun MovieScreenLayout(
                             scrollState = scrollState,
                             content = {
                                 ItemHeaderContent(
-                                    onMediaDetailsClick = { showMediaDetails = true },
                                     item = movie,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,

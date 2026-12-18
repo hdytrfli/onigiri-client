@@ -193,7 +193,6 @@ private fun ShowScreenLayout(
                             scrollState = scrollState,
                             content = {
                                 ItemHeaderContent(
-                                    onMediaDetailsClick = { showMediaDetails = true },
                                     item = show,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,

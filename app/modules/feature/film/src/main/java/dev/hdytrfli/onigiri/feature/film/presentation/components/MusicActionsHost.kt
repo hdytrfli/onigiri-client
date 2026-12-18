@@ -33,7 +33,6 @@ fun MusicActionsHost(
 ) {
     val viewModel: MusicActionsViewModel = hiltViewModel()
     var loadedTarget by remember { mutableStateOf<LoadedMusicTarget?>(null) }
-    var detailTarget by remember { mutableStateOf<LoadedMusicTarget?>(null) }
     CompositionLocalProvider(
         LocalMusicActionsRequest provides
             { target ->
@@ -47,21 +46,8 @@ fun MusicActionsHost(
                 onDismiss = { loadedTarget = null },
                 onOpenAlbum = onOpenAlbum,
                 onOpenArtist = onOpenArtist,
-                onShowMediaDetails = {
-                    detailTarget = loaded
-                    loadedTarget = null
-                },
                 viewModel = viewModel,
             )
-        }
-        detailTarget?.let { target ->
-            val info =
-                when (target) {
-                    is LoadedMusicTarget.Song -> target.item.toMediaDetailInfo()
-                    is LoadedMusicTarget.Album -> target.item.toMediaDetailInfo()
-                    is LoadedMusicTarget.Artist -> target.item.toMediaDetailInfo()
-                }
-            MediaDetailDialog(info = info, onDismiss = { detailTarget = null })
         }
     }
 }
@@ -72,7 +58,6 @@ private fun MusicActionsDialog(
     onDismiss: () -> Unit,
     onOpenAlbum: (UUID) -> Unit,
     onOpenArtist: (UUID) -> Unit,
-    onShowMediaDetails: () -> Unit,
     viewModel: MusicActionsViewModel,
 ) {
     var isFavorite by remember(loaded) { mutableStateOf(loaded.favorite) }
@@ -96,10 +81,6 @@ private fun MusicActionsDialog(
                     onFavorite = { next ->
                         isFavorite = next
                         viewModel.setSongFavorite(loaded.item, next)
-                    },
-                    onMediaDetails = {
-                        onDismiss()
-                        onShowMediaDetails()
                     },
                     onOpenAlbum =
                         loaded.item.albumId?.let { albumId ->
@@ -139,10 +120,6 @@ private fun MusicActionsDialog(
                         isFavorite = next
                         viewModel.setAlbumFavorite(loaded.item, next)
                     },
-                    onMediaDetails = {
-                        onDismiss()
-                        onShowMediaDetails()
-                    },
                     onOpenAlbum = {
                         onDismiss()
                         onOpenAlbum(loaded.item.id)
@@ -177,10 +154,6 @@ private fun MusicActionsDialog(
                     onFavorite = { next ->
                         isFavorite = next
                         viewModel.setArtistFavorite(loaded.item, next)
-                    },
-                    onMediaDetails = {
-                        onDismiss()
-                        onShowMediaDetails()
                     },
                     onOpenArtist = {
                         onDismiss()

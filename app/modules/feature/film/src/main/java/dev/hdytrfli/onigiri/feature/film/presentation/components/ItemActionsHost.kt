@@ -54,7 +54,6 @@ fun ItemActionsHost(
     val actionsViewModel: ItemActionsViewModel = hiltViewModel()
     val downloaderViewModel: DownloaderViewModel = hiltViewModel()
     var target by remember { mutableStateOf<FindroidItem?>(null) }
-    var mediaDetailTarget by remember { mutableStateOf<FindroidItem?>(null) }
     var storageTarget by remember { mutableStateOf<FindroidItem?>(null) }
     var cancelTarget by remember { mutableStateOf<FindroidItem?>(null) }
     var deleteTarget by remember { mutableStateOf<FindroidItem?>(null) }
@@ -112,15 +111,7 @@ fun ItemActionsHost(
                     target = null
                     onOpenBook(book)
                 },
-                onShowMediaDetails = {
-                    target = null
-                    mediaDetailTarget = item
-                },
             )
-        }
-
-        mediaDetailTarget?.toMediaDetailInfoOrNull()?.let { info ->
-            MediaDetailDialog(info = info, onDismiss = { mediaDetailTarget = null })
         }
 
         storageTarget?.let { item ->
@@ -189,7 +180,6 @@ private fun ItemActionsDialog(
     onOpenShow: (UUID) -> Unit,
     onOpenSeason: (UUID) -> Unit,
     onOpenBook: (FindroidBook) -> Unit,
-    onShowMediaDetails: () -> Unit,
 ) {
     // Local state keeps the menu open and reflects favourite/played changes immediately.
     var isFavorite by remember(item.id) { mutableStateOf(item.favorite) }
@@ -217,15 +207,6 @@ private fun ItemActionsDialog(
                 isFavorite = next
                 onToggleFavorite(next)
             },
-            onMediaDetails =
-                if (item.toMediaDetailInfoOrNull() != null) {
-                    {
-                        onDismiss()
-                        onShowMediaDetails()
-                    }
-                } else {
-                    null
-                },
             onOpenShow = { id ->
                 onDismiss()
                 onOpenShow(id)

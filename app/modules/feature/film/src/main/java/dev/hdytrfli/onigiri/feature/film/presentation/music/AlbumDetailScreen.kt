@@ -297,7 +297,6 @@ private fun AlbumDetailLayout(
                                         onPlay = onPlay,
                                         onShuffle = onShuffle,
                                         onFavorite = onFavorite,
-                                        onMediaDetailsClick = { showMediaDetails = true },
                                         onAddToQueue = onAddToQueue,
                                     )
                                 }

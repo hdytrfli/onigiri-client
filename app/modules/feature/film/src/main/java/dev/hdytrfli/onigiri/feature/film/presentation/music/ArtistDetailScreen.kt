@@ -269,7 +269,6 @@ private fun ArtistDetailLayout(
                                         onPlay = onPlay,
                                         onShuffle = onShuffle,
                                         onFavorite = onFavorite,
-                                        onMediaDetailsClick = { showMediaDetails = true },
                                         onAddToQueue = onAddToQueue,
                                     )
                                 }
