@@ -64,11 +64,13 @@ import dev.hdytrfli.onigiri.models.FindroidBook
 import dev.hdytrfli.onigiri.models.FindroidBoxSet
 import dev.hdytrfli.onigiri.models.FindroidChapter
 import dev.hdytrfli.onigiri.models.FindroidEpisode
+import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.models.FindroidMediaStream
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
+import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.models.FindroidSource
@@ -103,6 +105,7 @@ enum class MediaDetailKind {
     COLLECTION,
     ALBUM,
     ARTIST,
+    SONG,
 }
 
 data class MediaDetailSource(
@@ -146,6 +149,9 @@ data class MediaDetailInfo(
     val productionLocations: List<String> = emptyList(),
     val originalLanguage: String? = null,
     val artistName: String? = null,
+    val albumName: String? = null,
+    val trackNumber: Int? = null,
+    val bitrate: Int? = null,
     val authors: List<String> = emptyList(),
     val directors: List<String> = emptyList(),
     val writers: List<String> = emptyList(),
@@ -363,6 +369,35 @@ fun FindroidMusicArtist.toMediaDetailInfo(): MediaDetailInfo =
         dateCreated = dateCreated,
     )
 
+fun FindroidMusicSong.toMediaDetailInfo(): MediaDetailInfo =
+    MediaDetailInfo(
+        name = name,
+        kind = MediaDetailKind.SONG,
+        year = productionYear,
+        runtimeTicks = runtimeTicks.takeIf { it > 0 },
+        artistName = artistName,
+        albumName = albumName,
+        trackNumber = indexNumber?.takeIf { it > 0 },
+        container = container,
+        bitrate = bitrate,
+    )
+
+fun FindroidItem.toMediaDetailInfoOrNull(): MediaDetailInfo? =
+    when (this) {
+        is FindroidMovie -> toMediaDetailInfo()
+        is FindroidEpisode -> toMediaDetailInfo()
+        is FindroidShow -> toMediaDetailInfo()
+        is FindroidSeason ->
+            toMediaDetailInfo(
+                episodes = episodes,
+                seriesOfficialRating = null,
+                seriesCommunityRating = null,
+            )
+        is FindroidBook -> toMediaDetailInfo()
+        is FindroidBoxSet -> toMediaDetailInfo()
+        else -> null
+    }
+
 private fun FindroidSource.toMediaDetailSource(): MediaDetailSource =
     MediaDetailSource(
         name = name,
@@ -425,12 +460,12 @@ private enum class TrackListKind(
     AUDIO(
         titleRes = CoreR.string.media_info_audio_tracks,
         actionRes = CoreR.string.media_info_view_audio_tracks,
-        iconRes = CoreR.drawable.ic_headphones,
+        iconRes = CoreR.drawable.ic_speaker,
     ),
     SUBTITLES(
         titleRes = CoreR.string.media_info_subtitle_tracks,
         actionRes = CoreR.string.media_info_view_subtitle_tracks,
-        iconRes = CoreR.drawable.ic_closed_caption,
+        iconRes = CoreR.drawable.ic_case_sensitive,
     ),
 }
 
@@ -737,6 +772,12 @@ private fun buildMetadataRows(info: MediaDetailInfo): List<Pair<String, String>>
     info.artistName
         ?.takeIf { it.isNotBlank() }
         ?.let { add(stringResource(CoreR.string.media_info_artist) to it) }
+    info.albumName
+        ?.takeIf { it.isNotBlank() }
+        ?.let { add(stringResource(CoreR.string.media_info_album) to it) }
+    info.trackNumber
+        ?.takeIf { it > 0 }
+        ?.let { add(stringResource(CoreR.string.media_info_track_number) to it.toString()) }
     val release = formatDate(info.releaseDate) ?: info.year?.toString()
     release?.let { add(stringResource(CoreR.string.media_info_release_date) to it) }
     formatDate(info.endDate)?.let { add(stringResource(CoreR.string.media_info_end_date) to it) }
@@ -782,6 +823,7 @@ private fun buildMetadataRows(info: MediaDetailInfo): List<Pair<String, String>>
                     it.uppercase(Locale.getDefault())
             )
         }
+    info.bitrate?.let { add(stringResource(CoreR.string.media_info_bitrate) to formatBitrate(it)) }
     info.isReadable?.let {
         add(
             stringResource(CoreR.string.media_info_reader_supported) to
@@ -838,6 +880,7 @@ private val MediaDetailKind.labelRes: Int
             MediaDetailKind.COLLECTION -> CoreR.string.media_kind_collection
             MediaDetailKind.ALBUM -> CoreR.string.media_kind_album
             MediaDetailKind.ARTIST -> CoreR.string.media_kind_artist
+            MediaDetailKind.SONG -> CoreR.string.media_kind_song
         }
 
 @Composable
@@ -1092,6 +1135,13 @@ private fun TrackSummaryCard(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    painter = painterResource(kind.iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppIconSize),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.width(MaterialTheme.spacings.small))
                 Text(
                     text = stringResource(kind.actionRes),
                     modifier = Modifier.weight(1f),
@@ -1130,6 +1180,13 @@ private fun TrackListBody(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Icon(
+                            painter = painterResource(page.kind.iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(AppIconSize),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(MaterialTheme.spacings.small))
                         Text(
                             text = streamLabel(stream = stream, ordinal = index),
                             modifier = Modifier.weight(1f),

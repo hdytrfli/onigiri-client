@@ -109,11 +109,47 @@ constructor(
         }
     }
 
+    fun playAlbumNext(albumId: UUID) {
+        viewModelScope.launch {
+            val songs = repository.getMusicSongs(albumId)
+            if (songs.isNotEmpty()) {
+                playerManager.playNext(songs)
+            }
+        }
+    }
+
+    fun addAlbumToQueue(albumId: UUID) {
+        viewModelScope.launch {
+            val songs = repository.getMusicSongs(albumId)
+            if (songs.isNotEmpty()) {
+                playerManager.addToQueue(songs)
+            }
+        }
+    }
+
     fun playArtist(artistId: UUID, shuffle: Boolean = false) {
         viewModelScope.launch {
             val songs = repository.getMusicSongsByArtist(artistId)
             if (songs.isNotEmpty()) {
                 playerManager.playSongs(songs = songs, shuffle = shuffle)
+            }
+        }
+    }
+
+    fun playArtistNext(artistId: UUID) {
+        viewModelScope.launch {
+            val songs = repository.getMusicSongsByArtist(artistId)
+            if (songs.isNotEmpty()) {
+                playerManager.playNext(songs)
+            }
+        }
+    }
+
+    fun addArtistToQueue(artistId: UUID) {
+        viewModelScope.launch {
+            val songs = repository.getMusicSongsByArtist(artistId)
+            if (songs.isNotEmpty()) {
+                playerManager.addToQueue(songs)
             }
         }
     }

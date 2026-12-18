@@ -194,6 +194,7 @@ private fun SeasonScreenLayout(
                                     lazyListState = lazyListState,
                                     content = {
                                         ItemHeaderContent(
+                                            onMediaDetailsClick = { showMediaDetails = true },
                                             item = season,
                                             paddingStart = paddingStart,
                                             paddingEnd = paddingEnd,

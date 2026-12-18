@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,20 +24,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.hdytrfli.onigiri.core.R as CoreR
-import dev.hdytrfli.onigiri.feature.film.R as FilmR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.QuickActionId
+import dev.hdytrfli.onigiri.feature.film.presentation.components.musicQuickActions
 import dev.hdytrfli.onigiri.ui.components.AnimatedIconSwap
 import dev.hdytrfli.onigiri.ui.components.AppButton
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.AppIconSize
-import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 
 /**
  * The artist/album action row, matching the home hero and video detail pages: a Play pill and an
- * icon-only More button. More reveals the extra actions (shuffle, favourite, queue) inline between
- * the two, instead of adding a second row below.
+ * icon-only More button. More reveals the expandable subset of the shared music actions inline
+ * between the two, instead of adding a second row below.
  */
 @Composable
 fun MusicActionsBar(
@@ -44,20 +45,31 @@ fun MusicActionsBar(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onFavorite: () -> Unit,
-    onPlayNext: () -> Unit,
+    onMediaDetailsClick: () -> Unit,
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val actions =
+        musicQuickActions(
+            favorite = favorite,
+            onPlay = onPlay,
+            onFavorite = { onFavorite() },
+            onMediaDetails = onMediaDetailsClick,
+            onShuffle = onShuffle,
+            onAddToQueue = onAddToQueue,
+        )
+    val playAction = actions.first { it.id == QuickActionId.PLAY }
+    val expandedActions = actions.filter { it.showInExpandable }.sortedBy { it.expandableOrder }
 
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        AppButton(onClick = onPlay) {
+        AppButton(onClick = playAction.onClick) {
             Icon(
-                painter = painterResource(CoreR.drawable.ic_play),
+                painter = painterResource(playAction.iconRes),
                 contentDescription = null,
                 modifier = Modifier.size(AppIconSize),
             )
-            Text(text = stringResource(CoreR.string.play))
+            Text(text = playAction.label)
         }
         AnimatedVisibility(
             visible = expanded,
@@ -80,31 +92,19 @@ fun MusicActionsBar(
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ShuffleButton(onShuffle = onShuffle)
-                    FavoriteButton(favorite = favorite, onFavorite = onFavorite)
-                    // The queue actions are inline icons: the row already has a More button, so a
-                    // second menu button here would be confusing.
-                    AppIconButton(
-                        onClick = onPlayNext,
-                        content = {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_skip_forward),
-                                contentDescription = stringResource(FilmR.string.music_play_next),
-                                modifier = Modifier.size(AppIconSize),
-                            )
-                        },
-                    )
-                    AppIconButton(
-                        onClick = onAddToQueue,
-                        content = {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_plus),
-                                contentDescription =
-                                    stringResource(FilmR.string.music_add_to_queue),
-                                modifier = Modifier.size(AppIconSize),
-                            )
-                        },
-                    )
+                    expandedActions.forEach { action ->
+                        AppIconButton(
+                            onClick = action.onClick,
+                            content = {
+                                Icon(
+                                    painter = painterResource(action.iconRes),
+                                    contentDescription = action.label,
+                                    tint = action.iconTint ?: LocalContentColor.current,
+                                    modifier = Modifier.size(AppIconSize),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -127,36 +127,4 @@ fun MusicActionsBar(
             },
         )
     }
-}
-
-@Composable
-private fun ShuffleButton(onShuffle: () -> Unit) {
-    AppIconButton(
-        onClick = onShuffle,
-        content = {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_shuffle),
-                contentDescription = stringResource(FilmR.string.music_shuffle),
-                modifier = Modifier.size(AppIconSize),
-            )
-        },
-    )
-}
-
-@Composable
-private fun FavoriteButton(favorite: Boolean, onFavorite: () -> Unit) {
-    AppIconButton(
-        onClick = onFavorite,
-        content = {
-            Icon(
-                painter =
-                    painterResource(
-                        if (favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart
-                    ),
-                contentDescription = stringResource(CoreR.string.favorite_button_description),
-                tint = if (favorite) Red else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(AppIconSize),
-            )
-        },
-    )
 }

@@ -13,12 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.hdytrfli.onigiri.core.R as CoreR
-import dev.hdytrfli.onigiri.feature.film.R as FilmR
-import dev.hdytrfli.onigiri.models.FindroidMusicSong
-import dev.hdytrfli.onigiri.ui.components.AppOptionRow
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
-import dev.hdytrfli.onigiri.ui.components.SheetGroup
-import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import java.util.UUID
 
@@ -38,6 +33,7 @@ fun MusicActionsHost(
 ) {
     val viewModel: MusicActionsViewModel = hiltViewModel()
     var loadedTarget by remember { mutableStateOf<LoadedMusicTarget?>(null) }
+    var detailTarget by remember { mutableStateOf<LoadedMusicTarget?>(null) }
     CompositionLocalProvider(
         LocalMusicActionsRequest provides
             { target ->
@@ -51,8 +47,21 @@ fun MusicActionsHost(
                 onDismiss = { loadedTarget = null },
                 onOpenAlbum = onOpenAlbum,
                 onOpenArtist = onOpenArtist,
+                onShowMediaDetails = {
+                    detailTarget = loaded
+                    loadedTarget = null
+                },
                 viewModel = viewModel,
             )
+        }
+        detailTarget?.let { target ->
+            val info =
+                when (target) {
+                    is LoadedMusicTarget.Song -> target.item.toMediaDetailInfo()
+                    is LoadedMusicTarget.Album -> target.item.toMediaDetailInfo()
+                    is LoadedMusicTarget.Artist -> target.item.toMediaDetailInfo()
+                }
+            MediaDetailDialog(info = info, onDismiss = { detailTarget = null })
         }
     }
 }
@@ -63,216 +72,130 @@ private fun MusicActionsDialog(
     onDismiss: () -> Unit,
     onOpenAlbum: (UUID) -> Unit,
     onOpenArtist: (UUID) -> Unit,
+    onShowMediaDetails: () -> Unit,
     viewModel: MusicActionsViewModel,
 ) {
     var isFavorite by remember(loaded) { mutableStateOf(loaded.favorite) }
+    val actions =
+        when (loaded) {
+            is LoadedMusicTarget.Song ->
+                musicQuickActions(
+                    favorite = isFavorite,
+                    onPlay = {
+                        onDismiss()
+                        viewModel.playSong(loaded.item)
+                    },
+                    onPlayNext = {
+                        onDismiss()
+                        viewModel.playSongNext(loaded.item)
+                    },
+                    onAddToQueue = {
+                        onDismiss()
+                        viewModel.addSongToQueue(loaded.item)
+                    },
+                    onFavorite = { next ->
+                        isFavorite = next
+                        viewModel.setSongFavorite(loaded.item, next)
+                    },
+                    onMediaDetails = {
+                        onDismiss()
+                        onShowMediaDetails()
+                    },
+                    onOpenAlbum =
+                        loaded.item.albumId?.let { albumId ->
+                            {
+                                onDismiss()
+                                onOpenAlbum(albumId)
+                            }
+                        },
+                    onOpenArtist =
+                        loaded.item.artistId?.let { artistId ->
+                            {
+                                onDismiss()
+                                onOpenArtist(artistId)
+                            }
+                        },
+                )
+            is LoadedMusicTarget.Album ->
+                musicQuickActions(
+                    favorite = isFavorite,
+                    onPlay = {
+                        onDismiss()
+                        viewModel.playAlbum(loaded.item.id)
+                    },
+                    onPlayNext = {
+                        onDismiss()
+                        viewModel.playAlbumNext(loaded.item.id)
+                    },
+                    onShuffle = {
+                        onDismiss()
+                        viewModel.playAlbum(loaded.item.id, shuffle = true)
+                    },
+                    onAddToQueue = {
+                        onDismiss()
+                        viewModel.addAlbumToQueue(loaded.item.id)
+                    },
+                    onFavorite = { next ->
+                        isFavorite = next
+                        viewModel.setAlbumFavorite(loaded.item, next)
+                    },
+                    onMediaDetails = {
+                        onDismiss()
+                        onShowMediaDetails()
+                    },
+                    onOpenAlbum = {
+                        onDismiss()
+                        onOpenAlbum(loaded.item.id)
+                    },
+                    onOpenArtist =
+                        loaded.item.artistId?.let { artistId ->
+                            {
+                                onDismiss()
+                                onOpenArtist(artistId)
+                            }
+                        },
+                )
+            is LoadedMusicTarget.Artist ->
+                musicQuickActions(
+                    favorite = isFavorite,
+                    onPlay = {
+                        onDismiss()
+                        viewModel.playArtist(loaded.item.id)
+                    },
+                    onPlayNext = {
+                        onDismiss()
+                        viewModel.playArtistNext(loaded.item.id)
+                    },
+                    onShuffle = {
+                        onDismiss()
+                        viewModel.playArtist(loaded.item.id, shuffle = true)
+                    },
+                    onAddToQueue = {
+                        onDismiss()
+                        viewModel.addArtistToQueue(loaded.item.id)
+                    },
+                    onFavorite = { next ->
+                        isFavorite = next
+                        viewModel.setArtistFavorite(loaded.item, next)
+                    },
+                    onMediaDetails = {
+                        onDismiss()
+                        onShowMediaDetails()
+                    },
+                    onOpenArtist = {
+                        onDismiss()
+                        onOpenArtist(loaded.item.id)
+                    },
+                )
+        }
+
     BaseDialog(
         title = loaded.name,
         description = stringResource(CoreR.string.menu_options_summary),
         onDismiss = onDismiss,
     ) { _ ->
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
-            SheetGroup(label = stringResource(CoreR.string.item_actions_group)) {
-                when (loaded) {
-                    is LoadedMusicTarget.Song ->
-                        SongActionRows(
-                            song = loaded.item,
-                            viewModel = viewModel,
-                            onDismiss = onDismiss,
-                            isFavorite = isFavorite,
-                            onToggleFavorite = {
-                                val next = !isFavorite
-                                isFavorite = next
-                                viewModel.setSongFavorite(loaded.item, next)
-                            },
-                        )
-                    is LoadedMusicTarget.Album ->
-                        AlbumArtistActionRows(
-                            onPlay = { viewModel.playAlbum(loaded.item.id) },
-                            onShuffle = { viewModel.playAlbum(loaded.item.id, shuffle = true) },
-                            onDismiss = onDismiss,
-                            isFavorite = isFavorite,
-                            onToggleFavorite = {
-                                val next = !isFavorite
-                                isFavorite = next
-                                viewModel.setAlbumFavorite(loaded.item, next)
-                            },
-                        )
-                    is LoadedMusicTarget.Artist ->
-                        AlbumArtistActionRows(
-                            onPlay = { viewModel.playArtist(loaded.item.id) },
-                            onShuffle = { viewModel.playArtist(loaded.item.id, shuffle = true) },
-                            onDismiss = onDismiss,
-                            isFavorite = isFavorite,
-                            onToggleFavorite = {
-                                val next = !isFavorite
-                                isFavorite = next
-                                viewModel.setArtistFavorite(loaded.item, next)
-                            },
-                        )
-                }
-            }
-
-            val navigationRows =
-                buildList<@Composable () -> Unit> {
-                    when (loaded) {
-                        is LoadedMusicTarget.Song -> {
-                            loaded.item.albumId?.let { albumId ->
-                                add {
-                                    AppOptionRow(
-                                        text = stringResource(FilmR.string.music_view_album),
-                                        onClick = {
-                                            onDismiss()
-                                            onOpenAlbum(albumId)
-                                        },
-                                        showCheck = false,
-                                        iconDrawableId = CoreR.drawable.ic_lucide_disc,
-                                    )
-                                }
-                            }
-                            loaded.item.artistId?.let { artistId ->
-                                add {
-                                    AppOptionRow(
-                                        text = stringResource(FilmR.string.music_view_artist),
-                                        onClick = {
-                                            onDismiss()
-                                            onOpenArtist(artistId)
-                                        },
-                                        showCheck = false,
-                                        iconDrawableId = CoreR.drawable.ic_user,
-                                    )
-                                }
-                            }
-                        }
-                        is LoadedMusicTarget.Album -> {
-                            add {
-                                AppOptionRow(
-                                    text = stringResource(FilmR.string.music_view_album),
-                                    onClick = {
-                                        onDismiss()
-                                        onOpenAlbum(loaded.item.id)
-                                    },
-                                    showCheck = false,
-                                    iconDrawableId = CoreR.drawable.ic_lucide_disc,
-                                )
-                            }
-                            loaded.item.artistId?.let { artistId ->
-                                add {
-                                    AppOptionRow(
-                                        text = stringResource(FilmR.string.music_view_artist),
-                                        onClick = {
-                                            onDismiss()
-                                            onOpenArtist(artistId)
-                                        },
-                                        showCheck = false,
-                                        iconDrawableId = CoreR.drawable.ic_user,
-                                    )
-                                }
-                            }
-                        }
-                        is LoadedMusicTarget.Artist -> {
-                            add {
-                                AppOptionRow(
-                                    text = stringResource(FilmR.string.music_view_artist),
-                                    onClick = {
-                                        onDismiss()
-                                        onOpenArtist(loaded.item.id)
-                                    },
-                                    showCheck = false,
-                                    iconDrawableId = CoreR.drawable.ic_user,
-                                )
-                            }
-                        }
-                    }
-                }
-            if (navigationRows.isNotEmpty()) {
-                SheetGroup(label = stringResource(CoreR.string.item_navigation_group)) {
-                    navigationRows.forEach { row -> row() }
-                }
-            }
+            QuickActionSheetGroups(actions)
         }
     }
-}
-
-@Composable
-private fun SongActionRows(
-    song: FindroidMusicSong,
-    viewModel: MusicActionsViewModel,
-    onDismiss: () -> Unit,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
-) {
-    AppOptionRow(
-        text = stringResource(CoreR.string.play),
-        onClick = {
-            onDismiss()
-            viewModel.playSong(song)
-        },
-        showCheck = false,
-        iconDrawableId = CoreR.drawable.ic_play,
-    )
-    AppOptionRow(
-        text = stringResource(FilmR.string.music_play_next),
-        onClick = {
-            onDismiss()
-            viewModel.playSongNext(song)
-        },
-        showCheck = false,
-        iconDrawableId = CoreR.drawable.ic_skip_forward,
-    )
-    AppOptionRow(
-        text = stringResource(FilmR.string.music_add_to_queue),
-        onClick = {
-            onDismiss()
-            viewModel.addSongToQueue(song)
-        },
-        showCheck = false,
-        iconDrawableId = CoreR.drawable.ic_plus,
-    )
-    FavoriteOptionRow(isFavorite = isFavorite, onClick = onToggleFavorite)
-}
-
-@Composable
-private fun AlbumArtistActionRows(
-    onPlay: () -> Unit,
-    onShuffle: () -> Unit,
-    onDismiss: () -> Unit,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
-) {
-    AppOptionRow(
-        text = stringResource(CoreR.string.play),
-        onClick = {
-            onDismiss()
-            onPlay()
-        },
-        showCheck = false,
-        iconDrawableId = CoreR.drawable.ic_play,
-    )
-    AppOptionRow(
-        text = stringResource(CoreR.string.shuffle),
-        onClick = {
-            onDismiss()
-            onShuffle()
-        },
-        showCheck = false,
-        iconDrawableId = CoreR.drawable.ic_shuffle,
-    )
-    FavoriteOptionRow(isFavorite = isFavorite, onClick = onToggleFavorite)
-}
-
-@Composable
-private fun FavoriteOptionRow(isFavorite: Boolean, onClick: () -> Unit) {
-    AppOptionRow(
-        text =
-            stringResource(
-                if (isFavorite) CoreR.string.remove_from_favorites
-                else CoreR.string.add_to_favorites
-            ),
-        onClick = onClick,
-        showCheck = false,
-        iconDrawableId =
-            if (isFavorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
-        iconTint = if (isFavorite) Red else null,
-    )
 }

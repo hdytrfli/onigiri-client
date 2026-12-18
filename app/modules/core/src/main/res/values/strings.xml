@@ -270,6 +270,7 @@
     <string name="item_actions_group">Actions</string>
     <string name="item_navigation_group">Navigation</string>
     <string name="item_admin_group">Admin</string>
+    <string name="item_details_group">Details</string>
     <string name="settings_options_group">Options</string>
     <string name="replace">Replace</string>
     <string name="make_primary">Primary</string>
@@ -302,6 +303,7 @@
     <string name="media_kind_collection">Collection</string>
     <string name="media_kind_album">Album</string>
     <string name="media_kind_artist">Artist</string>
+    <string name="media_kind_song">Song</string>
     <string name="media_info_original_title">Original title</string>
     <string name="media_info_series">Series</string>
     <string name="media_info_season">Season</string>
@@ -318,6 +320,8 @@
     <string name="media_info_song_count">Songs</string>
     <string name="media_info_album_count">Albums</string>
     <string name="media_info_artist">Artist</string>
+    <string name="media_info_album">Album</string>
+    <string name="media_info_track_number">Track</string>
     <string name="media_info_container">Container</string>
     <string name="media_info_source">Source</string>
     <string name="media_info_bitrate">Bitrate</string>

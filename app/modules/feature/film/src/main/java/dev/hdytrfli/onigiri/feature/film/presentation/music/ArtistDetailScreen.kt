@@ -101,7 +101,6 @@ fun ArtistDetailScreen(
         onPlay = { viewModel.play(id) },
         onShuffle = { viewModel.play(id, shuffle = true) },
         onFavorite = { viewModel.toggleFavorite(id) },
-        onPlayNext = { viewModel.playNext(id) },
         onAddToQueue = { viewModel.addToQueue(id) },
         onRetry = { viewModel.retry(id) },
         onRefresh = { viewModel.load(id, fromPull = true) },
@@ -120,7 +119,6 @@ private fun ArtistDetailLayout(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onFavorite: () -> Unit,
-    onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
@@ -271,7 +269,7 @@ private fun ArtistDetailLayout(
                                         onPlay = onPlay,
                                         onShuffle = onShuffle,
                                         onFavorite = onFavorite,
-                                        onPlayNext = onPlayNext,
+                                        onMediaDetailsClick = { showMediaDetails = true },
                                         onAddToQueue = onAddToQueue,
                                     )
                                 }

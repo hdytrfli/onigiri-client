@@ -207,6 +207,7 @@ fun BoxScope.ItemHeaderContent(
     playIconRes: Int = CoreR.drawable.ic_play,
     canPlay: Boolean = true,
     downloadButton: (@Composable () -> Unit)? = null,
+    onMediaDetailsClick: (() -> Unit)? = null,
 ) {
     val resolvedTitle = rememberResolvedTitle(title, logoUri)
     Column(
@@ -238,6 +239,7 @@ fun BoxScope.ItemHeaderContent(
             playIconRes = playIconRes,
             canPlay = canPlay,
             downloadButton = downloadButton,
+            onMediaDetailsClick = onMediaDetailsClick,
         )
     }
 }

@@ -117,7 +117,6 @@ fun AlbumDetailScreen(
         onPlay = { viewModel.play() },
         onShuffle = { viewModel.play(shuffle = true) },
         onFavorite = { viewModel.toggleFavorite(id) },
-        onPlayNext = viewModel::playNext,
         onAddToQueue = viewModel::addToQueue,
         onSongClick = { songId -> viewModel.play(songId) },
         onRetry = { viewModel.retry(id) },
@@ -137,7 +136,6 @@ private fun AlbumDetailLayout(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onFavorite: () -> Unit,
-    onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onSongClick: (UUID) -> Unit,
     onRetry: () -> Unit,
@@ -299,7 +297,7 @@ private fun AlbumDetailLayout(
                                         onPlay = onPlay,
                                         onShuffle = onShuffle,
                                         onFavorite = onFavorite,
-                                        onPlayNext = onPlayNext,
+                                        onMediaDetailsClick = { showMediaDetails = true },
                                         onAddToQueue = onAddToQueue,
                                     )
                                 }

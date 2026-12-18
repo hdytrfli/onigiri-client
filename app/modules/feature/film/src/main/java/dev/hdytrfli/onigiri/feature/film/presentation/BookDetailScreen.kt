@@ -152,6 +152,7 @@ fun BookDetailScreen(
                         Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                             ItemHeader(item = item, scrollState = scrollState) {
                                 ItemHeaderContent(
+                                    onMediaDetailsClick = { showMediaDetails = true },
                                     item = item,
                                     paddingStart = paddingStart,
                                     paddingEnd = paddingEnd,

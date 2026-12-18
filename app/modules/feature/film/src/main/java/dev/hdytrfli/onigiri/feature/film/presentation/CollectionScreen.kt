@@ -214,6 +214,7 @@ private fun CollectionDetailLayout(
                                     scrollState = scrollState,
                                     content = {
                                         ItemHeaderContent(
+                                            onMediaDetailsClick = { showMediaDetails = true },
                                             item = collection,
                                             paddingStart = paddingStart,
                                             paddingEnd = paddingEnd,
