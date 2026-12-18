@@ -617,6 +617,7 @@ private fun SongListRow(
                         MusicRowAction(
                             label = stringResource(FilmR.string.delete_media_action),
                             icon = CoreR.drawable.ic_lucide_trash,
+                            group = MusicRowActionGroup.Delete,
                             onClick = onDelete,
                         )
                     )

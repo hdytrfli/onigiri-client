@@ -120,6 +120,7 @@ private fun SubtitleSearchScreenLayout(
     val languageNames = stringArrayResource(SettingsR.array.languages)
     val languageValues = stringArrayResource(SettingsR.array.languages_values)
     var languagePickerOpen by remember { mutableStateOf(false) }
+    var subtitleIndexToDelete by remember { mutableStateOf<Int?>(null) }
     val languageEntries = languageValues.mapIndexedNotNull { index, code ->
         languageNames.getOrNull(index)?.let { code to it }
     }
@@ -220,7 +221,7 @@ private fun SubtitleSearchScreenLayout(
                                         ExistingSubtitleRow(
                                             stream = stream,
                                             deleting = state.deletingIndex == stream.index,
-                                            onDelete = { onDelete(stream.index) },
+                                            onDelete = { subtitleIndexToDelete = stream.index },
                                         )
                                         if (index < state.existing.lastIndex) {
                                             HorizontalDivider(
@@ -298,7 +299,43 @@ private fun SubtitleSearchScreenLayout(
         )
     }
 
+    subtitleIndexToDelete?.let { index ->
+        DeleteSubtitleDialog(
+            onDelete = {
+                subtitleIndexToDelete = null
+                onDelete(index)
+            },
+            onDismiss = { subtitleIndexToDelete = null },
+        )
+    }
+
     state.info?.let { info -> SubtitleInfoDialog(info = info, onDismiss = onCloseInfo) }
+}
+
+@Composable
+private fun DeleteSubtitleDialog(
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BaseDialog(
+        title = stringResource(CoreR.string.delete_subtitle),
+        onDismiss = onDismiss,
+        negativeButton = {
+            AppButton(onClick = onDismiss, variant = AppButtonVariant.Secondary) {
+                Text(text = stringResource(CoreR.string.cancel))
+            }
+        },
+        positiveButton = {
+            AppButton(onClick = onDelete, variant = AppButtonVariant.Destructive) {
+                Text(text = stringResource(CoreR.string.delete))
+            }
+        },
+    ) { contentPadding ->
+        Text(
+            text = stringResource(CoreR.string.delete_subtitle_message),
+            modifier = Modifier.padding(contentPadding),
+        )
+    }
 }
 
 /** A settings-style card, optionally with a section title above it. */

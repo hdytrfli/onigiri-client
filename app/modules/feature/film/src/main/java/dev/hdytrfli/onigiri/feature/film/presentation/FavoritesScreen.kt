@@ -26,6 +26,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionGridS
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyStateOverlay
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowActionGroup
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
@@ -205,6 +206,7 @@ private fun FavoritesScreenLayout(
                                                                     ),
                                                                 icon =
                                                                     CoreR.drawable.ic_lucide_trash,
+                                                                group = MusicRowActionGroup.Delete,
                                                                 onClick = { onDeleteSong(item) },
                                                             )
                                                         )

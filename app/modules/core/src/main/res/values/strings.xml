@@ -218,6 +218,8 @@
     <string name="search_subtitles_empty">No subtitles found</string>
     <string name="existing_subtitles">Existing subtitles</string>
     <string name="no_existing_subtitles">No subtitles attached</string>
+    <string name="delete_subtitle">Delete subtitle</string>
+    <string name="delete_subtitle_message">This subtitle will be removed from the server. This action cannot be undone.</string>
     <string name="suggested">Suggested</string>
     <string name="available">Available</string>
     <string name="subtitle_search_language_summary">Language used for this search</string>

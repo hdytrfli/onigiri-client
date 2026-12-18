@@ -45,6 +45,7 @@ import dev.hdytrfli.onigiri.ui.components.MenuActionItem
 import dev.hdytrfli.onigiri.ui.components.SheetGroup
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
+import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.pressScale
 import java.util.UUID
@@ -52,6 +53,7 @@ import java.util.UUID
 enum class MusicRowActionGroup {
     Actions,
     Navigation,
+    Delete,
 }
 
 /** One action in a [MusicTrackRow]'s dropdown menu. */
@@ -197,7 +199,7 @@ fun MusicTrackRow(
                             )
                         },
                     )
-                    val grouped = actions.any { it.group == MusicRowActionGroup.Navigation }
+                    val grouped = actions.any { it.group != MusicRowActionGroup.Actions }
                     AppDropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
@@ -210,10 +212,13 @@ fun MusicTrackRow(
                                     SheetGroup(
                                         label =
                                             stringResource(
-                                                if (group == MusicRowActionGroup.Actions) {
-                                                    CoreR.string.item_actions_group
-                                                } else {
-                                                    CoreR.string.item_navigation_group
+                                                when (group) {
+                                                    MusicRowActionGroup.Actions ->
+                                                        CoreR.string.item_actions_group
+                                                    MusicRowActionGroup.Navigation ->
+                                                        CoreR.string.item_navigation_group
+                                                    MusicRowActionGroup.Delete ->
+                                                        CoreR.string.delete
                                                 }
                                             )
                                     ) {
@@ -222,7 +227,12 @@ fun MusicTrackRow(
                                                 label = action.label,
                                                 icon = action.icon,
                                                 enabled = action.enabled,
-                                                iconTint = action.iconTint,
+                                                iconTint =
+                                                    if (group == MusicRowActionGroup.Delete) {
+                                                        Red
+                                                    } else {
+                                                        action.iconTint
+                                                    },
                                                 onClick = {
                                                     if (action.dismissOnClick) {
                                                         menuExpanded = false

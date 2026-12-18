@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -109,10 +110,8 @@ fun rememberMediaDeleteController(): MediaDeleteController {
 
     pending?.let { request ->
         BaseDialog(
-            title = stringResource(R.string.delete_media_title),
-            description =
-                request.title?.let { stringResource(R.string.delete_media_message, it) }
-                    ?: stringResource(R.string.delete_media_message_generic),
+            title = stringResource(dev.hdytrfli.onigiri.core.R.string.delete),
+            description = stringResource(R.string.delete_media_title),
             onDismiss = { pending = null },
             negativeButton = {
                 AppButton(
@@ -140,14 +139,25 @@ fun rememberMediaDeleteController(): MediaDeleteController {
         ) { contentPadding ->
             Text(
                 text =
-                    state.error?.localizedMessage ?: stringResource(R.string.delete_media_warning),
-                modifier = androidx.compose.ui.Modifier.padding(contentPadding),
+                    buildString {
+                        append(
+                            request.title?.let { stringResource(R.string.delete_media_message, it) }
+                                ?: stringResource(R.string.delete_media_message_generic)
+                        )
+                        append(" ")
+                        append(
+                            state.error?.localizedMessage
+                                ?: stringResource(R.string.delete_media_warning)
+                        )
+                    },
+                style = MaterialTheme.typography.bodyMedium,
                 color =
                     if (state.error != null) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
+                modifier = Modifier.padding(contentPadding),
             )
         }
     }
