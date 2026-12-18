@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -81,6 +82,7 @@ import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
+import dev.hdytrfli.onigiri.ui.components.OptionRowDefaults
 import dev.hdytrfli.onigiri.ui.components.SheetGroupLabel
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
@@ -1020,30 +1022,22 @@ private fun SourceSection(
     }
     if (audioStreams.isNotEmpty()) {
         DetailSection(title = stringResource(CoreR.string.audio) + sourceSuffix) {
-            if (audioStreams.size > 1) {
-                TrackSummaryCard(
-                    streams = audioStreams,
-                    kind = TrackListKind.AUDIO,
-                    onClick = { onOpenTrackList(TrackListPage(TrackListKind.AUDIO, audioStreams)) },
-                )
-            } else {
-                InfoCard { TrackGroup(streams = audioStreams) }
-            }
+            TrackSummaryCard(
+                streams = audioStreams,
+                kind = TrackListKind.AUDIO,
+                onClick = { onOpenTrackList(TrackListPage(TrackListKind.AUDIO, audioStreams)) },
+            )
         }
     }
     if (subtitleStreams.isNotEmpty()) {
         DetailSection(title = stringResource(CoreR.string.subtitle) + sourceSuffix) {
-            if (subtitleStreams.size > 1) {
-                TrackSummaryCard(
-                    streams = subtitleStreams,
-                    kind = TrackListKind.SUBTITLES,
-                    onClick = {
-                        onOpenTrackList(TrackListPage(TrackListKind.SUBTITLES, subtitleStreams))
-                    },
-                )
-            } else {
-                InfoCard { TrackGroup(streams = subtitleStreams) }
-            }
+            TrackSummaryCard(
+                streams = subtitleStreams,
+                kind = TrackListKind.SUBTITLES,
+                onClick = {
+                    onOpenTrackList(TrackListPage(TrackListKind.SUBTITLES, subtitleStreams))
+                },
+            )
         }
     }
     if (otherStreams.isNotEmpty()) {
@@ -1131,17 +1125,14 @@ private fun TrackSummaryCard(
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
+                        .heightIn(min = OptionRowDefaults.MinHeight)
                         .clickable(onClick = onClick)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(
+                            horizontal = OptionRowDefaults.SheetHorizontalPadding,
+                            vertical = OptionRowDefaults.VerticalPadding,
+                        ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(kind.iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(AppIconSize),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.width(MaterialTheme.spacings.small))
                 Text(
                     text = stringResource(kind.actionRes),
                     modifier = Modifier.weight(1f),
@@ -1177,7 +1168,12 @@ private fun TrackListBody(
                 page.streams.forEachIndexed { index, stream ->
                     Row(
                         modifier =
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = OptionRowDefaults.MinHeight)
+                                .padding(
+                                    horizontal = OptionRowDefaults.SheetHorizontalPadding,
+                                    vertical = OptionRowDefaults.VerticalPadding,
+                                ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
