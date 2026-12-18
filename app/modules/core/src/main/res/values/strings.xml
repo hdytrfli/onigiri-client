@@ -269,6 +269,7 @@
     <string name="menu_options_summary">Choose an action</string>
     <string name="item_actions_group">Actions</string>
     <string name="item_navigation_group">Navigation</string>
+    <string name="item_admin_group">Admin</string>
     <string name="settings_options_group">Options</string>
     <string name="replace">Replace</string>
     <string name="make_primary">Primary</string>

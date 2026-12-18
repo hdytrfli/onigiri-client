@@ -1,14 +1,18 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -25,6 +29,8 @@ import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppRotatingLoader
 import dev.hdytrfli.onigiri.ui.components.MenuActionItem
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
+import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.LocalOfflineMode
 import java.util.UUID
 
@@ -105,85 +111,113 @@ fun DetailActionsMenu(
     )
         return
 
+    val hasAdminActions =
+        showSubtitleSearch || showIdentify || showRefreshMetadata || showEditImages || showDelete
+
     Box(modifier = modifier) {
-        AppIconButton(
-            onClick = { menuOpen = true },
-            variant = AppButtonVariant.Secondary,
-            content = {
-                if (identifyState.isApplying) {
-                    AppRotatingLoader(modifier = Modifier.size(20.dp))
-                } else {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_ellipsis),
-                        contentDescription = stringResource(CoreR.string.more_options),
-                        modifier = Modifier.size(AppIconSize),
-                    )
-                }
-            },
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showMediaDetails) {
+                AppIconButton(
+                    onClick = onMediaDetailsClick,
+                    variant = AppButtonVariant.Secondary,
+                    content = {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_info),
+                            contentDescription = stringResource(CoreR.string.show_media_details),
+                            modifier = Modifier.size(AppIconSize),
+                        )
+                    },
+                )
+            }
+            AppIconButton(
+                onClick = { menuOpen = true },
+                variant = AppButtonVariant.Secondary,
+                content = {
+                    if (identifyState.isApplying) {
+                        AppRotatingLoader(modifier = Modifier.size(20.dp))
+                    } else {
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_ellipsis),
+                            contentDescription = stringResource(CoreR.string.more_options),
+                            modifier = Modifier.size(AppIconSize),
+                        )
+                    }
+                },
+            )
+        }
         AppDropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
+            grouped = true,
         ) {
             if (showMediaDetails) {
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_info,
-                    label = stringResource(CoreR.string.show_media_details),
-                    onClick = {
-                        menuOpen = false
-                        onMediaDetailsClick()
-                    },
-                )
+                SheetGroup(label = stringResource(CoreR.string.item_actions_group)) {
+                    MenuActionItem(
+                        icon = CoreR.drawable.ic_info,
+                        label = stringResource(CoreR.string.show_media_details),
+                        onClick = {
+                            menuOpen = false
+                            onMediaDetailsClick()
+                        },
+                    )
+                }
             }
-            if (showSubtitleSearch) {
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_case_sensitive,
-                    label = stringResource(CoreR.string.search_subtitles),
-                    onClick = {
-                        menuOpen = false
-                        onSubtitleSearch()
-                    },
-                )
-            }
-            if (showIdentify) {
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_file_search,
-                    label = stringResource(CoreR.string.identify),
-                    onClick = {
-                        menuOpen = false
-                        onIdentify()
-                    },
-                )
-            }
-            if (showRefreshMetadata) {
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_refresh,
-                    label = stringResource(CoreR.string.refresh_metadata),
-                    onClick = {
-                        menuOpen = false
-                        refreshOpen = true
-                    },
-                )
-            }
-            if (showEditImages) {
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_colors,
-                    label = stringResource(CoreR.string.edit_images),
-                    onClick = {
-                        menuOpen = false
-                        onEditImages()
-                    },
-                )
-            }
-            if (showDelete) {
-                MenuActionItem(
-                    icon = CoreR.drawable.ic_lucide_trash,
-                    label = stringResource(FilmR.string.delete_media_action),
-                    onClick = {
-                        menuOpen = false
-                        deleteController.request(itemId, onDeleted = onDeleted)
-                    },
-                )
+            if (hasAdminActions) {
+                SheetGroup(label = stringResource(CoreR.string.item_admin_group)) {
+                    if (showSubtitleSearch) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_case_sensitive,
+                            label = stringResource(CoreR.string.search_subtitles),
+                            onClick = {
+                                menuOpen = false
+                                onSubtitleSearch()
+                            },
+                        )
+                    }
+                    if (showIdentify) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_file_search,
+                            label = stringResource(CoreR.string.identify),
+                            onClick = {
+                                menuOpen = false
+                                onIdentify()
+                            },
+                        )
+                    }
+                    if (showRefreshMetadata) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_refresh,
+                            label = stringResource(CoreR.string.refresh_metadata),
+                            onClick = {
+                                menuOpen = false
+                                refreshOpen = true
+                            },
+                        )
+                    }
+                    if (showEditImages) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_colors,
+                            label = stringResource(CoreR.string.edit_images),
+                            onClick = {
+                                menuOpen = false
+                                onEditImages()
+                            },
+                        )
+                    }
+                    if (showDelete) {
+                        MenuActionItem(
+                            icon = CoreR.drawable.ic_lucide_trash,
+                            label = stringResource(FilmR.string.delete_media_action),
+                            onClick = {
+                                menuOpen = false
+                                deleteController.request(itemId, onDeleted = onDeleted)
+                            },
+                        )
+                    }
+                }
             }
         }
     }
