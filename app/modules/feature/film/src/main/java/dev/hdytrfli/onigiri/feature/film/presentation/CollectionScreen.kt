@@ -32,10 +32,12 @@ import dev.hdytrfli.onigiri.feature.film.presentation.collection.CollectionViewM
 import dev.hdytrfli.onigiri.feature.film.presentation.components.CollectionPageSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyState
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
+import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoListRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
@@ -258,6 +260,60 @@ private fun CollectionDetailLayout(
                                             maxCollapsedLines = 3,
                                         )
                                     }
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    DetailInfoCard(
+                                        rows =
+                                            buildList {
+                                                (collection.productionYear
+                                                        ?: collection.premiereDate?.year)
+                                                    ?.let { year ->
+                                                        add(
+                                                            InfoListRow(
+                                                                label =
+                                                                    stringResource(
+                                                                        CoreR.string.display_year
+                                                                    ),
+                                                                value = year.toString(),
+                                                            )
+                                                        )
+                                                    }
+                                                val studios =
+                                                    collection.studios
+                                                        .map { it.trim() }
+                                                        .filter { it.isNotEmpty() }
+                                                        .distinct()
+                                                if (studios.isNotEmpty()) {
+                                                    add(
+                                                        InfoListRow(
+                                                            label =
+                                                                stringResource(
+                                                                    CoreR.string.media_info_studio
+                                                                ),
+                                                            value = studios.first(),
+                                                            values = studios.drop(1),
+                                                        )
+                                                    )
+                                                }
+                                                val genres =
+                                                    collection.genres
+                                                        .map { it.trim() }
+                                                        .filter { it.isNotEmpty() }
+                                                        .distinct()
+                                                if (genres.isNotEmpty()) {
+                                                    add(
+                                                        InfoListRow(
+                                                            label =
+                                                                stringResource(
+                                                                    CoreR.string.genres
+                                                                ),
+                                                            value = genres.first(),
+                                                            values = genres.drop(1),
+                                                        )
+                                                    )
+                                                }
+                                            },
+                                        onViewMediaDetails = { showMediaDetails = true },
+                                    )
                                     Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                 }
                                 if (state.items.isNotEmpty()) {

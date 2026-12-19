@@ -26,8 +26,15 @@ import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
 import dev.hdytrfli.onigiri.ui.theme.spacings
 
 @Composable
-fun VideoMetadataBar(videoMetadata: VideoMetadata) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+fun VideoMetadataBar(videoMetadata: VideoMetadata, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement =
+            Arrangement.spacedBy(
+                MaterialTheme.spacings.small,
+                Alignment.CenterHorizontally,
+            ),
+    ) {
         videoMetadata.resolution.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
         videoMetadata.videoCodecs.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
         videoMetadata.displayProfiles.firstOrNull()?.apply {

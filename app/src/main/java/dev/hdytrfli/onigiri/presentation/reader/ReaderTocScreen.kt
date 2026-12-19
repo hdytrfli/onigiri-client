@@ -1,57 +1,51 @@
 package dev.hdytrfli.onigiri.presentation.reader
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.R
 import dev.hdytrfli.onigiri.core.R as CoreR
-import dev.hdytrfli.onigiri.ui.components.AppButtonSize
-import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
-import dev.hdytrfli.onigiri.ui.components.AppIconButton
-import dev.hdytrfli.onigiri.ui.components.LocalRootPageContentInset
-import dev.hdytrfli.onigiri.ui.components.PageTopBar
-import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
-import dev.hdytrfli.onigiri.ui.theme.Dimens
-import dev.hdytrfli.onigiri.ui.theme.spacings
+import dev.hdytrfli.onigiri.ui.components.AppButton
+import dev.hdytrfli.onigiri.ui.components.AppIconSize
+import dev.hdytrfli.onigiri.ui.components.AppSheetScaffold
+import dev.hdytrfli.onigiri.ui.components.LocalSheetOptionRow
+import dev.hdytrfli.onigiri.ui.components.SheetGroup
+import dev.hdytrfli.onigiri.ui.theme.actionLabel
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
-import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
-import dev.hdytrfli.onigiri.ui.utils.plus
-import dev.hdytrfli.onigiri.ui.utils.pressScale
+import dev.hdytrfli.onigiri.ui.utils.pressHighlight
 import org.readium.r2.shared.publication.Link
 
 /** One table-of-contents entry, keeping its original Readium link for navigation. */
@@ -71,104 +65,113 @@ fun List<Link>.toReaderChapters(depth: Int = 0): List<ReaderChapter> = flatMap {
     ) + link.children.toReaderChapters(depth + 1)
 }
 
-/** The reader's full-screen Contents page, matching the Reader settings page. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A nested table-of-contents entry; [index] points into the flattened chapter list. */
+private class TocNode(
+    val index: Int,
+    val chapter: ReaderChapter,
+    val children: List<TocNode>,
+)
+
+private fun buildTocTree(chapters: List<ReaderChapter>): List<TocNode> {
+    fun parse(start: Int, parentDepth: Int): Pair<List<TocNode>, Int> {
+        val nodes = mutableListOf<TocNode>()
+        var index = start
+        while (index < chapters.size && chapters[index].depth > parentDepth) {
+            val nodeIndex = index
+            val (children, next) = parse(index + 1, chapters[nodeIndex].depth)
+            nodes.add(TocNode(nodeIndex, chapters[nodeIndex], children))
+            index = next
+        }
+        return nodes to index
+    }
+    return parse(0, -1).first
+}
+
+/**
+ * The reader's Contents sheet, built on the overflow sheet's language: one flat overflow-sheet list
+ * per hierarchy level. Tapping a chapter with children opens the next level in a fresh sheet, and
+ * the bottom Primary button steps back (or closes the sheet at the root), so deep books never
+ * depend on deep indentation.
+ */
 @Composable
 fun ReaderTocScreen(
     chapters: List<ReaderChapter>,
     onBack: () -> Unit,
     onChapterClick: (ReaderChapter) -> Unit,
+    pageNumbers: List<Int?> = emptyList(),
+    bookTitle: String = "",
 ) {
-    val contentPadding = PaddingValues(all = MaterialTheme.spacings.gutter)
-    val hasChildren =
-        remember(chapters) {
-            BooleanArray(chapters.size) { index ->
-                index + 1 < chapters.size && chapters[index + 1].depth > chapters[index].depth
-            }
-        }
-    val ancestors =
-        remember(chapters) {
-            val result = Array(chapters.size) { emptyList<Int>() }
-            val stack = ArrayDeque<Int>()
-            chapters.indices.forEach { index ->
-                val depth = chapters[index].depth
-                while (stack.isNotEmpty() && chapters[stack.last()].depth >= depth) {
-                    stack.removeLast()
-                }
-                result[index] = stack.toList()
-                stack.addLast(index)
-            }
-            result
-        }
-    var collapsed by remember(chapters) { mutableStateOf(emptySet<Int>()) }
-    val hidden =
-        remember(ancestors, collapsed) {
-            BooleanArray(chapters.size) { index ->
-                ancestors[index].any { ancestor -> ancestor in collapsed }
-            }
-        }
+    val roots = remember(chapters) { buildTocTree(chapters) }
+    var path by remember(chapters) { mutableStateOf(emptyList<TocNode>()) }
+    val current = path.lastOrNull()
 
-    TopBarPageShell(
-        topBar = {
-            PageTopBar(
-                title = stringResource(R.string.reader_contents_title),
-                onBack = onBack,
-            )
-        }
+    AppSheetScaffold(
+        title =
+            current?.chapter?.title ?: stringResource(R.string.reader_contents_title),
+        description = bookTitle.takeIf { it.isNotBlank() },
+        onDismissRequest = onBack,
+        scrollable = true,
+        footer = {
+            AppButton(
+                onClick = {
+                    if (path.isEmpty()) onBack() else path = path.dropLast(1)
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            if (path.isEmpty()) {
+                                CoreR.string.close
+                            } else {
+                                R.string.reader_contents_back
+                            }
+                        )
+                )
+            }
+        },
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                contentPadding + PaddingValues(top = LocalRootPageContentInset.current),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (chapters.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.reader_contents_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                item {
-                    Card(
-                        modifier = Modifier.widthIn(max = Dimens.contentMaxWidth).appearOnLoad(0),
-                        colors =
-                            CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                    ) {
-                        chapters.forEachIndexed { index, chapter ->
-                            val expanded = index !in collapsed
-                            AnimatedVisibility(
-                                visible = !hidden[index],
-                                enter =
-                                    expandVertically(animationSpec = AppMotion.defaultSpatial()) +
-                                        fadeIn(AppMotion.fadeIn),
-                                exit =
-                                    shrinkVertically(animationSpec = AppMotion.fastSpatial()) +
-                                        fadeOut(AppMotion.fadeOut),
-                            ) {
-                                Column {
-                                    ReaderChapterRow(
-                                        chapter = chapter,
-                                        hasChildren = hasChildren[index],
-                                        expanded = expanded,
-                                        onClick = { onChapterClick(chapter) },
-                                        onToggle = {
-                                            collapsed =
-                                                if (expanded) collapsed + index
-                                                else collapsed - index
-                                        },
-                                    )
-                                    if (index < chapters.lastIndex) {
-                                        HorizontalDivider(
-                                            color = DividerDefaults.color.copy(alpha = 0.2f)
-                                        )
-                                    }
-                                }
+        CompositionLocalProvider(LocalSheetOptionRow provides true) {
+            AnimatedContent(
+                targetState = current,
+                transitionSpec = {
+                    fadeIn(AppMotion.fadeIn) togetherWith fadeOut(AppMotion.fadeOut)
+                },
+                label = "tocLevel",
+            ) { level ->
+                val entries = level?.children ?: roots
+                val groupLabel =
+                    if (level == null || level.chapter.depth == 0) {
+                        stringResource(R.string.reader_contents_chapters)
+                    } else {
+                        stringResource(R.string.reader_contents_sections)
+                    }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (entries.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.reader_contents_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier =
+                                Modifier.padding(
+                                    horizontal = 24.dp,
+                                    vertical = 16.dp,
+                                ),
+                        )
+                    } else {
+                        SheetGroup(label = groupLabel) {
+                            entries.forEach { node ->
+                                TocSheetRow(
+                                    node = node,
+                                    page = pageNumbers.getOrNull(node.index),
+                                    onClick = {
+                                        if (node.children.isEmpty()) {
+                                            onChapterClick(node.chapter)
+                                        } else {
+                                            path = path + node
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
@@ -179,57 +182,52 @@ fun ReaderTocScreen(
 }
 
 @Composable
-private fun ReaderChapterRow(
-    chapter: ReaderChapter,
-    hasChildren: Boolean,
-    expanded: Boolean,
+private fun TocSheetRow(
+    node: TocNode,
+    page: Int?,
     onClick: () -> Unit,
-    onToggle: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val rotation by
-        animateFloatAsState(
-            targetValue = if (expanded) 90f else 0f,
-            animationSpec = AppMotion.fastSpatial(),
-            label = "toc-chevron-rotation",
-        )
+    val hasChildren = node.children.isNotEmpty()
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .pressScale(interactionSource, pressedScale = 0.985f)
+                .heightIn(min = 56.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .pressHighlight(interactionSource)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = onClick,
                 )
-                .padding(
-                    start = MaterialTheme.spacings.medium + (chapter.depth * 16).dp,
-                    top = MaterialTheme.spacings.medium,
-                    end = MaterialTheme.spacings.small,
-                    bottom = MaterialTheme.spacings.medium,
-                ),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = chapter.title,
-            style = MaterialTheme.typography.titleMedium,
+            text = node.chapter.title,
+            style = MaterialTheme.typography.actionLabel,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (page != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = stringResource(R.string.reader_contents_page, page),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
         if (hasChildren) {
-            AppIconButton(
-                onClick = onToggle,
-                size = AppButtonSize.Decorator,
-                variant = AppButtonVariant.Ghost,
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_lucide_chevron_right),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
-                )
-            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_lucide_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(AppIconSize),
+            )
         }
     }
 }

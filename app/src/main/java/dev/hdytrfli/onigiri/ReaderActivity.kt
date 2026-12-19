@@ -91,7 +91,9 @@ class ReaderActivity : AppCompatActivity() {
     private val uiState = mutableStateOf(ReaderUiState())
     private val controlsVisible = mutableStateOf(true)
     private val showContents = mutableStateOf(false)
+    private val hideStatusBar = mutableStateOf(false)
     private val chapters = mutableStateOf<List<ReaderChapter>>(emptyList())
+    private val chapterPages = mutableStateOf<List<Int?>>(emptyList())
 
     private val handler = Handler(Looper.getMainLooper())
     private val hideControls = Runnable { controlsVisible.value = false }
@@ -159,6 +161,8 @@ class ReaderActivity : AppCompatActivity() {
         binding = ActivityReaderBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        hideStatusBar.value = appPreferences.getValue(appPreferences.hideStatusBar)
+
         binding.readerPull.apply {
             pullEnabled = false
             canPullNext = { canPullNextChapter() }
@@ -174,17 +178,21 @@ class ReaderActivity : AppCompatActivity() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 FindroidTheme {
-                    BackHandler(enabled = showContents.value) { showContents.value = false }
+                    BackHandler(enabled = showContents.value) { setContentsVisible(false) }
 
                     if (showContents.value) {
-                        CompositionLocalProvider(LocalHideStatusBar provides true) {
+                        CompositionLocalProvider(
+                            LocalHideStatusBar provides hideStatusBar.value
+                        ) {
                             ReaderTocScreen(
                                 chapters = chapters.value,
-                                onBack = { showContents.value = false },
+                                onBack = { setContentsVisible(false) },
                                 onChapterClick = { chapter ->
-                                    showContents.value = false
+                                    setContentsVisible(false)
                                     navigator?.go(chapter.link)
                                 },
+                                pageNumbers = chapterPages.value,
+                                bookTitle = uiState.value.title,
                             )
                         }
                     } else {
@@ -194,7 +202,7 @@ class ReaderActivity : AppCompatActivity() {
                             preciseSeeking =
                                 appPreferences.getValue(appPreferences.readerPreciseSeeking),
                             onBack = { finish() },
-                            onOpenContents = { showContents.value = true },
+                            onOpenContents = { setContentsVisible(true) },
                             onOpenSettings = {
                                 startActivity(
                                     Intent(
@@ -226,7 +234,11 @@ class ReaderActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    finish()
+                    if (showContents.value) {
+                        setContentsVisible(false)
+                    } else {
+                        finish()
+                    }
                 }
             },
         )
@@ -236,6 +248,8 @@ class ReaderActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        hideStatusBar.value = appPreferences.getValue(appPreferences.hideStatusBar)
+        updateSystemBars()
         // Settings opened from the reader are visible behind this activity when we come back.
         if (::binding.isInitialized) {
             val settings = appPreferences.readerSettings()
@@ -248,6 +262,62 @@ class ReaderActivity : AppCompatActivity() {
             updateScrollModePadding()
             maxWidthHref = null
             lifecycleScope.launch { applyMaxWidth(settings.maxLineLengthRem, force = true) }
+        }
+    }
+
+    private fun setContentsVisible(visible: Boolean) {
+        if (visible) {
+            updateChapterPages()
+        }
+        showContents.value = visible
+        updateSystemBars()
+    }
+
+    /** Orders each Contents entry by the first page of the resource it points at. */
+    private fun updateChapterPages() {
+        val entries = chapters.value
+        if (entries.isEmpty() || positions.isEmpty()) {
+            chapterPages.value = emptyList()
+            return
+        }
+        val pages =
+            entries.map { chapter ->
+                val href = chapter.link.href.toString()
+                positions
+                    .firstOrNull { sameResource(it.href.toString(), href) }
+                    ?.locations
+                    ?.position
+            }
+        val distinctResources = entries.map { normalizeHref(it.link.href.toString()) }.distinct()
+        val distinctPages = pages.filterNotNull().distinct()
+        // Fragment-only tables of contents all point into one resource; a page per row would be
+        // misleading there.
+        chapterPages.value =
+            if (entries.size > 1 && distinctResources.size <= 1 && distinctPages.size <= 1) {
+                emptyList()
+            } else {
+                pages
+            }
+    }
+
+    /**
+     * The reading canvas stays immersive, but the Contents page is an ordinary app page: it shows
+     * the system bars unless the global "Hide status bar" toggle is on.
+     */
+    private fun updateSystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.isAppearanceLightStatusBars = false
+        if (showContents.value) {
+            if (hideStatusBar.value) {
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+                controller.show(WindowInsetsCompat.Type.navigationBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 
@@ -482,6 +552,7 @@ class ReaderActivity : AppCompatActivity() {
 
         this.publication = publication
         chapters.value = publication.tableOfContents.toReaderChapters()
+        updateChapterPages()
         val initialLocator = if (startFromBeginning) null else storedLocator(id)
         val settings = appPreferences.readerSettings()
         val epubPreferences = settings.toEpubPreferences()
@@ -569,6 +640,7 @@ class ReaderActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val locators = runCatching { publication.positions() }.getOrNull().orEmpty()
             positions = locators
+            updateChapterPages()
             appPreferences.sharedPreferences
                 .edit()
                 .putInt("reader_page_count_$id", locators.size)

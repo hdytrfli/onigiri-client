@@ -8,6 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -15,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hdytrfli.onigiri.presentation.player.MusicPlayerScreen
 import dev.hdytrfli.onigiri.presentation.player.MusicPlayerViewModel
+import dev.hdytrfli.onigiri.presentation.player.QueueSheet
 import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
@@ -45,6 +49,7 @@ class MusicPlayerActivity : ComponentActivity() {
             val artworkType by viewModel.artworkType.collectAsStateWithLifecycle()
             val swipeArtwork by viewModel.swipeArtwork.collectAsStateWithLifecycle()
             val preciseSeeking by viewModel.preciseSeeking.collectAsStateWithLifecycle()
+            var showQueue by rememberSaveable { mutableStateOf(false) }
 
             CompositionLocalProvider(LocalHideStatusBar provides hideStatusBar) {
                 FindroidTheme {
@@ -75,11 +80,7 @@ class MusicPlayerActivity : ComponentActivity() {
                         onCycleRepeat = viewModel::cycleRepeatMode,
                         onToggleFavorite = viewModel::toggleFavorite,
                         onToggleFavoriteItem = viewModel::toggleFavoriteItem,
-                        onOpenQueue = {
-                            startActivity(
-                                Intent(this@MusicPlayerActivity, MusicQueueActivity::class.java)
-                            )
-                        },
+                        onOpenQueue = { showQueue = true },
                         onArtistClick = { artistId ->
                             openMusicDetail(artistId = artistId.toString())
                         },
@@ -90,6 +91,25 @@ class MusicPlayerActivity : ComponentActivity() {
                         onMoveQueueItem = viewModel::moveQueueItem,
                         onClearError = viewModel::clearError,
                     )
+                    if (showQueue) {
+                        QueueSheet(
+                            queue = state.queue,
+                            currentIndex = state.currentIndex,
+                            onDismissRequest = { showQueue = false },
+                            onPlayNow = { index ->
+                                viewModel.playQueueItem(index)
+                                showQueue = false
+                            },
+                            onJumpToItem = { index ->
+                                viewModel.jumpToQueueItem(index)
+                                showQueue = false
+                            },
+                            onRemove = viewModel::removeQueueItem,
+                            onMove = viewModel::moveQueueItem,
+                            onToggleFavorite = viewModel::toggleFavoriteItem,
+                            isShuffling = state.isShuffling,
+                        )
+                    }
                 }
             }
         }

@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +38,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
@@ -43,6 +46,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
@@ -156,6 +160,71 @@ private const val SheetScrimMinAlpha = 0.1f
 internal fun popupScrimColor(): Color =
     MaterialTheme.colorScheme.scrim.copy(alpha = PopupScrimAlpha)
 
+/** Shared corner radius of the scrollable body viewport inside every sheet. */
+private val SheetBodyShape = RoundedCornerShape(16.dp)
+
+/** Maximum height of the scrollable body inside a sheet, keeping the header and footer visible. */
+@Composable
+fun rememberSheetBodyMaxHeight(): Dp {
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    return remember(screenHeight) {
+        (screenHeight.dp - 280.dp).coerceAtLeast(200.dp)
+    }
+}
+
+/**
+ * The one layout contract for every bottom sheet: a drag handle and header stay fixed at the top,
+ * the body is capped to [rememberSheetBodyMaxHeight] and clipped with a rounded overflow mask, and
+ * optional footer actions stay pinned below the body so they never scroll away.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppSheetScaffold(
+    title: String,
+    description: String?,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    defaultExpanded: Boolean = false,
+    footer: (@Composable () -> Unit)? = null,
+    scrollable: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val maxBodyHeight = rememberSheetBodyMaxHeight()
+    PopupBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        defaultExpanded = defaultExpanded,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            DialogHeader(
+                title = title,
+                description = description,
+                sheet = true,
+                hasDragHandle = true,
+            )
+            val bodyModifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(max = maxBodyHeight)
+                    .clip(SheetBodyShape)
+            if (scrollable) {
+                Column(
+                    modifier = bodyModifier.verticalScroll(rememberScrollState()),
+                    content = content,
+                )
+            } else {
+                Column(modifier = bodyModifier, content = content)
+            }
+            if (footer != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                footer()
+                Spacer(modifier = Modifier.height(16.dp))
+            } else {
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+    }
+}
+
 /**
  * Phone-portrait bottom sheet built on Material 3's ModalBottomSheet: standard partial/full
  * expansion, velocity-aware drag gestures, content-first nested scrolling (dragging down past the
@@ -163,7 +232,7 @@ internal fun popupScrimColor(): Color =
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PopupBottomSheet(
+fun PopupBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     defaultExpanded: Boolean = false,
@@ -236,15 +305,14 @@ private fun BaseDialogImpl(
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
     if (useBottomSheetForPopups()) {
-        PopupBottomSheet(onDismissRequest = onDismiss) {
-            SheetDialogContent(
-                title = title,
-                description = description,
-                negativeButton = negativeButton,
-                positiveButton = positiveButton,
-                content = content,
-            )
-        }
+        SheetDialogContent(
+            title = title,
+            description = description,
+            onDismiss = onDismiss,
+            negativeButton = negativeButton,
+            positiveButton = positiveButton,
+            content = content,
+        )
         return
     }
 
@@ -297,63 +365,61 @@ private fun BaseDialogImpl(
 private fun SheetDialogContent(
     title: String,
     description: String?,
+    onDismiss: () -> Unit,
     negativeButton: (@Composable () -> Unit)?,
     positiveButton: (@Composable () -> Unit)?,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
     val hasActions = negativeButton != null || positiveButton != null
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = if (hasActions) 0.dp else 24.dp)) {
-        DialogHeader(
-            title = title,
-            description = description,
-            sheet = true,
-            hasDragHandle = true,
-        )
-        if (content != null) {
-            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                CompositionLocalProvider(LocalSheetOptionRow provides true) {
-                    content(PaddingValues(24.dp))
+    val footer: (@Composable () -> Unit)? =
+        if (hasActions) {
+            {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(MaterialTheme.spacings.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (negativeButton != null) {
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            propagateMinConstraints = true,
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            negativeButton()
+                        }
+                    }
+                    if (positiveButton != null) {
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            propagateMinConstraints = true,
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            positiveButton()
+                        }
+                    }
                 }
             }
+        } else {
+            null
         }
-        if (hasActions) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(
-                            start = 24.dp,
-                            end = 24.dp,
-                            top = MaterialTheme.spacings.medium,
-                            bottom = 24.dp,
-                        ),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (negativeButton != null) {
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        propagateMinConstraints = true,
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        negativeButton()
-                    }
-                }
-                if (positiveButton != null) {
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        propagateMinConstraints = true,
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        positiveButton()
-                    }
-                }
+    AppSheetScaffold(
+        title = title,
+        description = description,
+        onDismissRequest = onDismiss,
+        footer = footer,
+    ) {
+        if (content != null) {
+            CompositionLocalProvider(LocalSheetOptionRow provides true) {
+                content(PaddingValues(24.dp))
             }
         }
     }
 }
 
 @Composable
-internal fun DialogHeader(
+fun DialogHeader(
     title: String,
     description: String?,
     sheet: Boolean = false,

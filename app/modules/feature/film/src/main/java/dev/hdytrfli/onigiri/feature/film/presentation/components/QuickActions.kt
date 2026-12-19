@@ -35,6 +35,7 @@ enum class QuickActionId {
     TOGGLE_PLAYED,
     DOWNLOAD,
     FAVORITE,
+    MEDIA_DETAILS,
     SHOW_DETAIL,
     SEASON_DETAIL,
     OPEN_ALBUM,
@@ -209,6 +210,7 @@ fun musicQuickActions(
     onAddToQueue: (() -> Unit)? = null,
     onOpenAlbum: (() -> Unit)? = null,
     onOpenArtist: (() -> Unit)? = null,
+    onMediaDetails: (() -> Unit)? = null,
 ): List<QuickAction> = buildList {
     add(
         QuickAction(
@@ -267,6 +269,16 @@ fun musicQuickActions(
             onClick = { onFavorite(!favorite) },
         )
     )
+    onMediaDetails?.let { click ->
+        add(
+            QuickAction(
+                id = QuickActionId.MEDIA_DETAILS,
+                label = stringResource(CoreR.string.media_details),
+                iconRes = CoreR.drawable.ic_notification_box,
+                onClick = click,
+            )
+        )
+    }
     onOpenAlbum?.let { click ->
         add(
             QuickAction(

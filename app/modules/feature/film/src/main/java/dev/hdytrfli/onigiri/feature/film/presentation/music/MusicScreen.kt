@@ -42,6 +42,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.EmptyStateOverl
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ListOptionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicGridSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowActionGroup
@@ -51,8 +52,10 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfa
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SongsListSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.rememberMediaDeleteController
 import dev.hdytrfli.onigiri.feature.film.presentation.components.section
+import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
+import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.ui.components.AppIconButton
 import dev.hdytrfli.onigiri.ui.components.AppIconSize
 import dev.hdytrfli.onigiri.ui.components.AppOptionRow
@@ -88,6 +91,7 @@ fun MusicScreen(
     var showSortDialog by rememberSaveable { mutableStateOf(false) }
     var albumActions by remember { mutableStateOf<FindroidMusicAlbum?>(null) }
     var artistActions by remember { mutableStateOf<FindroidMusicArtist?>(null) }
+    var mediaDetailsSong by remember { mutableStateOf<FindroidMusicSong?>(null) }
     val pullState = rememberPullToRefreshState()
     val deleteController = rememberMediaDeleteController()
 
@@ -217,7 +221,7 @@ fun MusicScreen(
                                 onDelete =
                                     if (deleteController.canDelete) {
                                         { song ->
-                                            deleteController.request(song.id, song.name) {
+                                            deleteController.request(song.id) {
                                                 viewModel.load(force = true)
                                             }
                                         }
@@ -226,6 +230,7 @@ fun MusicScreen(
                                     },
                                 onArtistClick = onArtistClick,
                                 onAlbumClick = onAlbumClick,
+                                onMediaDetails = { mediaDetailsSong = it },
                             )
                         MusicTab.ARTISTS ->
                             ArtistsGrid(
@@ -389,6 +394,13 @@ fun MusicScreen(
                 ),
         )
     }
+
+    mediaDetailsSong?.let { song ->
+        MediaDetailDialog(
+            info = song.toMediaDetailInfo(),
+            onDismiss = { mediaDetailsSong = null },
+        )
+    }
 }
 
 private data class MusicCardNavigationAction(
@@ -486,6 +498,7 @@ private fun SongsGrid(
     onDelete: ((dev.hdytrfli.onigiri.models.FindroidMusicSong) -> Unit)?,
     onArtistClick: (artistId: String) -> Unit,
     onAlbumClick: (albumId: String) -> Unit,
+    onMediaDetails: (dev.hdytrfli.onigiri.models.FindroidMusicSong) -> Unit,
 ) {
     val sectionTitle = stringResource(FilmR.string.music_all_songs)
     AnimatedContent(
@@ -546,6 +559,7 @@ private fun SongsGrid(
                                 onViewArtist =
                                     song.artistId?.let { { onArtistClick(it.toString()) } },
                                 onViewAlbum = song.albumId?.let { { onAlbumClick(it.toString()) } },
+                                onMediaDetails = { onMediaDetails(song) },
                                 modifier = Modifier.animateItem(),
                             )
                         }
@@ -568,6 +582,7 @@ private fun SongListRow(
     onDelete: (() -> Unit)?,
     onViewArtist: (() -> Unit)?,
     onViewAlbum: (() -> Unit)?,
+    onMediaDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MusicTrackRow(
@@ -585,6 +600,7 @@ private fun SongListRow(
         imageUri = song.images.primary,
         isCurrent = isCurrent,
         onClick = onPlay,
+        showActionsButton = false,
         trailingText =
             formatDuration(song.runtimeTicks).takeIf {
                 MusicDisplayField.Duration in displayFields
@@ -635,6 +651,13 @@ private fun SongListRow(
                         iconTint = if (song.favorite) Red else null,
                         dismissOnClick = false,
                         onClick = onToggleFavorite,
+                    )
+                )
+                add(
+                    MusicRowAction(
+                        label = stringResource(CoreR.string.media_details),
+                        icon = CoreR.drawable.ic_notification_box,
+                        onClick = onMediaDetails,
                     )
                 )
                 add(

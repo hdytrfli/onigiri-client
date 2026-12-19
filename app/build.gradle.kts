@@ -1,5 +1,7 @@
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 
+val fastBuild = providers.gradleProperty("fastBuild").orNull?.toBoolean() == true
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.multiplatform)
@@ -55,6 +57,11 @@ android {
         register("staging") {
             initWith(getByName("release"))
             applicationIdSuffix = ".staging"
+            // Fast local iteration: skip R8/resource shrinking unless a final build is requested.
+            if (fastBuild) {
+                isMinifyEnabled = false
+                isShrinkResources = false
+            }
             // Use the stable key where available so distributed beta APKs remain updateable.
             // Local builds without release credentials fall back to the debug keystore.
             signingConfig =

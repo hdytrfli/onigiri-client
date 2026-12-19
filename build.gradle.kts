@@ -26,6 +26,15 @@ subprojects {
     configure<com.ncorti.ktfmt.gradle.KtfmtExtension> {
         kotlinLangStyle()
     }
+
+    // Fast local iteration skips release lint across every module; final builds still run it.
+    if (providers.gradleProperty("fastBuild").orNull?.toBoolean() == true) {
+        tasks.configureEach {
+            if (name.contains("lintVital", ignoreCase = true)) {
+                enabled = false
+            }
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {

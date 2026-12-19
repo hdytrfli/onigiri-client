@@ -360,7 +360,7 @@ fun MusicQueueContent(
                                 },
                                 onRemove = { onRemove(index) },
                                 onToggleFavorite = { onToggleFavorite(item.id) },
-                                modifier = Modifier.longPressDraggableHandle(),
+                                dragHandleModifier = Modifier.longPressDraggableHandle(),
                                 trailingDivider = index < displayQueue.lastIndex,
                             )
                         }
@@ -442,6 +442,7 @@ private fun QueueRow(
     onRemove: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    dragHandleModifier: Modifier = Modifier,
     trailingDivider: Boolean,
 ) {
     val isCurrent = index == currentIndex
@@ -495,5 +496,9 @@ private fun QueueRow(
         modifier = modifier.background(highlightColor, MaterialTheme.shapes.small),
         dragging = dragging,
         trailingDivider = trailingDivider,
+        // In the queue, long-press belongs to drag-and-drop; row actions stay on the overflow
+        // button so the two gestures never fight over the same press.
+        longPressActionsEnabled = false,
+        dragHandleModifier = dragHandleModifier,
     )
 }

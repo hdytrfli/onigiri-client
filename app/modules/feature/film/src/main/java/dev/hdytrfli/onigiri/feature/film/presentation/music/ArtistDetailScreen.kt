@@ -40,10 +40,12 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicArtistRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
+import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoListRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -55,6 +57,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfa
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
+import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
+import dev.hdytrfli.onigiri.models.FindroidMusicArtist
 import dev.hdytrfli.onigiri.ui.components.AppPullToRefreshBox
 import dev.hdytrfli.onigiri.ui.components.LabelSublabelDefaults
 import dev.hdytrfli.onigiri.ui.components.OfflineModeReload
@@ -284,10 +288,10 @@ private fun ArtistDetailLayout(
                                 )
                             }
                         } else {
-                            if (artist.overview.isNotBlank()) {
-                                item(key = "artist-overview") {
-                                    Column(modifier = Modifier.animateItem()) {
-                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                            item(key = "artist-overview") {
+                                Column(modifier = Modifier.animateItem()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    if (artist.overview.isNotBlank()) {
                                         Text(
                                             text = stringResource(CoreR.string.overview_label),
                                             style = MaterialTheme.typography.titleMedium,
@@ -299,7 +303,14 @@ private fun ArtistDetailLayout(
                                             maxCollapsedLines = 3,
                                             modifier = Modifier.padding(horizontal = paddingStart),
                                         )
+                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                     }
+                                    DetailInfoCard(
+                                        rows = artistInfoRows(artist, state.albums),
+                                        onViewMediaDetails = { showMediaDetails = true },
+                                        modifier =
+                                            Modifier.padding(start = paddingStart, end = paddingEnd),
+                                    )
                                 }
                             }
 
@@ -451,6 +462,41 @@ private fun ArtistBodySkeleton(
         }
     }
 }
+
+@Composable
+private fun artistInfoRows(
+    artist: FindroidMusicArtist,
+    albums: List<FindroidMusicAlbum>,
+): List<InfoListRow> =
+    buildList {
+        val albumCount = artist.albumCount?.takeIf { it > 0 } ?: albums.size
+        if (albumCount > 0) {
+            add(
+                InfoListRow(
+                    label = stringResource(FilmR.string.music_albums),
+                    value = albumCount.toString(),
+                )
+            )
+        }
+        artist.songCount?.takeIf { it > 0 }?.let { songCount ->
+            add(
+                InfoListRow(
+                    label = stringResource(FilmR.string.music_songs_label),
+                    value = songCount.toString(),
+                )
+            )
+        }
+        val genres = artist.genres.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (genres.isNotEmpty()) {
+            add(
+                InfoListRow(
+                    label = stringResource(FilmR.string.genres),
+                    value = genres.first(),
+                    values = genres.drop(1),
+                )
+            )
+        }
+    }
 
 @Composable
 private fun AnimatedCountBadge(count: Int, modifier: Modifier = Modifier) {

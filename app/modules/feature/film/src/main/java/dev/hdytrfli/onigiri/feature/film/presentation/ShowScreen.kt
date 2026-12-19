@@ -31,13 +31,13 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Direction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
 import dev.hdytrfli.onigiri.feature.film.presentation.components.GridRows
-import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
@@ -46,6 +46,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDial
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
+import dev.hdytrfli.onigiri.feature.film.presentation.components.mediaInfoRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowState
@@ -241,30 +242,27 @@ private fun ShowScreenLayout(
                                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                                     OverviewText(text = show.overview, maxCollapsedLines = 3)
                                 }
-                                val hasShortInfo =
-                                    state.directors.isNotEmpty() ||
-                                        state.writers.isNotEmpty() ||
-                                        state.studios.isNotEmpty() ||
-                                        !state.originalLanguage.isNullOrBlank()
-                                if (hasShortInfo) {
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
+                                Spacer(
+                                    Modifier.height(
+                                        MaterialTheme.spacings.medium * spacingScale
                                     )
-                                    InfoText(
-                                        directors = state.directors,
-                                        writers = state.writers,
-                                        studios = state.studios,
-                                        originalLanguage = state.originalLanguage,
-                                        modifier = Modifier.appearOnLoad(index = 1),
+                                )
+                                DetailInfoCard(
+                                    rows =
+                                        mediaInfoRows(
+                                            directors = state.directors,
+                                            writers = state.writers,
+                                            studios = state.studios,
+                                            originalLanguage = state.originalLanguage,
+                                        ),
+                                    onViewMediaDetails = { showMediaDetails = true },
+                                    modifier = Modifier.appearOnLoad(index = 1),
+                                )
+                                Spacer(
+                                    Modifier.height(
+                                        MaterialTheme.spacings.medium * spacingScale
                                     )
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                }
+                                )
                             }
 
                             if (!state.seasonsLoaded && state.error == null) {

@@ -79,17 +79,16 @@ class MediaDeleteViewModel @Inject constructor(private val repository: JellyfinR
 
 private data class DeleteRequest(
     val itemId: UUID,
-    val title: String?,
     val onDeleted: () -> Unit,
 )
 
 class MediaDeleteController
 internal constructor(
     val canDelete: Boolean,
-    private val requestDelete: (UUID, String?, () -> Unit) -> Unit,
+    private val requestDelete: (UUID, () -> Unit) -> Unit,
 ) {
-    fun request(itemId: UUID, title: String? = null, onDeleted: () -> Unit) {
-        requestDelete(itemId, title, onDeleted)
+    fun request(itemId: UUID, onDeleted: () -> Unit) {
+        requestDelete(itemId, onDeleted)
     }
 }
 
@@ -103,8 +102,8 @@ fun rememberMediaDeleteController(): MediaDeleteController {
 
     val controller =
         remember(state.canDelete) {
-            MediaDeleteController(state.canDelete) { itemId, title, onDeleted ->
-                pending = DeleteRequest(itemId, title, onDeleted)
+            MediaDeleteController(state.canDelete) { itemId, onDeleted ->
+                pending = DeleteRequest(itemId, onDeleted)
             }
         }
 
@@ -140,10 +139,7 @@ fun rememberMediaDeleteController(): MediaDeleteController {
             Text(
                 text =
                     buildString {
-                        append(
-                            request.title?.let { stringResource(R.string.delete_media_message, it) }
-                                ?: stringResource(R.string.delete_media_message_generic)
-                        )
+                        append(stringResource(R.string.delete_media_message_generic))
                         append(" ")
                         append(
                             state.error?.localizedMessage

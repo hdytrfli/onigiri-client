@@ -167,10 +167,58 @@ constructor(
         }
     }
 
+    fun playNextSong(song: FindroidMusicSong) {
+        playerManager.playNext(listOf(song))
+    }
+
     fun addToQueue() {
         val songs = _state.value.songs
         if (songs.isNotEmpty()) {
             playerManager.addToQueue(songs)
+        }
+    }
+
+    fun addSongToQueue(song: FindroidMusicSong) {
+        playerManager.addToQueue(listOf(song))
+    }
+
+    fun toggleSongFavorite(song: FindroidMusicSong) {
+        val current = _state.value.songs.firstOrNull { it.id == song.id } ?: song
+        val favorite = !current.favorite
+        val updated = current.copy(favorite = favorite)
+        _state.update { s ->
+            s.copy(songs = s.songs.map { if (it.id == song.id) updated else it })
+        }
+        propagateItemUpdate(
+            swrStore,
+            mediaStateSync,
+            ItemPatch(
+                itemId = song.id,
+                favorite = favorite,
+                item = updated.toFindroidMusicFavorite(),
+            ),
+        )
+        viewModelScope.launch {
+            val result = runCatching {
+                if (favorite) repository.markAsFavorite(song.id)
+                else repository.unmarkAsFavorite(song.id)
+            }
+            if (result.isSuccess) {
+                swrStore.invalidateMediaLists()
+            } else {
+                _state.update { s ->
+                    s.copy(songs = s.songs.map { if (it.id == song.id) current else it })
+                }
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(
+                        itemId = song.id,
+                        favorite = !favorite,
+                        item = current.toFindroidMusicFavorite(),
+                    ),
+                )
+            }
         }
     }
 

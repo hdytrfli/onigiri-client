@@ -33,10 +33,11 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailGenresSection
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -45,6 +46,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
+import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
+import dev.hdytrfli.onigiri.feature.film.presentation.components.mediaInfoRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
@@ -326,30 +329,59 @@ private fun EpisodeScreenLayout(
                                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                                         OverviewText(text = episode.overview, maxCollapsedLines = 3)
                                     }
-                                    val hasShortInfo =
-                                        state.directors.isNotEmpty() ||
-                                            state.writers.isNotEmpty() ||
-                                            state.studios.isNotEmpty() ||
-                                            !state.originalLanguage.isNullOrBlank()
-                                    if (hasShortInfo) {
+                                    state.videoMetadata?.let { metadata ->
                                         Spacer(
                                             Modifier.height(
-                                                MaterialTheme.spacings.medium * spacingScale
+                                                MaterialTheme.spacings.small * spacingScale
                                             )
                                         )
-                                        InfoText(
-                                            directors = state.directors,
-                                            writers = state.writers,
-                                            studios = state.studios,
-                                            originalLanguage = state.originalLanguage,
-                                            modifier = Modifier.appearOnLoad(index = 1),
-                                        )
-                                        Spacer(
-                                            Modifier.height(
-                                                MaterialTheme.spacings.medium * spacingScale
-                                            )
+                                        VideoMetadataBar(
+                                            videoMetadata = metadata,
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
+                                    val genres =
+                                        episode.genres
+                                            .map { it.trim() }
+                                            .filter { it.isNotEmpty() }
+                                            .distinct()
+                                    if (genres.isNotEmpty()) {
+                                        Spacer(
+                                            Modifier.height(
+                                                MaterialTheme.spacings.medium * spacingScale
+                                            )
+                                        )
+                                        DetailGenresSection(
+                                            genres = genres,
+                                            modifier = Modifier.appearOnLoad(index = 1),
+                                        )
+                                    }
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                    DetailInfoCard(
+                                        rows =
+                                            mediaInfoRows(
+                                                directors = state.directors,
+                                                writers = state.writers,
+                                                studios = state.studios,
+                                                originalLanguage = state.originalLanguage,
+                                                mediaStreams =
+                                                    episode.sources
+                                                        .firstOrNull()
+                                                        ?.mediaStreams
+                                                        .orEmpty(),
+                                            ),
+                                        onViewMediaDetails = { showMediaDetails = true },
+                                        modifier = Modifier.appearOnLoad(index = 2),
+                                    )
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
                                 }
                                 if (state.actors.isNotEmpty()) {
                                     ActorsRow(

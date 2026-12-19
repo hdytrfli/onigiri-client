@@ -229,7 +229,7 @@ fun MusicPlayerScreen(
                         val artSize =
                             minOf(
                                     maxWidth,
-                                    maxHeight - 48.dp - AppButtonSize.Default.value,
+                                    maxHeight - 120.dp - AppButtonSize.Default.value,
                                 )
                                 .coerceAtLeast(0.dp)
                         Column(
@@ -268,6 +268,8 @@ fun MusicPlayerScreen(
                                 onToggleFavorite = toggleFavorite,
                                 onArtistClick = onArtistClick,
                                 onAlbumClick = onAlbumClick,
+                                onOpenQueue = onOpenQueue,
+                                modifier = Modifier.padding(horizontal = gutter),
                             )
                         }
                     }
@@ -341,7 +343,7 @@ fun MusicPlayerScreen(
                     navigateBack = navigateBack,
                     onOpenSettings = onOpenSettings,
                     onOpenQueue = onOpenQueue,
-                    showQueueButton = !isLandscape && !isAudiobook,
+                    showQueueButton = false,
                 )
                 if (current == null) {
                     EmptyPlayer()
@@ -354,11 +356,9 @@ fun MusicPlayerScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
+                            val controlStackHeight = 120.dp
                             val artSize =
-                                minOf(
-                                        maxWidth,
-                                        maxHeight - 48.dp - AppButtonSize.Default.value,
-                                    )
+                                minOf(maxWidth, maxHeight - controlStackHeight)
                                     .coerceAtLeast(0.dp)
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -396,6 +396,8 @@ fun MusicPlayerScreen(
                                     onToggleFavorite = toggleFavorite,
                                     onArtistClick = onArtistClick,
                                     onAlbumClick = onAlbumClick,
+                                    onOpenQueue = onOpenQueue,
+                                    modifier = Modifier.padding(horizontal = gutter),
                                 )
                             }
                         }
@@ -406,7 +408,7 @@ fun MusicPlayerScreen(
                             Modifier.fillMaxWidth()
                                 .padding(horizontal = MaterialTheme.spacings.gutter),
                     )
-                    Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+                    Spacer(Modifier.height(MaterialTheme.spacings.small))
                     PlayerSeekBar(
                         state = state,
                         preciseSeeking = preciseSeeking,
@@ -494,7 +496,7 @@ private fun PlayerTopBar(
                 variant = AppButtonVariant.Secondary,
                 content = {
                     Icon(
-                        painter = painterResource(CoreR.drawable.ic_list),
+                        painter = painterResource(CoreR.drawable.ic_flex_align_bottom),
                         contentDescription = stringResource(FilmR.string.music_queue),
                         modifier = Modifier.size(AppIconSize),
                     )
@@ -827,8 +829,6 @@ private fun ArtworkPage(
                     .padding(
                         start = horizontalPadding,
                         end = horizontalPadding,
-                        top = horizontalPadding,
-                        bottom = 48.dp,
                     ),
         )
     }
@@ -987,7 +987,7 @@ private fun PlayerDetails(
                 imageUri = details.artistImageUri,
                 placeholder = CoreR.drawable.ic_user,
             )
-            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
+            Spacer(Modifier.height(MaterialTheme.spacings.small))
             Text(
                 text = details.title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -996,21 +996,6 @@ private fun PlayerDetails(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
-            details.overview
-                ?.takeIf { it.isNotBlank() }
-                ?.let { overview ->
-                    Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
-                    androidx.compose.runtime.key(details.id) {
-                        OverviewText(
-                            text = overview,
-                            maxCollapsedLines = 3,
-                            maxExpandedLines =
-                                if (LocalConfiguration.current.smallestScreenWidthDp >= 600) 8
-                                else 6,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
             details.album?.let { album ->
                 Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
                 Text(
@@ -1037,6 +1022,7 @@ private fun TransportControls(
     onToggleFavorite: () -> Unit,
     onArtistClick: (java.util.UUID) -> Unit,
     onAlbumClick: (java.util.UUID) -> Unit,
+    onOpenQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val item = state.current
@@ -1067,49 +1053,82 @@ private fun TransportControls(
             label = "musicRepeatTint",
         )
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val buttonCount = 7
-        val gap =
-            ((maxWidth - AppButtonSize.Default.value * buttonCount) / (buttonCount - 1)).coerceIn(
-                4.dp,
-                32.dp,
-            )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIconButton(
-                onClick = onToggleFavorite,
-                variant = AppButtonVariant.Ghost,
-                content = {
-                    AnimatedIconSwap(targetState = favorite) { isFavorite ->
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (isFavorite) CoreR.drawable.ic_heart_filled
-                                    else CoreR.drawable.ic_heart
-                                ),
-                            contentDescription =
-                                stringResource(CoreR.string.favorite_button_description),
-                            tint = favoriteTint,
-                            modifier = Modifier.size(AppIconSize),
-                        )
-                    }
-                },
-            )
-            AppIconButton(
-                onClick = onToggleShuffle,
-                variant = AppButtonVariant.Ghost,
-                content = {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val gap = ((maxWidth - 44.dp * 5) / 4).coerceIn(4.dp, 29.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlayerActionCircle(onClick = onToggleShuffle) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_shuffle),
+                    contentDescription = stringResource(FilmR.string.music_shuffle),
+                    tint = shuffleTint,
+                    modifier = Modifier.size(AppIconSize),
+                )
+            }
+            PlayerActionCircle(onClick = onCycleRepeat) {
+                AnimatedIconSwap(targetState = state.repeatMode == MusicRepeatMode.ONE) {
+                    isSingle ->
                     Icon(
-                        painter = painterResource(CoreR.drawable.ic_shuffle),
-                        contentDescription = stringResource(FilmR.string.music_shuffle),
-                        tint = shuffleTint,
+                        painter =
+                            painterResource(
+                                if (isSingle) CoreR.drawable.ic_repeat_one
+                                else CoreR.drawable.ic_repeat
+                            ),
+                        contentDescription = stringResource(FilmR.string.music_repeat),
+                        tint = repeatTint,
                         modifier = Modifier.size(AppIconSize),
                     )
-                },
-            )
+                }
+            }
+            PlayerActionCircle(onClick = onToggleFavorite) {
+                AnimatedIconSwap(targetState = favorite) { isFavorite ->
+                    Icon(
+                        painter =
+                            painterResource(
+                                if (isFavorite) CoreR.drawable.ic_heart_filled
+                                else CoreR.drawable.ic_heart
+                            ),
+                        contentDescription =
+                            stringResource(CoreR.string.favorite_button_description),
+                        tint = favoriteTint,
+                        modifier = Modifier.size(AppIconSize),
+                    )
+                }
+            }
+            PlayerActionCircle(
+                onClick = { item?.albumId?.let(onAlbumClick) },
+                enabled = item?.albumId != null,
+            ) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_lucide_disc),
+                    contentDescription = stringResource(FilmR.string.music_discover_album),
+                    tint = PlayerOnBackgroundMuted,
+                    modifier = Modifier.size(AppIconSize),
+                )
+            }
+            PlayerActionCircle(onClick = onOpenQueue) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_flex_align_bottom),
+                    contentDescription = stringResource(FilmR.string.music_queue),
+                    tint = PlayerOnBackgroundMuted,
+                    modifier = Modifier.size(AppIconSize),
+                )
+            }
+            }
+        }
+        Spacer(Modifier.height(MaterialTheme.spacings.default))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             AppIconButton(
                 onClick = onPrevious,
                 variant = AppButtonVariant.Ghost,
@@ -1143,11 +1162,13 @@ private fun TransportControls(
                     Icon(
                         painter =
                             painterResource(
-                                if (playing) CoreR.drawable.ic_pause else CoreR.drawable.ic_play
+                                if (playing) CoreR.drawable.ic_pause
+                                else CoreR.drawable.ic_play
                             ),
                         contentDescription =
                             stringResource(
-                                if (playing) FilmR.string.music_pause else CoreR.string.play
+                                if (playing) FilmR.string.music_pause
+                                else CoreR.string.play
                             ),
                         tint = Color.Black,
                         modifier = Modifier.size(AppIconSize),
@@ -1166,39 +1187,36 @@ private fun TransportControls(
                     )
                 },
             )
-            AppIconButton(
-                onClick = onCycleRepeat,
-                variant = AppButtonVariant.Ghost,
-                content = {
-                    AnimatedIconSwap(targetState = state.repeatMode == MusicRepeatMode.ONE) {
-                        isSingle ->
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (isSingle) CoreR.drawable.ic_repeat_one
-                                    else CoreR.drawable.ic_repeat
-                                ),
-                            contentDescription = stringResource(FilmR.string.music_repeat),
-                            tint = repeatTint,
-                            modifier = Modifier.size(AppIconSize),
-                        )
-                    }
-                },
-            )
-            AppIconButton(
-                onClick = { item?.albumId?.let(onAlbumClick) },
-                enabled = item?.albumId != null,
-                variant = AppButtonVariant.Ghost,
-                content = {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_lucide_disc),
-                        contentDescription = stringResource(FilmR.string.music_discover_album),
-                        tint = PlayerOnBackgroundMuted,
-                        modifier = Modifier.size(AppIconSize),
-                    )
-                },
-            )
         }
+    }
+}
+
+@Composable
+private fun PlayerActionCircle(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            Modifier.size(44.dp)
+                .pressScale(interactionSource, enabled = enabled, pressedScale = 0.92f)
+                .clip(CircleShape)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+                        alpha = if (enabled) 1f else 0.45f
+                    )
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = onClick,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 

@@ -69,11 +69,7 @@ fun FavoritesScreen(
         onRemoveFavorite = viewModel::removeFavorite,
         onDeleteSong =
             if (deleteController.canDelete) {
-                { item ->
-                    deleteController.request(item.id, item.name) {
-                        viewModel.loadItems(force = true)
-                    }
-                }
+                { item -> deleteController.request(item.id) { viewModel.loadItems(force = true) } }
             } else {
                 null
             },

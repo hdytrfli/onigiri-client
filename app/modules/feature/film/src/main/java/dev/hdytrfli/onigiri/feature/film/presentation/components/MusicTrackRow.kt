@@ -85,12 +85,24 @@ fun MusicTrackRow(
     trailingDivider: Boolean = false,
     songId: UUID? = null,
     onLongClick: (() -> Unit)? = null,
+    longPressActionsEnabled: Boolean = true,
+    showActionsButton: Boolean = true,
+    dragHandleModifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val requestMusicActions = LocalMusicActionsRequest.current
     val resolvedOnLongClick: (() -> Unit)? =
         onLongClick ?: songId?.let { id -> { requestMusicActions(MusicActionTarget.Song(id)) } }
+    val handleLongClick: (() -> Unit)? =
+        when {
+            !longPressActionsEnabled -> null
+            resolvedOnLongClick != null -> resolvedOnLongClick
+            actions.isNotEmpty() -> {
+                { menuExpanded = true }
+            }
+            else -> null
+        }
 
     Column(
         modifier =
@@ -111,14 +123,9 @@ fun MusicTrackRow(
                         interactionSource = interactionSource,
                         indication = null,
                         onClick = onClick,
-                        onLongClick = {
-                            if (resolvedOnLongClick != null) {
-                                resolvedOnLongClick()
-                            } else if (actions.isNotEmpty()) {
-                                menuExpanded = true
-                            }
-                        },
+                        onLongClick = handleLongClick,
                     )
+                    .then(dragHandleModifier)
                     .padding(horizontal = MaterialTheme.spacings.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -188,17 +195,19 @@ fun MusicTrackRow(
 
             if (actions.isNotEmpty()) {
                 Box {
-                    AppIconButton(
-                        onClick = { menuExpanded = true },
-                        variant = AppButtonVariant.Ghost,
-                        content = {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_ellipsis),
-                                contentDescription = stringResource(CoreR.string.more_options),
-                                modifier = Modifier.size(AppIconSize),
-                            )
-                        },
-                    )
+                    if (showActionsButton) {
+                        AppIconButton(
+                            onClick = { menuExpanded = true },
+                            variant = AppButtonVariant.Ghost,
+                            content = {
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_ellipsis),
+                                    contentDescription = stringResource(CoreR.string.more_options),
+                                    modifier = Modifier.size(AppIconSize),
+                                )
+                            },
+                        )
+                    }
                     val grouped = actions.any { it.group != MusicRowActionGroup.Actions }
                     AppDropdownMenu(
                         expanded = menuExpanded,

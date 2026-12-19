@@ -177,6 +177,10 @@
     <string name="reader_settings">Reader</string>
     <string name="reader_contents_title">Contents</string>
     <string name="reader_contents_empty">This book has no table of contents.</string>
+    <string name="reader_contents_page">Page %1$d</string>
+    <string name="reader_contents_chapters">Chapters</string>
+    <string name="reader_contents_sections">Sections</string>
+    <string name="reader_contents_back">Back</string>
     <string name="reader_font_title">Reader font</string>
     <string name="reader_font_note">Applies to books you read in the app. Styled books may keep some of their own typography.</string>
     <string name="about_description">A native Jellyfin client for Android with a dedicated reading experience.</string>

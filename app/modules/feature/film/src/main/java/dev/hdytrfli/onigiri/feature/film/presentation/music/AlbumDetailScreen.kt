@@ -53,19 +53,26 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicAlbumRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
+import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoListRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowActionGroup
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerContentModifier
 import dev.hdytrfli.onigiri.feature.film.presentation.components.headerHorizontalAlignment
+import dev.hdytrfli.onigiri.feature.film.presentation.components.formatDuration as formatRuntimeDuration
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
+import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.ui.components.AppButtonGroup
 import dev.hdytrfli.onigiri.ui.components.AppButtonVariant
@@ -80,6 +87,7 @@ import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
 import dev.hdytrfli.onigiri.ui.components.rememberSkeletonStyle
+import dev.hdytrfli.onigiri.ui.theme.Red
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
 import dev.hdytrfli.onigiri.ui.utils.pressScale
@@ -119,6 +127,9 @@ fun AlbumDetailScreen(
         onFavorite = { viewModel.toggleFavorite(id) },
         onAddToQueue = viewModel::addToQueue,
         onSongClick = { songId -> viewModel.play(songId) },
+        onSongPlayNext = viewModel::playNextSong,
+        onSongAddToQueue = viewModel::addSongToQueue,
+        onSongToggleFavorite = viewModel::toggleSongFavorite,
         onRetry = { viewModel.retry(id) },
         onRefresh = { viewModel.load(id, fromPull = true) },
         onIdentifyApplied = { viewModel.load(id) },
@@ -138,6 +149,9 @@ private fun AlbumDetailLayout(
     onFavorite: () -> Unit,
     onAddToQueue: () -> Unit,
     onSongClick: (UUID) -> Unit,
+    onSongPlayNext: (FindroidMusicSong) -> Unit,
+    onSongAddToQueue: (FindroidMusicSong) -> Unit,
+    onSongToggleFavorite: (FindroidMusicSong) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onIdentifyApplied: () -> Unit,
@@ -150,6 +164,7 @@ private fun AlbumDetailLayout(
     val pullToRefreshState = rememberPullToRefreshState()
     val album = state.album
     var showMediaDetails by remember { mutableStateOf(false) }
+    var mediaDetailsSong by remember { mutableStateOf<FindroidMusicSong?>(null) }
 
     TopBarPageShell(
         topBar = {
@@ -312,17 +327,14 @@ private fun AlbumDetailLayout(
                                 )
                             }
                         } else {
-                            if (album.overview.isNotBlank()) {
-                                item(key = "album-overview") {
-                                    Column(
-                                        modifier =
-                                            Modifier.animateItem()
-                                                .padding(
-                                                    start = paddingStart,
-                                                    end = paddingEnd,
-                                                )
-                                    ) {
-                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                            item(key = "album-overview") {
+                                Column(
+                                    modifier =
+                                        Modifier.animateItem()
+                                            .padding(start = paddingStart, end = paddingEnd)
+                                ) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    if (album.overview.isNotBlank()) {
                                         Text(
                                             text = stringResource(CoreR.string.overview_label),
                                             style = MaterialTheme.typography.titleMedium,
@@ -332,7 +344,12 @@ private fun AlbumDetailLayout(
                                             text = album.overview,
                                             maxCollapsedLines = 3,
                                         )
+                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                     }
+                                    DetailInfoCard(
+                                        rows = albumInfoRows(album, state.songs),
+                                        onViewMediaDetails = { showMediaDetails = true },
+                                    )
                                 }
                             }
 
@@ -361,23 +378,27 @@ private fun AlbumDetailLayout(
                                     } else {
                                         Column {
                                             state.songs.forEachIndexed { index, song ->
-                                                SongRow(
+                                                AlbumSongRow(
                                                     song = song,
                                                     horizontalPadding = paddingStart,
+                                                    trailingDivider =
+                                                        index < state.songs.lastIndex,
                                                     onClick = { onSongClick(song.id) },
+                                                    onPlayNext = { onSongPlayNext(song) },
+                                                    onAddToQueue = { onSongAddToQueue(song) },
+                                                    onToggleFavorite = {
+                                                        onSongToggleFavorite(song)
+                                                    },
+                                                    onViewArtist =
+                                                        song.artistId?.let { artistId ->
+                                                            {
+                                                                onArtistClick(artistId.toString())
+                                                            }
+                                                        },
+                                                    onMediaDetails = {
+                                                        mediaDetailsSong = song
+                                                    },
                                                 )
-                                                if (index < state.songs.lastIndex) {
-                                                    HorizontalDivider(
-                                                        color =
-                                                            DividerDefaults.color.copy(
-                                                                alpha = 0.2f
-                                                            ),
-                                                        modifier =
-                                                            Modifier.padding(
-                                                                horizontal = paddingStart
-                                                            ),
-                                                    )
-                                                }
                                             }
                                         }
                                     }
@@ -427,6 +448,13 @@ private fun AlbumDetailLayout(
                 onDismiss = { showMediaDetails = false },
             )
         }
+    }
+
+    mediaDetailsSong?.let { song ->
+        MediaDetailDialog(
+            info = song.toMediaDetailInfo(),
+            onDismiss = { mediaDetailsSong = null },
+        )
     }
 }
 
@@ -503,72 +531,138 @@ private fun AlbumSongRowSkeleton(horizontalPadding: Dp, skeleton: SkeletonStyle)
 }
 
 @Composable
-private fun SongRow(
+private fun AlbumSongRow(
     song: FindroidMusicSong,
-    horizontalPadding: androidx.compose.ui.unit.Dp,
+    horizontalPadding: Dp,
+    trailingDivider: Boolean,
     onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onViewArtist: (() -> Unit)?,
+    onMediaDetails: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .pressScale(interactionSource, pressedScale = 0.97f)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onClick,
+    MusicTrackRow(
+        modifier = Modifier.padding(horizontal = horizontalPadding),
+        title = song.name,
+        subtitle = song.artistName.orEmpty(),
+        imageUri = song.images.primary,
+        isCurrent = false,
+        onClick = onClick,
+        trailingText = formatDuration(song.runtimeTicks),
+        trailingDivider = trailingDivider,
+        showActionsButton = false,
+        actions =
+            buildList {
+                add(
+                    MusicRowAction(
+                        label = stringResource(CoreR.string.play),
+                        icon = CoreR.drawable.ic_play,
+                        onClick = onClick,
+                    )
                 )
-                .padding(horizontal = horizontalPadding, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
-    ) {
-        Box(
-            modifier =
-                Modifier.size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (song.images.primary != null) {
-                AsyncImage(
-                    model = song.images.primary,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                add(
+                    MusicRowAction(
+                        label = stringResource(FilmR.string.music_play_next),
+                        icon = CoreR.drawable.ic_skip_forward,
+                        onClick = onPlayNext,
+                    )
                 )
-            } else {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_lucide_disc),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(AppIconSize),
+                add(
+                    MusicRowAction(
+                        label = stringResource(FilmR.string.music_add_to_queue),
+                        icon = CoreR.drawable.ic_plus,
+                        onClick = onAddToQueue,
+                    )
                 )
-            }
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = song.name,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            song.artistName?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                add(
+                    MusicRowAction(
+                        label =
+                            stringResource(
+                                if (song.favorite) CoreR.string.remove_from_favorites
+                                else CoreR.string.add_to_favorites
+                            ),
+                        icon =
+                            if (song.favorite) CoreR.drawable.ic_heart_filled
+                            else CoreR.drawable.ic_heart,
+                        iconTint = if (song.favorite) Red else null,
+                        dismissOnClick = false,
+                        onClick = onToggleFavorite,
+                    )
                 )
-            }
-        }
-        Text(
-            text = formatDuration(song.runtimeTicks),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+                add(
+                    MusicRowAction(
+                        label = stringResource(CoreR.string.media_details),
+                        icon = CoreR.drawable.ic_notification_box,
+                        onClick = onMediaDetails,
+                    )
+                )
+                if (onViewArtist != null) {
+                    add(
+                        MusicRowAction(
+                            label = stringResource(FilmR.string.music_view_artist),
+                            icon = CoreR.drawable.ic_user,
+                            group = MusicRowActionGroup.Navigation,
+                            onClick = onViewArtist,
+                        )
+                    )
+                }
+            },
+    )
 }
+
+@Composable
+private fun albumInfoRows(
+    album: FindroidMusicAlbum,
+    songs: List<FindroidMusicSong>,
+): List<InfoListRow> =
+    buildList {
+        album.artistName?.trim()?.takeIf { it.isNotEmpty() }?.let { artist ->
+            add(InfoListRow(label = stringResource(FilmR.string.music_artist_label), value = artist))
+        }
+        (album.productionYear ?: album.premiereDate?.year)?.let { year ->
+            add(InfoListRow(label = stringResource(FilmR.string.music_year_label), value = year.toString()))
+        }
+        val songCount = album.songCount?.takeIf { it > 0 } ?: songs.size
+        if (songCount > 0) {
+            add(
+                InfoListRow(
+                    label = stringResource(FilmR.string.music_songs_label),
+                    value = songCount.toString(),
+                )
+            )
+        }
+        val runtimeTicks =
+            album.runtimeTicks.takeIf { it > 0 } ?: songs.sumOf { it.runtimeTicks }
+        formatRuntimeDuration(runtimeTicks)?.let { runtime ->
+            add(
+                InfoListRow(
+                    label = stringResource(FilmR.string.music_runtime_label),
+                    value = runtime,
+                )
+            )
+        }
+        val genres = album.genres.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (genres.isNotEmpty()) {
+            add(
+                InfoListRow(
+                    label = stringResource(CoreR.string.genres),
+                    value = genres.first(),
+                    values = genres.drop(1),
+                )
+            )
+        }
+        val studios = album.studios.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (studios.isNotEmpty()) {
+            add(
+                InfoListRow(
+                    label = stringResource(CoreR.string.media_info_studio),
+                    value = studios.first(),
+                    values = studios.drop(1),
+                )
+            )
+        }
+    }
 
 @Composable
 private fun AnimatedCountBadge(count: Int, modifier: Modifier = Modifier) {

@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,38 +59,28 @@ fun AppDropdownMenu(
 
     if (useBottomSheetForPopups()) {
         if (expanded) {
-            PopupBottomSheet(
+            AppSheetScaffold(
+                title = sheetTitle,
+                description = sheetDescription,
                 onDismissRequest = onDismissRequest,
                 modifier = modifier,
                 defaultExpanded = defaultExpanded,
+                scrollable = true,
             ) {
                 CompositionLocalProvider(
                     LocalMenuSheetItem provides true,
                     LocalSheetOptionRow provides true,
                 ) {
-                    Column(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(bottom = 24.dp)
-                    ) {
-                        DialogHeader(
-                            title = sheetTitle,
-                            description = sheetDescription,
-                            sheet = true,
-                            hasDragHandle = true,
-                        )
-                        if (grouped) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.small),
-                            ) {
-                                content()
-                            }
-                        } else {
-                            SheetGroup(label = sheetGroupLabel) { content() }
+                    if (grouped) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement =
+                                Arrangement.spacedBy(MaterialTheme.spacings.small),
+                        ) {
+                            content()
                         }
+                    } else {
+                        SheetGroup(label = sheetGroupLabel) { content() }
                     }
                 }
             }

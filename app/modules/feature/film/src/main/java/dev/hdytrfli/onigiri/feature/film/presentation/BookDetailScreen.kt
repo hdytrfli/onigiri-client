@@ -29,10 +29,11 @@ import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
+import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoRows
+import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoListRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -233,21 +234,64 @@ fun BookDetailScreen(
                                         OverviewText(text = item.overview, maxCollapsedLines = 4)
                                     }
                                     Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                    InfoRows(
+                                    DetailInfoCard(
                                         rows =
-                                            listOf(
-                                                stringResource(R.string.book_info_year) to
-                                                    (item.productionYear ?: item.premiereDate?.year)
-                                                        ?.toString()
-                                                        .orEmpty(),
-                                                stringResource(R.string.book_info_author) to
+                                            buildList {
+                                                (item.productionYear
+                                                        ?: item.premiereDate?.year)
+                                                    ?.let { year ->
+                                                        add(
+                                                            InfoListRow(
+                                                                label =
+                                                                    stringResource(
+                                                                        R.string
+                                                                            .book_info_year
+                                                                    ),
+                                                                value = year.toString(),
+                                                            )
+                                                        )
+                                                    }
+                                                val authors =
                                                     item.people
-                                                        .filter { it.type == PersonKind.AUTHOR }
+                                                        .filter {
+                                                            it.type == PersonKind.AUTHOR
+                                                        }
                                                         .ifEmpty { item.people }
-                                                        .joinToString(", ") { it.name },
-                                                stringResource(R.string.book_info_publisher) to
-                                                    item.studios.joinToString(", "),
-                                            ),
+                                                        .map { it.name.trim() }
+                                                        .filter { it.isNotEmpty() }
+                                                        .distinct()
+                                                if (authors.isNotEmpty()) {
+                                                    add(
+                                                        InfoListRow(
+                                                            label =
+                                                                stringResource(
+                                                                    R.string.book_info_author
+                                                                ),
+                                                            value = authors.first(),
+                                                            values = authors.drop(1),
+                                                        )
+                                                    )
+                                                }
+                                                val publishers =
+                                                    item.studios
+                                                        .map { it.trim() }
+                                                        .filter { it.isNotEmpty() }
+                                                        .distinct()
+                                                if (publishers.isNotEmpty()) {
+                                                    add(
+                                                        InfoListRow(
+                                                            label =
+                                                                stringResource(
+                                                                    R.string
+                                                                        .book_info_publisher
+                                                                ),
+                                                            value = publishers.first(),
+                                                            values = publishers.drop(1),
+                                                        )
+                                                    )
+                                                }
+                                            },
+                                        onViewMediaDetails = { showMediaDetails = true },
                                         modifier = Modifier.appearOnLoad(index = 1),
                                     )
                                     if (item.people.isNotEmpty()) {

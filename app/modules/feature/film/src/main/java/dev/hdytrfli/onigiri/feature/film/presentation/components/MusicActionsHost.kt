@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.models.FindroidMusicSong
 import dev.hdytrfli.onigiri.ui.components.BaseDialog
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import java.util.UUID
@@ -33,6 +34,7 @@ fun MusicActionsHost(
 ) {
     val viewModel: MusicActionsViewModel = hiltViewModel()
     var loadedTarget by remember { mutableStateOf<LoadedMusicTarget?>(null) }
+    var mediaDetailsSong by remember { mutableStateOf<FindroidMusicSong?>(null) }
     CompositionLocalProvider(
         LocalMusicActionsRequest provides
             { target ->
@@ -46,7 +48,14 @@ fun MusicActionsHost(
                 onDismiss = { loadedTarget = null },
                 onOpenAlbum = onOpenAlbum,
                 onOpenArtist = onOpenArtist,
+                onShowMediaDetails = { mediaDetailsSong = it },
                 viewModel = viewModel,
+            )
+        }
+        mediaDetailsSong?.let { song ->
+            MediaDetailDialog(
+                info = song.toMediaDetailInfo(),
+                onDismiss = { mediaDetailsSong = null },
             )
         }
     }
@@ -58,6 +67,7 @@ private fun MusicActionsDialog(
     onDismiss: () -> Unit,
     onOpenAlbum: (UUID) -> Unit,
     onOpenArtist: (UUID) -> Unit,
+    onShowMediaDetails: (FindroidMusicSong) -> Unit,
     viewModel: MusicActionsViewModel,
 ) {
     var isFavorite by remember(loaded) { mutableStateOf(loaded.favorite) }
@@ -96,6 +106,10 @@ private fun MusicActionsDialog(
                                 onOpenArtist(artistId)
                             }
                         },
+                    onMediaDetails = {
+                        onDismiss()
+                        onShowMediaDetails(loaded.item)
+                    },
                 )
             is LoadedMusicTarget.Album ->
                 musicQuickActions(
