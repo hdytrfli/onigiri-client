@@ -33,7 +33,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -41,6 +40,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaOverviewSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
@@ -344,27 +344,6 @@ private fun EpisodeScreenLayout(
                                             MaterialTheme.spacings.medium * spacingScale
                                         )
                                     )
-                                    DetailInfoCard(
-                                        rows =
-                                            mediaInfoRows(
-                                                directors = state.directors,
-                                                writers = state.writers,
-                                                studios = state.studios,
-                                                originalLanguage = state.originalLanguage,
-                                                mediaStreams =
-                                                    episode.sources
-                                                        .firstOrNull()
-                                                        ?.mediaStreams
-                                                        .orEmpty(),
-                                            ),
-                                        onViewMediaDetails = { showMediaDetails = true },
-                                        modifier = Modifier.appearOnLoad(index = 2),
-                                    )
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
                                 }
                                 if (state.actors.isNotEmpty()) {
                                     ActorsRow(
@@ -394,6 +373,31 @@ private fun EpisodeScreenLayout(
                                         modifier = Modifier.appearOnLoad(index = 4),
                                     )
                                 }
+                                if (state.actors.isNotEmpty() || state.guestStars.isNotEmpty()) {
+                                    Spacer(
+                                        Modifier.height(
+                                            MaterialTheme.spacings.medium * spacingScale
+                                        )
+                                    )
+                                }
+                                MediaOverviewSection(
+                                    rows =
+                                        mediaInfoRows(
+                                            directors = state.directors,
+                                            writers = state.writers,
+                                            studios = state.studios,
+                                            originalLanguage = state.originalLanguage,
+                                            mediaStreams =
+                                                episode.sources
+                                                    .firstOrNull()
+                                                    ?.mediaStreams
+                                                    .orEmpty(),
+                                        ),
+                                    onViewMediaDetails = { showMediaDetails = true },
+                                    modifier =
+                                        Modifier.padding(start = paddingStart, end = paddingEnd)
+                                            .appearOnLoad(index = 5),
+                                )
                                 if (
                                     state.showRecommendations &&
                                         state.moreFromSeason.isNotEmpty() &&

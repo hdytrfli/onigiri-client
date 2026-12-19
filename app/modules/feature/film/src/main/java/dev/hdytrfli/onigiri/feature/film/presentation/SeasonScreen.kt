@@ -31,11 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.EpisodeGridCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoListRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -44,7 +42,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
-import dev.hdytrfli.onigiri.feature.film.presentation.components.languageDisplayName
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonAction
 import dev.hdytrfli.onigiri.feature.film.presentation.season.SeasonState
@@ -264,16 +261,16 @@ private fun SeasonScreenLayout(
                                     )
                                 }
                             } else {
-                                item(key = "season-overview") {
-                                    Column(
-                                        modifier =
-                                            Modifier.padding(
-                                                    start = paddingStart,
-                                                    end = paddingEnd,
-                                                )
-                                                .appearOnLoad(index = 0)
-                                    ) {
-                                        if (season.overview.isNotBlank()) {
+                                if (season.overview.isNotBlank()) {
+                                    item(key = "season-overview") {
+                                        Column(
+                                            modifier =
+                                                Modifier.padding(
+                                                        start = paddingStart,
+                                                        end = paddingEnd,
+                                                    )
+                                                    .appearOnLoad(index = 0)
+                                        ) {
                                             Text(
                                                 text = stringResource(CoreR.string.overview_label),
                                                 style = MaterialTheme.typography.titleMedium,
@@ -283,75 +280,7 @@ private fun SeasonScreenLayout(
                                                 text = season.overview,
                                                 maxCollapsedLines = 3,
                                             )
-                                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                         }
-                                        DetailInfoCard(
-                                            rows =
-                                                buildList {
-                                                    (season.productionYear
-                                                            ?: season.premiereDate?.year)
-                                                        ?.let { year ->
-                                                            add(
-                                                                InfoListRow(
-                                                                    label =
-                                                                        stringResource(
-                                                                            CoreR.string
-                                                                                .display_year
-                                                                        ),
-                                                                    value = year.toString(),
-                                                                )
-                                                            )
-                                                        }
-                                                    val episodeCount =
-                                                        season.episodeCount?.takeIf { it > 0 }
-                                                            ?: state.episodes.size
-                                                    if (episodeCount > 0) {
-                                                        add(
-                                                            InfoListRow(
-                                                                label =
-                                                                    stringResource(
-                                                                        CoreR.string.episodes_label
-                                                                    ),
-                                                                value = episodeCount.toString(),
-                                                            )
-                                                        )
-                                                    }
-                                                    val studios =
-                                                        season.studios
-                                                            .map { it.trim() }
-                                                            .filter { it.isNotEmpty() }
-                                                            .distinct()
-                                                    if (studios.isNotEmpty()) {
-                                                        add(
-                                                            InfoListRow(
-                                                                label =
-                                                                    stringResource(
-                                                                        CoreR.string
-                                                                            .media_info_studio
-                                                                    ),
-                                                                value = studios.first(),
-                                                                values = studios.drop(1),
-                                                            )
-                                                        )
-                                                    }
-                                                    languageDisplayName(
-                                                            season.originalLanguage
-                                                        )
-                                                        ?.let { language ->
-                                                            add(
-                                                                InfoListRow(
-                                                                    label =
-                                                                        stringResource(
-                                                                            CoreR.string
-                                                                                .media_info_original_language
-                                                                        ),
-                                                                    value = language,
-                                                                )
-                                                            )
-                                                        }
-                                                },
-                                            onViewMediaDetails = { showMediaDetails = true },
-                                        )
                                     }
                                 }
                                 itemsIndexed(

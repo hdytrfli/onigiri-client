@@ -53,7 +53,6 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicAlbumRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -62,6 +61,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaOverviewSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicRowActionGroup
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MusicTrackRow
@@ -346,10 +346,6 @@ private fun AlbumDetailLayout(
                                         )
                                         Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                     }
-                                    DetailInfoCard(
-                                        rows = albumInfoRows(album, state.songs),
-                                        onViewMediaDetails = { showMediaDetails = true },
-                                    )
                                 }
                             }
 
@@ -402,6 +398,20 @@ private fun AlbumDetailLayout(
                                             }
                                         }
                                     }
+                                }
+                            }
+
+                            item(key = "album-media-overview") {
+                                Column(
+                                    modifier =
+                                        Modifier.animateItem()
+                                            .padding(start = paddingStart, end = paddingEnd)
+                                ) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    MediaOverviewSection(
+                                        rows = albumInfoRows(album, state.songs),
+                                        onViewMediaDetails = { showMediaDetails = true },
+                                    )
                                 }
                             }
 

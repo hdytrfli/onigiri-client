@@ -40,7 +40,6 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailBadgeRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailMusicArtistRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -50,6 +49,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemCountBadge
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaOverviewSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.Section
@@ -288,10 +288,10 @@ private fun ArtistDetailLayout(
                                 )
                             }
                         } else {
-                            item(key = "artist-overview") {
-                                Column(modifier = Modifier.animateItem()) {
-                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                    if (artist.overview.isNotBlank()) {
+                            if (artist.overview.isNotBlank()) {
+                                item(key = "artist-overview") {
+                                    Column(modifier = Modifier.animateItem()) {
+                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                         Text(
                                             text = stringResource(CoreR.string.overview_label),
                                             style = MaterialTheme.typography.titleMedium,
@@ -303,14 +303,7 @@ private fun ArtistDetailLayout(
                                             maxCollapsedLines = 3,
                                             modifier = Modifier.padding(horizontal = paddingStart),
                                         )
-                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                     }
-                                    DetailInfoCard(
-                                        rows = artistInfoRows(artist, state.albums),
-                                        onViewMediaDetails = { showMediaDetails = true },
-                                        modifier =
-                                            Modifier.padding(start = paddingStart, end = paddingEnd),
-                                    )
                                 }
                             }
 
@@ -379,6 +372,20 @@ private fun ArtistDetailLayout(
                                             }
                                         }
                                     }
+                                }
+                            }
+
+                            item(key = "artist-media-overview") {
+                                Column(
+                                    modifier =
+                                        Modifier.animateItem()
+                                            .padding(start = paddingStart, end = paddingEnd)
+                                ) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                    MediaOverviewSection(
+                                        rows = artistInfoRows(artist, state.albums),
+                                        onViewMediaDetails = { showMediaDetails = true },
+                                    )
                                 }
                             }
 

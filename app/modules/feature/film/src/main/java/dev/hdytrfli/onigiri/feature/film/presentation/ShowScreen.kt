@@ -31,7 +31,6 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
@@ -43,6 +42,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaOverviewSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
@@ -247,22 +247,6 @@ private fun ShowScreenLayout(
                                         MaterialTheme.spacings.medium * spacingScale
                                     )
                                 )
-                                DetailInfoCard(
-                                    rows =
-                                        mediaInfoRows(
-                                            directors = state.directors,
-                                            writers = state.writers,
-                                            studios = state.studios,
-                                            originalLanguage = state.originalLanguage,
-                                        ),
-                                    onViewMediaDetails = { showMediaDetails = true },
-                                    modifier = Modifier.appearOnLoad(index = 1),
-                                )
-                                Spacer(
-                                    Modifier.height(
-                                        MaterialTheme.spacings.medium * spacingScale
-                                    )
-                                )
                             }
 
                             if (!state.seasonsLoaded && state.error == null) {
@@ -356,6 +340,24 @@ private fun ShowScreenLayout(
                                     modifier = Modifier.appearOnLoad(index = 4),
                                 )
                             }
+                            if (state.actors.isNotEmpty() || state.guestStars.isNotEmpty()) {
+                                Spacer(
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
+                                )
+                            }
+                            MediaOverviewSection(
+                                rows =
+                                    mediaInfoRows(
+                                        directors = state.directors,
+                                        writers = state.writers,
+                                        studios = state.studios,
+                                        originalLanguage = state.originalLanguage,
+                                    ),
+                                onViewMediaDetails = { showMediaDetails = true },
+                                modifier =
+                                    Modifier.padding(start = paddingStart, end = paddingEnd)
+                                        .appearOnLoad(index = 5),
+                            )
                             if (state.showRecommendations) {
                                 when {
                                     !state.collectionsLoaded && state.error == null -> {

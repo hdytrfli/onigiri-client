@@ -29,7 +29,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -38,6 +37,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDialog
+import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaOverviewSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
@@ -234,69 +234,6 @@ fun BookDetailScreen(
                                         OverviewText(text = item.overview, maxCollapsedLines = 4)
                                     }
                                     Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                    DetailInfoCard(
-                                        rows =
-                                            buildList {
-                                                (item.productionYear
-                                                        ?: item.premiereDate?.year)
-                                                    ?.let { year ->
-                                                        add(
-                                                            InfoListRow(
-                                                                label =
-                                                                    stringResource(
-                                                                        R.string
-                                                                            .book_info_year
-                                                                    ),
-                                                                value = year.toString(),
-                                                            )
-                                                        )
-                                                    }
-                                                val authors =
-                                                    item.people
-                                                        .filter {
-                                                            it.type == PersonKind.AUTHOR
-                                                        }
-                                                        .ifEmpty { item.people }
-                                                        .map { it.name.trim() }
-                                                        .filter { it.isNotEmpty() }
-                                                        .distinct()
-                                                if (authors.isNotEmpty()) {
-                                                    add(
-                                                        InfoListRow(
-                                                            label =
-                                                                stringResource(
-                                                                    R.string.book_info_author
-                                                                ),
-                                                            value = authors.first(),
-                                                            values = authors.drop(1),
-                                                        )
-                                                    )
-                                                }
-                                                val publishers =
-                                                    item.studios
-                                                        .map { it.trim() }
-                                                        .filter { it.isNotEmpty() }
-                                                        .distinct()
-                                                if (publishers.isNotEmpty()) {
-                                                    add(
-                                                        InfoListRow(
-                                                            label =
-                                                                stringResource(
-                                                                    R.string
-                                                                        .book_info_publisher
-                                                                ),
-                                                            value = publishers.first(),
-                                                            values = publishers.drop(1),
-                                                        )
-                                                    )
-                                                }
-                                            },
-                                        onViewMediaDetails = { showMediaDetails = true },
-                                        modifier = Modifier.appearOnLoad(index = 1),
-                                    )
-                                    if (item.people.isNotEmpty()) {
-                                        Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                    }
                                 }
                                 if (item.people.isNotEmpty()) {
                                     ActorsRow(
@@ -311,6 +248,16 @@ fun BookDetailScreen(
                                         modifier = Modifier.appearOnLoad(index = 2),
                                     )
                                 }
+                                if (item.people.isNotEmpty()) {
+                                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                                }
+                                MediaOverviewSection(
+                                    rows = bookInfoRows(item),
+                                    onViewMediaDetails = { showMediaDetails = true },
+                                    modifier =
+                                        Modifier.padding(start = paddingStart, end = paddingEnd)
+                                            .appearOnLoad(index = 3),
+                                )
                             }
                         }
                     }
@@ -328,3 +275,38 @@ fun BookDetailScreen(
         }
     }
 }
+
+@Composable
+private fun bookInfoRows(item: FindroidBook): List<InfoListRow> =
+    buildList {
+        (item.productionYear ?: item.premiereDate?.year)?.let { year ->
+            add(InfoListRow(label = stringResource(R.string.book_info_year), value = year.toString()))
+        }
+        val authors =
+            item.people
+                .filter { it.type == PersonKind.AUTHOR }
+                .ifEmpty { item.people }
+                .map { it.name.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        if (authors.isNotEmpty()) {
+            add(
+                InfoListRow(
+                    label = stringResource(R.string.book_info_author),
+                    value = authors.first(),
+                    values = authors.drop(1),
+                )
+            )
+        }
+        val publishers =
+            item.studios.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (publishers.isNotEmpty()) {
+            add(
+                InfoListRow(
+                    label = stringResource(R.string.book_info_publisher),
+                    value = publishers.first(),
+                    values = publishers.drop(1),
+                )
+            )
+        }
+    }

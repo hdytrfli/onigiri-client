@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +90,22 @@ fun DetailInfoCard(
                 onClick = onViewMediaDetails,
             ),
     )
+}
+
+@Composable
+fun MediaOverviewSection(
+    rows: List<InfoListRow>,
+    onViewMediaDetails: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(CoreR.string.media_overview),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(Modifier.height(MaterialTheme.spacings.small))
+        DetailInfoCard(rows = rows, onViewMediaDetails = onViewMediaDetails)
+    }
 }
 
 @Composable
