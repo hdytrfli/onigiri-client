@@ -33,7 +33,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailGenresSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
@@ -338,22 +337,6 @@ private fun EpisodeScreenLayout(
                                         VideoMetadataBar(
                                             videoMetadata = metadata,
                                             modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
-                                    val genres =
-                                        episode.genres
-                                            .map { it.trim() }
-                                            .filter { it.isNotEmpty() }
-                                            .distinct()
-                                    if (genres.isNotEmpty()) {
-                                        Spacer(
-                                            Modifier.height(
-                                                MaterialTheme.spacings.medium * spacingScale
-                                            )
-                                        )
-                                        DetailGenresSection(
-                                            genres = genres,
-                                            modifier = Modifier.appearOnLoad(index = 1),
                                         )
                                     }
                                     Spacer(

@@ -32,7 +32,6 @@ import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailGenresSection
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
@@ -322,22 +321,6 @@ private fun MovieScreenLayout(
                                     VideoMetadataBar(
                                         videoMetadata = metadata,
                                         modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                                val genres =
-                                    movie.genres
-                                        .map { it.trim() }
-                                        .filter { it.isNotEmpty() }
-                                        .distinct()
-                                if (genres.isNotEmpty()) {
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    DetailGenresSection(
-                                        genres = genres,
-                                        modifier = Modifier.appearOnLoad(index = 1),
                                     )
                                 }
                                 Spacer(
