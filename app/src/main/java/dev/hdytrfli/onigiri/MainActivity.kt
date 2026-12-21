@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import dev.hdytrfli.onigiri.feature.film.presentation.components.PlaybackSyncManager
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var appPreferences: AppPreferences
     @Inject lateinit var swrStore: SwrStore
+    @Inject lateinit var playbackSync: PlaybackSyncManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

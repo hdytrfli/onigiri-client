@@ -3,23 +3,27 @@ package dev.hdytrfli.onigiri.feature.film.presentation.show
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
 import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
 import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
-import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidEpisode
+import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
+import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.models.FindroidShow
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,11 +40,20 @@ constructor(
     private val appPreferences: AppPreferences,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ShowState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(showId: UUID) {
+        if (loadStartedFor == showId) return
+        loadStartedFor = showId
+        load(showId)
+    }
 
     lateinit var showId: UUID
 
@@ -48,10 +61,36 @@ constructor(
         viewModelScope.launch {
             mediaStateSync.patches.collect { patch ->
                 _state.update { s ->
+                    val previousShow = s.show
+                    val replacementShow = patch.replacement as? FindroidShow
+                    val showPlayedChange =
+                        when {
+                            replacementShow != null &&
+                                previousShow != null &&
+                                replacementShow.id == previousShow.id &&
+                                replacementShow.played != previousShow.played ->
+                                replacementShow.played
+                            patch.played != null && patch.itemId == previousShow?.id -> patch.played
+                            else -> null
+                        }
+                    val seasons =
+                        if (showPlayedChange != null) {
+                            s.seasons.map { season ->
+                                season.withPatch(
+                                    ItemPatch(
+                                        itemId = season.id,
+                                        played = showPlayedChange,
+                                        resetPlaybackPosition = showPlayedChange,
+                                    )
+                                ) as FindroidSeason
+                            }
+                        } else {
+                            s.seasons.patched(patch)
+                        }
                     s.copy(
                         show = s.show.patched(patch),
                         nextUp = s.nextUp.patched(patch),
-                        seasons = s.seasons.patched(patch),
+                        seasons = seasons,
                         recommendations = s.recommendations.patched(patch),
                         collections = s.collections.patched(patch),
                     )
@@ -81,6 +120,7 @@ constructor(
     }
 
     fun load(showId: UUID, fromPull: Boolean = false) {
+        loadStartedFor = showId
         seed(showId)
         loader.launch(
             scope = viewModelScope,
@@ -98,39 +138,20 @@ constructor(
             // Header and cast appear first; keep any already-loaded seasons in place so
             // returning from an episode never drops the seasons row below the cast.
             val cachedSeasons = _state.value.seasons.ifEmpty { show.seasons }
-            _state.update { s ->
-                s.copy(
-                    show = show,
-                    detailsLoaded = true,
-                    seasons = cachedSeasons,
-                    seasonsLoaded = s.seasonsLoaded || cachedSeasons.isNotEmpty(),
-                    actors = actors,
-                    guestStars = guestStars,
-                    directors = directors,
-                    writers = writers,
-                    studios = show.studios,
-                    originalLanguage = show.originalLanguage,
-                    isRefreshing = false,
-                    error = null,
-                )
-            }
-            DetailPreviewCache.putShow(show.copy(seasons = cachedSeasons))
+            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
             coroutineScope {
-                launch {
-                    _state.loadSection(
-                        fetch = { getNextUp(showId) },
-                        apply = { s, nextUp ->
-                            s.copy(
-                                nextUp = nextUp,
-                                originalLanguage = s.originalLanguage ?: nextUp?.originalLanguage,
-                            )
-                        },
-                        onFailure = { it },
-                    )
+                val nextUpDeferred = async {
+                    try {
+                        Result.success(getNextUp(showId))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
                 }
-                launch {
-                    _state.loadSection(
-                        fetch = {
+                val seasonsDeferred = async {
+                    try {
+                        Result.success(
                             repository.getSeasons(showId).map { season ->
                                 season.copy(
                                     communityRating =
@@ -138,56 +159,81 @@ constructor(
                                     officialRating = season.officialRating ?: show.officialRating,
                                 )
                             }
-                        },
-                        apply = { s, seasons ->
-                            seasons.forEach { DetailPreviewCache.put(it) }
-                            s.show?.let { DetailPreviewCache.putShow(it.copy(seasons = seasons)) }
-                            s.copy(seasons = seasons, seasonsLoaded = true)
-                        },
-                        onFailure = { s ->
-                            if (!s.seasonsLoaded) s.copy(seasonsLoaded = true) else s
-                        },
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                }
+                val recommendationsDeferred = async {
+                    if (!showRecommendations) {
+                        Result.success(emptyList<FindroidItem>())
+                    } else {
+                        try {
+                            Result.success(repository.getSimilarItems(showId))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Result.failure(e)
+                        }
+                    }
+                }
+                val collectionsDeferred = async {
+                    if (!showRecommendations) {
+                        Result.success(emptyList<FindroidItem>())
+                    } else {
+                        try {
+                            Result.success(repository.getItemCollections(showId))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Result.failure(e)
+                        }
+                    }
+                }
+                val nextUp = nextUpDeferred.await()
+                val seasons = seasonsDeferred.await()
+                val recommendations = recommendationsDeferred.await()
+                val collections = collectionsDeferred.await()
+                val loadedSeasons = seasons.getOrNull()
+                // Whole page updates together; stale content stays while refreshing.
+                _state.update { s ->
+                    s.copy(
+                        show = show,
+                        detailsLoaded = true,
+                        seasons = loadedSeasons ?: s.seasons.ifEmpty { cachedSeasons },
+                        seasonsLoaded =
+                            s.seasonsLoaded || loadedSeasons != null || cachedSeasons.isNotEmpty(),
+                        nextUp = nextUp.getOrNull() ?: if (nextUp.isFailure) s.nextUp else null,
+                        actors = actors,
+                        guestStars = guestStars,
+                        directors = directors,
+                        writers = writers,
+                        studios = show.studios,
+                        originalLanguage =
+                            show.originalLanguage ?: nextUp.getOrNull()?.originalLanguage,
+                        recommendations =
+                            if (showRecommendations) {
+                                recommendations.getOrNull() ?: s.recommendations
+                            } else {
+                                emptyList()
+                            },
+                        collections =
+                            if (showRecommendations) {
+                                collections.getOrNull() ?: s.collections
+                            } else {
+                                emptyList()
+                            },
+                        recommendationsLoaded = true,
+                        collectionsLoaded = true,
+                        showRecommendations = showRecommendations,
+                        isRefreshing = false,
+                        error = null,
                     )
                 }
-                val showRecommendations =
-                    appPreferences.getValue(appPreferences.showRecommendations)
-                if (!showRecommendations) {
-                    _state.update { it.copy(showRecommendations = false) }
-                } else {
-                    launch {
-                        _state.loadSection(
-                            fetch = { repository.getSimilarItems(showId) },
-                            apply = { s, recommendations ->
-                                s.copy(
-                                    recommendations = recommendations,
-                                    recommendationsLoaded = true,
-                                    showRecommendations = true,
-                                )
-                            },
-                            onFailure = { s ->
-                                if (!s.recommendationsLoaded) {
-                                    s.copy(recommendationsLoaded = true)
-                                } else {
-                                    s
-                                }
-                            },
-                        )
-                    }
-                    launch {
-                        _state.loadSection(
-                            fetch = { repository.getItemCollections(showId) },
-                            apply = { s, collections ->
-                                s.copy(
-                                    collections = collections,
-                                    collectionsLoaded = true,
-                                )
-                            },
-                            onFailure = { s ->
-                                if (!s.collectionsLoaded) s.copy(collectionsLoaded = true) else s
-                            },
-                        )
-                    }
-                }
+                loadedSeasons?.forEach { DetailPreviewCache.put(it) }
+                DetailPreviewCache.putShow(show.copy(seasons = loadedSeasons ?: cachedSeasons))
             }
         }
     }
@@ -258,6 +304,7 @@ constructor(
                 }
             }
             if (result.isSuccess) {
+                if (played != null) refresher.refreshAfterPlayed(showId)
                 swrStore.invalidateMediaLists()
             }
         }

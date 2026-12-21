@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -94,19 +93,14 @@ fun QueueSheet(
 
     LaunchedEffect(queue) {
         val keysById =
-            displayQueue
-                .groupBy { it.item.id }
-                .mapValues { (_, entries) -> entries.map { it.key } }
+            displayQueue.groupBy { it.item.id }.mapValues { (_, entries) -> entries.map { it.key } }
         val occurrences = mutableMapOf<UUID, Int>()
-        val updated =
-            queue.map { item ->
-                val occurrence = occurrences.getOrDefault(item.id, 0)
-                occurrences[item.id] = occurrence + 1
-                val key =
-                    keysById[item.id]?.getOrNull(occurrence)
-                        ?: nextKey.also { nextKey = it + 1 }
-                QueueSheetEntry(key, item)
-            }
+        val updated = queue.map { item ->
+            val occurrence = occurrences.getOrDefault(item.id, 0)
+            occurrences[item.id] = occurrence + 1
+            val key = keysById[item.id]?.getOrNull(occurrence) ?: nextKey.also { nextKey = it + 1 }
+            QueueSheetEntry(key, item)
+        }
         if (updated != displayQueue) {
             displayQueue = updated
         }
@@ -149,8 +143,7 @@ fun QueueSheet(
     val maxListHeight = rememberSheetBodyMaxHeight()
     val groupCount =
         listOf(nowPlaying != null, currentQueue.isNotEmpty(), played.isNotEmpty()).count { it }
-    val rowCount =
-        (if (nowPlaying != null) 1 else 0) + currentQueue.size + played.size
+    val rowCount = (if (nowPlaying != null) 1 else 0) + currentQueue.size + played.size
     val spacerCount = (groupCount - 1).coerceAtLeast(0)
     val itemCount = groupCount + rowCount + spacerCount
     val desiredHeight =
@@ -238,12 +231,10 @@ fun QueueSheet(
                         val item = entry.second.item
                         val jump: (Int) -> Unit = { onJumpToItem(it) }
                         val playNext: () -> Unit = {
-                            val target =
-                                (currentIndex + 1).coerceIn(0, displayQueue.lastIndex)
+                            val target = (currentIndex + 1).coerceIn(0, displayQueue.lastIndex)
                             if (target != index) onMove(index, target)
                         }
-                        ReorderableItem(reorderableState, key = entry.second.key) {
-                            isDragging ->
+                        ReorderableItem(reorderableState, key = entry.second.key) { isDragging ->
                             LaunchedEffect(isDragging) {
                                 if (isDragging) {
                                     draggingKey = entry.second.key
@@ -294,9 +285,7 @@ fun QueueSheet(
                             onPlayNow = onPlayNow,
                             onJumpToItem = onJumpToItem,
                             onPlayNext = {
-                                val target =
-                                    (currentIndex + 1)
-                                        .coerceIn(0, displayQueue.lastIndex)
+                                val target = (currentIndex + 1).coerceIn(0, displayQueue.lastIndex)
                                 if (target != index) onMove(index, target)
                             },
                             onRemove = onRemove,
@@ -316,8 +305,7 @@ private fun QueueSectionHeader(
 ) {
     Row(
         modifier =
-            Modifier.fillMaxWidth()
-                .padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -406,8 +394,7 @@ private fun QueueSheetRow(
     val removeLabel = stringResource(FilmR.string.music_remove_from_queue)
     val favoriteLabel =
         stringResource(
-            if (item.favorite) CoreR.string.remove_from_favorites
-            else CoreR.string.add_to_favorites
+            if (item.favorite) CoreR.string.remove_from_favorites else CoreR.string.add_to_favorites
         )
     val actions =
         listOf(
@@ -431,8 +418,7 @@ private fun QueueSheetRow(
             MusicRowAction(
                 label = favoriteLabel,
                 icon =
-                    if (item.favorite) CoreR.drawable.ic_heart_filled
-                    else CoreR.drawable.ic_heart,
+                    if (item.favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
                 iconTint = if (item.favorite) Red else null,
                 dismissOnClick = false,
                 onClick = onToggleFavorite,

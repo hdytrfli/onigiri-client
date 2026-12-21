@@ -98,6 +98,13 @@ android {
         }
     }
 
+    packaging {
+        // Store dex and native libraries compressed in the APK (extracted at install) instead
+        // of uncompressed, which is what AGP chooses by default on minSdk 28+.
+        dex { useLegacyPackaging = true }
+        jniLibs { useLegacyPackaging = true }
+    }
+
     buildFeatures {
         buildConfig = true
         viewBinding = true

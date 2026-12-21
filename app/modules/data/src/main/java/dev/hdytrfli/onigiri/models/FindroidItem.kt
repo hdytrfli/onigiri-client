@@ -35,9 +35,28 @@ fun FindroidItem.withUserData(
 ): FindroidItem =
     when (this) {
         is FindroidMovie -> copy(played = played, favorite = favorite)
-        is FindroidShow -> copy(played = played, favorite = favorite)
+        is FindroidShow -> {
+            val unplayed =
+                when {
+                    played == this.played -> unplayedItemCount
+                    played -> 0
+                    else -> episodeCount?.takeIf { it > 0 } ?: unplayedItemCount
+                }
+            copy(played = played, favorite = favorite, unplayedItemCount = unplayed)
+        }
         is FindroidEpisode -> copy(played = played, favorite = favorite)
-        is FindroidSeason -> copy(played = played, favorite = favorite)
+        is FindroidSeason -> {
+            val unplayed =
+                when {
+                    played == this.played -> unplayedItemCount
+                    played -> 0
+                    else ->
+                        episodeCount?.takeIf { it > 0 }
+                            ?: episodes.size.takeIf { it > 0 }
+                            ?: unplayedItemCount
+                }
+            copy(played = played, favorite = favorite, unplayedItemCount = unplayed)
+        }
         is FindroidBook -> copy(played = played, favorite = favorite)
         is FindroidBoxSet -> copy(played = played, favorite = favorite)
         is FindroidCollection -> copy(played = played, favorite = favorite)

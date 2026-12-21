@@ -51,8 +51,11 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
     /** Poster used for queue rows that carry no image of their own (parts). */
     private var queueThumbnailFallback: String? = null
 
-    /** Series logos are separate items; fetch them once per series and keep them for the queue. */
-    private val showLogoCache = java.util.concurrent.ConcurrentHashMap<UUID, String?>()
+    /**
+     * Series logos are separate items; fetch them once per series and keep them for the queue.
+     * Empty means the series has no logo; ConcurrentHashMap forbids null values.
+     */
+    private val showLogoCache = java.util.concurrent.ConcurrentHashMap<UUID, String>()
 
     var currentItemIndex: Int = 0
 
@@ -424,13 +427,16 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             logoUri =
                 if (this is FindroidEpisode) {
                     val seriesLogo =
-                        showLogoCache.getOrPut(seriesId) {
-                            runCatching { repository.getShow(seriesId) }
-                                .getOrNull()
-                                ?.images
-                                ?.logo
-                                ?.toString()
-                        }
+                        showLogoCache
+                            .getOrPut(seriesId) {
+                                runCatching { repository.getShow(seriesId) }
+                                    .getOrNull()
+                                    ?.images
+                                    ?.logo
+                                    ?.toString()
+                                    .orEmpty()
+                            }
+                            .takeIf { it.isNotEmpty() }
                     seriesLogo ?: (images.showLogo ?: images.logo)?.toString()
                 } else {
                     images.logo?.toString()

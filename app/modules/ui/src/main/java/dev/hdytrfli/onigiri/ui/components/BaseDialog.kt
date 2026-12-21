@@ -167,9 +167,7 @@ private val SheetBodyShape = RoundedCornerShape(16.dp)
 @Composable
 fun rememberSheetBodyMaxHeight(): Dp {
     val screenHeight = LocalConfiguration.current.screenHeightDp
-    return remember(screenHeight) {
-        (screenHeight.dp - 280.dp).coerceAtLeast(200.dp)
-    }
+    return remember(screenHeight) { (screenHeight.dp - 280.dp).coerceAtLeast(200.dp) }
 }
 
 /**
@@ -203,9 +201,7 @@ fun AppSheetScaffold(
                 hasDragHandle = true,
             )
             val bodyModifier =
-                Modifier.fillMaxWidth()
-                    .heightIn(max = maxBodyHeight)
-                    .clip(SheetBodyShape)
+                Modifier.fillMaxWidth().heightIn(max = maxBodyHeight).clip(SheetBodyShape)
             if (scrollable) {
                 Column(
                     modifier = bodyModifier.verticalScroll(rememberScrollState()),
@@ -375,10 +371,8 @@ private fun SheetDialogContent(
         if (hasActions) {
             {
                 Row(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(MaterialTheme.spacings.small),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (negativeButton != null) {

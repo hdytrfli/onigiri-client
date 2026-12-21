@@ -108,7 +108,6 @@ fun ItemCard(
             modifier
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(width.dp))
                 .pressScale(interactionSource, pressedScale = 0.97f)
-                .clip(MaterialTheme.shapes.small)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -118,7 +117,12 @@ fun ItemCard(
     ) {
         Surface(shape = MaterialTheme.shapes.small) {
             Box {
-                ItemPoster(item = item, direction = direction, thumbnail = thumbnail)
+                ItemPoster(
+                    item = item,
+                    direction = direction,
+                    thumbnail = thumbnail,
+                    modifier = Modifier.clip(MaterialTheme.shapes.small),
+                )
                 Row(
                     modifier =
                         Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacings.small),

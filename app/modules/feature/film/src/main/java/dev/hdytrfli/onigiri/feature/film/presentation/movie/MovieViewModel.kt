@@ -4,14 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
 import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
 import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
-import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
+import dev.hdytrfli.onigiri.models.FindroidItem
 import dev.hdytrfli.onigiri.models.FindroidItemPerson
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
@@ -19,7 +20,9 @@ import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,11 +40,20 @@ constructor(
     private val videoMetadataParser: VideoMetadataParser,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MovieState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(movieId: UUID) {
+        if (loadStartedFor == movieId) return
+        loadStartedFor = movieId
+        load(movieId)
+    }
 
     lateinit var movieId: UUID
 
@@ -73,6 +85,7 @@ constructor(
     }
 
     fun load(movieId: UUID, fromPull: Boolean = false) {
+        loadStartedFor = movieId
         seed(movieId)
         loader.launch(
             scope = viewModelScope,
@@ -89,7 +102,34 @@ constructor(
             val writers = getWriters(movie)
             val source = movie.sources.firstOrNull()
             val metadata = source?.let { videoMetadataParser.parse(it) }
-            // The header, cast and crew appear as soon as the item itself arrives.
+            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
+            val (recommendations, collections) =
+                if (!showRecommendations) {
+                    emptyList<FindroidItem>() to emptyList<FindroidItem>()
+                } else {
+                    coroutineScope {
+                        val recommendationsDeferred = async {
+                            try {
+                                repository.getSimilarItems(movieId)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                        val collectionsDeferred = async {
+                            try {
+                                repository.getItemCollections(movieId)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                        recommendationsDeferred.await() to collectionsDeferred.await()
+                    }
+                }
+            // Whole page updates together; stale content stays while refreshing.
             _state.update { s ->
                 s.copy(
                     movie = movie,
@@ -101,51 +141,26 @@ constructor(
                     studios = movie.studios,
                     originalLanguage = movie.originalLanguage,
                     videoMetadata = metadata,
+                    recommendations =
+                        if (showRecommendations) {
+                            recommendations ?: s.recommendations
+                        } else {
+                            emptyList()
+                        },
+                    collections =
+                        if (showRecommendations) {
+                            collections ?: s.collections
+                        } else {
+                            emptyList()
+                        },
+                    recommendationsLoaded = true,
+                    collectionsLoaded = true,
+                    showRecommendations = showRecommendations,
                     isRefreshing = false,
                     error = null,
                 )
             }
             DetailPreviewCache.put(movie)
-            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
-            if (!showRecommendations) {
-                _state.update { it.copy(showRecommendations = false) }
-            } else {
-                coroutineScope {
-                    launch {
-                        _state.loadSection(
-                            fetch = { repository.getSimilarItems(movieId) },
-                            apply = { s, recommendations ->
-                                s.copy(
-                                    recommendations = recommendations,
-                                    recommendationsLoaded = true,
-                                    showRecommendations = true,
-                                )
-                            },
-                            onFailure = { s ->
-                                if (!s.recommendationsLoaded) {
-                                    s.copy(recommendationsLoaded = true)
-                                } else {
-                                    s
-                                }
-                            },
-                        )
-                    }
-                    launch {
-                        _state.loadSection(
-                            fetch = { repository.getItemCollections(movieId) },
-                            apply = { s, collections ->
-                                s.copy(
-                                    collections = collections,
-                                    collectionsLoaded = true,
-                                )
-                            },
-                            onFailure = { s ->
-                                if (!s.collectionsLoaded) s.copy(collectionsLoaded = true) else s
-                            },
-                        )
-                    }
-                }
-            }
         }
     }
 
@@ -188,6 +203,7 @@ constructor(
         favorite: Boolean? = null,
         resetPosition: Boolean = false,
     ) {
+        val original = _state.value.movie
         val basePatch =
             ItemPatch(
                 itemId = movieId,
@@ -195,7 +211,7 @@ constructor(
                 favorite = favorite,
                 resetPlaybackPosition = resetPosition,
             )
-        val updated = _state.value.movie?.withPatch(basePatch) as? FindroidMovie
+        val updated = original?.withPatch(basePatch) as? FindroidMovie
         val patch = basePatch.copy(item = updated)
         _state.update { s -> s.copy(movie = updated) }
         updated?.let { DetailPreviewCache.put(it) }
@@ -210,7 +226,14 @@ constructor(
                 }
             }
             if (result.isSuccess) {
+                if (played != null) refresher.refreshAfterPlayed(movieId)
                 swrStore.invalidateMediaLists()
+            } else if (original != null) {
+                propagateItemUpdate(
+                    swrStore,
+                    mediaStateSync,
+                    ItemPatch(itemId = movieId, replacement = original),
+                )
             }
         }
     }

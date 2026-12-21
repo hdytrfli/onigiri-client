@@ -37,6 +37,14 @@ internal constructor(
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(personId: UUID) {
+        if (loadStartedFor == personId) return
+        loadStartedFor = personId
+        load(personId)
+    }
 
     init {
         viewModelScope.launch {

@@ -261,7 +261,10 @@ constructor(
                     )
                 } catch (e: Exception) {
                     Timber.e(e)
-                    Toast.makeText(application, e.localizedMessage, Toast.LENGTH_LONG).show()
+                    val message =
+                        e.localizedMessage?.takeIf { it.isNotBlank() }
+                            ?: application.getString(R.string.player_start_failed)
+                    Toast.makeText(application, message, Toast.LENGTH_LONG).show()
                     null
                 }
 

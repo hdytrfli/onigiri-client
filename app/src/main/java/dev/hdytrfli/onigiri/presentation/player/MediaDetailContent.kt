@@ -37,7 +37,6 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import dev.hdytrfli.onigiri.core.R as CoreR
-import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTitle
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
@@ -59,7 +58,7 @@ import dev.hdytrfli.onigiri.ui.utils.rememberResolvedTitle
 
 /**
  * Everything shared by the media-detail, episodes and playback-options sheets: backdrop, title,
- * year/runtime/ratings, video metadata pills, description and the genres/director/writers table.
+ * year/runtime/ratings, video metadata pills and description.
  */
 @Composable
 fun MediaDetailHeader(detail: MediaDetailState) {
@@ -75,8 +74,8 @@ fun MediaDetailHeader(detail: MediaDetailState) {
             logoUri = detail.logoUri?.let { android.net.Uri.parse(it) },
         )
     Column(modifier = Modifier.fillMaxWidth()) {
-        // One gap size between every item - title, subtitle, metadata, overview and info - so
-        // the sheet never mixes tight and loose spacing.
+        // One gap size between every item - title, subtitle, metadata and overview - so the sheet
+        // never mixes tight and loose spacing.
         if (backdropUri != null) {
             BackdropHeader(
                 backdropUri = backdropUri,
@@ -137,22 +136,6 @@ fun MediaDetailHeader(detail: MediaDetailState) {
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.gutter))
                 }
-            if (
-                detail.directors.isNotEmpty() ||
-                    detail.writers.isNotEmpty() ||
-                    detail.studios.isNotEmpty() ||
-                    !detail.originalLanguage.isNullOrBlank()
-            ) {
-                Box(modifier = Modifier.appearOnLoad(index = 6, lift = 8.dp)) {
-                    InfoText(
-                        directors = detail.directors,
-                        writers = detail.writers,
-                        studios = detail.studios,
-                        originalLanguage = detail.originalLanguage,
-                    )
-                }
-                Spacer(Modifier.height(MaterialTheme.spacings.gutter))
-            }
         }
     }
 }
@@ -250,28 +233,6 @@ private fun MediaDetailSkeleton(modifier: Modifier = Modifier, includeCast: Bool
                         style = skeleton,
                         shape = SkeletonLineShape,
                     )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
-                repeat(3) { index ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SkeletonBox(
-                            modifier =
-                                Modifier.width(if (index == 1) 72.dp else 58.dp).height(14.dp),
-                            style = skeleton,
-                            shape = SkeletonLineShape,
-                        )
-                        SkeletonBox(
-                            modifier =
-                                Modifier.fillMaxWidth(if (index == 2) 0.45f else 0.36f)
-                                    .height(14.dp),
-                            style = skeleton,
-                            shape = SkeletonLineShape,
-                        )
-                    }
                 }
             }
             if (includeCast) {

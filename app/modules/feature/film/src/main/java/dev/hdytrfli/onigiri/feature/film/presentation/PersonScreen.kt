@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -36,6 +36,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonCreditSta
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonProfileHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PersonSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailRefreshErrorSnackbar
 import dev.hdytrfli.onigiri.feature.film.presentation.person.PersonAction
 import dev.hdytrfli.onigiri.feature.film.presentation.person.PersonState
 import dev.hdytrfli.onigiri.feature.film.presentation.person.PersonViewModel
@@ -68,11 +69,12 @@ fun PersonScreen(
 ) {
     remember(personId) { viewModel.seed(personId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    DetailRefreshErrorSnackbar(
+        error = state.error,
+        enabled = state.detailsLoaded && state.person != null,
+    )
 
-    LifecycleResumeEffect(personId) {
-        viewModel.load(personId)
-        onPauseOrDispose {}
-    }
+    LaunchedEffect(personId) { viewModel.ensureLoaded(personId) }
     OfflineModeReload { viewModel.load(personId) }
 
     PersonScreenLayout(

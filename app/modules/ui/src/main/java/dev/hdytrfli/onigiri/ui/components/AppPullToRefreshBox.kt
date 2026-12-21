@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +25,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.ui.utils.AppPullOverscroll
 import dev.hdytrfli.onigiri.ui.utils.LocalAppPullOverscroll
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Minimum display duration of the pull-refresh loading indicator after a pull gesture. */
+private const val MinimumRefreshIndicatorMillis = 600L
 
 /**
  * The app's pull-to-refresh container. It uses the Material 3 expressive loading indicator, with
@@ -51,20 +57,29 @@ fun AppPullToRefreshBox(
     // real pull gesture may show the pull indicator; everything else must leave the page stable
     // (skeletons on first load, existing content untouched on a silent refresh).
     var pulledToRefresh by remember { mutableStateOf(false) }
-    LaunchedEffect(pulledToRefresh, isRefreshing) {
-        if (pulledToRefresh && !isRefreshing) {
+    var minimumHold by remember { mutableStateOf(false) }
+    var minimumHoldJob by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(pulledToRefresh, isRefreshing, minimumHold) {
+        if (pulledToRefresh && !isRefreshing && !minimumHold) {
             // Give the refresh callback one layout pass to flip its loading state before deciding
             // that the pull didn't start a request.
             delay(200)
-            if (!isRefreshing) pulledToRefresh = false
+            if (!isRefreshing && !minimumHold) pulledToRefresh = false
         }
     }
-    val showRefreshIndicator = pulledToRefresh && isRefreshing
+    val showRefreshIndicator = pulledToRefresh && (isRefreshing || minimumHold)
 
     PullToRefreshBox(
         isRefreshing = showRefreshIndicator,
         onRefresh = {
             pulledToRefresh = true
+            minimumHold = true
+            minimumHoldJob?.cancel()
+            minimumHoldJob = scope.launch {
+                delay(MinimumRefreshIndicatorMillis)
+                minimumHold = false
+            }
             onRefresh()
         },
         modifier = modifier,

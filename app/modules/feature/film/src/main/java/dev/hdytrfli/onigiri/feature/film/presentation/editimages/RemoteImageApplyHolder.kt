@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.editimages
 
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -19,7 +20,12 @@ import timber.log.Timber
  * the affected type there. [applyingType] is the type currently being downloaded (or null).
  */
 @Singleton
-class RemoteImageApplyHolder @Inject constructor(private val repository: JellyfinRepository) {
+class RemoteImageApplyHolder
+@Inject
+constructor(
+    private val repository: JellyfinRepository,
+    private val refresher: ItemContentRefresher,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _applyingType = MutableStateFlow<ImageType?>(null)
@@ -30,6 +36,7 @@ class RemoteImageApplyHolder @Inject constructor(private val repository: Jellyfi
             _applyingType.value = type
             try {
                 repository.downloadRemoteImage(itemId = itemId, type = type, imageUrl = imageUrl)
+                refresher.refresh(itemId)
             } catch (e: Exception) {
                 Timber.e(e)
             } finally {

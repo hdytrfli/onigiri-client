@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.mediadetail
 
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -18,7 +19,12 @@ import timber.log.Timber
  * page immediately while the metadata is applied, and show a loading state there.
  */
 @Singleton
-class IdentifyApplyHolder @Inject constructor(private val repository: JellyfinRepository) {
+class IdentifyApplyHolder
+@Inject
+constructor(
+    private val repository: JellyfinRepository,
+    private val refresher: ItemContentRefresher,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _isApplying = MutableStateFlow(false)
@@ -29,6 +35,7 @@ class IdentifyApplyHolder @Inject constructor(private val repository: JellyfinRe
             _isApplying.value = true
             try {
                 repository.applyRemoteSearchResult(itemId = itemId, result = result)
+                refresher.refresh(itemId)
             } catch (e: Exception) {
                 Timber.e(e)
             } finally {

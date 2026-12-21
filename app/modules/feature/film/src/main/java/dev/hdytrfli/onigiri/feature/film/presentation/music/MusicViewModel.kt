@@ -62,20 +62,41 @@ constructor(
     init {
         viewModelScope.launch {
             mediaStateSync.patches.collect { patch ->
-                val favorite = patch.favorite ?: return@collect
+                val favorite = patch.favorite
+                val albumReplacement = patch.albumReplacement
+                val artistReplacement = patch.artistReplacement
+                if (favorite == null && albumReplacement == null && artistReplacement == null) {
+                    return@collect
+                }
                 _state.update { s ->
                     s.copy(
                         songs =
-                            s.songs.map {
-                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                            if (favorite == null) {
+                                s.songs
+                            } else {
+                                s.songs.map {
+                                    if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                                }
                             },
                         albums =
                             s.albums.map {
-                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                                when {
+                                    albumReplacement != null && it.id == patch.itemId ->
+                                        albumReplacement
+                                    favorite != null && it.id == patch.itemId ->
+                                        it.copy(favorite = favorite)
+                                    else -> it
+                                }
                             },
                         artists =
                             s.artists.map {
-                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
+                                when {
+                                    artistReplacement != null && it.id == patch.itemId ->
+                                        artistReplacement
+                                    favorite != null && it.id == patch.itemId ->
+                                        it.copy(favorite = favorite)
+                                    else -> it
+                                }
                             },
                     )
                 }

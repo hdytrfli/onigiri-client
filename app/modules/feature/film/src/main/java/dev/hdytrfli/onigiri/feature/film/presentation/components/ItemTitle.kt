@@ -64,6 +64,7 @@ fun ItemTitle(
     // A warm cache (from Home, the hero or an earlier visit) means the logo is ready on frame one.
     var ready by
         remember(logoUri) { mutableStateOf(logoUri == null || LogoAspects.ratio(logoUri) != null) }
+    var failed by remember(logoUri) { mutableStateOf(false) }
     LaunchedEffect(logoUri, context) {
         if (logoUri != null) {
             TitleLogoPrefetch.warm(context, logoUri)
@@ -77,18 +78,17 @@ fun ItemTitle(
     // tall logo would be narrowed by a height limit meant for the much larger header slots.
     val height = if (capHeight) (width / ratio).coerceAtMost(size.maxHeight) else width / ratio
     val finalWidth = if (capHeight) width.coerceAtMost(height * ratio) else width
+    val showFallback = logoUri == null || failed
 
     Box(
         modifier =
             modifier
                 .width(finalWidth)
-                .then(
-                    if (logoUri == null && wrapTextFallback) Modifier else Modifier.height(height)
-                ),
+                .then(if (showFallback && wrapTextFallback) Modifier else Modifier.height(height)),
         contentAlignment = boxAlignment,
     ) {
         when {
-            logoUri == null ->
+            showFallback ->
                 Text(
                     text = title,
                     overflow = TextOverflow.Ellipsis,
@@ -107,6 +107,7 @@ fun ItemTitle(
                     contentScale = ContentScale.Fit,
                     alignment = boxAlignment,
                     modifier = Modifier.fillMaxSize(),
+                    onError = { failed = true },
                 )
             // Nothing is drawn until the crop is known. This lasts one frame on a cold cache and
             // zero frames when the logo was prefetched with the rest of the list.

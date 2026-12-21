@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -24,14 +25,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailItemRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailPosterRowSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
@@ -46,8 +45,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaDetailDial
 import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.PosterGridRowsSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
-import dev.hdytrfli.onigiri.feature.film.presentation.components.mediaInfoRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailRefreshErrorSnackbar
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowAction
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowState
 import dev.hdytrfli.onigiri.feature.film.presentation.show.ShowViewModel
@@ -84,13 +83,14 @@ fun ShowScreen(
 
     remember(showId) { viewModel.seed(showId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    DetailRefreshErrorSnackbar(
+        error = state.error,
+        enabled = state.detailsLoaded && state.show != null,
+    )
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so anything playback changed is reflected.
-    LifecycleResumeEffect(showId) {
-        viewModel.load(showId)
-        onPauseOrDispose {}
-    }
+    LaunchedEffect(showId) { viewModel.ensureLoaded(showId) }
     OfflineModeReload { viewModel.load(showId) }
 
     ShowScreenLayout(
@@ -243,25 +243,10 @@ private fun ShowScreenLayout(
                                     OverviewText(text = show.overview, maxCollapsedLines = 3)
                                 }
                                 Spacer(
-                                    Modifier.height(
-                                        MaterialTheme.spacings.medium * spacingScale
-                                    )
-                                )
-                                DetailInfoCard(
-                                    rows =
-                                        mediaInfoRows(
-                                            directors = state.directors,
-                                            writers = state.writers,
-                                            studios = state.studios,
-                                            originalLanguage = state.originalLanguage,
-                                        ),
-                                    onViewMediaDetails = { showMediaDetails = true },
-                                    modifier = Modifier.appearOnLoad(index = 1),
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
                                 )
                                 Spacer(
-                                    Modifier.height(
-                                        MaterialTheme.spacings.medium * spacingScale
-                                    )
+                                    Modifier.height(MaterialTheme.spacings.medium * spacingScale)
                                 )
                             }
 

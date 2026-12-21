@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.season
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
@@ -10,6 +11,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUp
 import dev.hdytrfli.onigiri.feature.film.presentation.components.withPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
+import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidSeason
 import dev.hdytrfli.onigiri.repository.JellyfinRepository
 import dev.hdytrfli.onigiri.swr.SwrStore
@@ -31,11 +33,20 @@ constructor(
     private val repository: JellyfinRepository,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SeasonState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(seasonId: UUID) {
+        if (loadStartedFor == seasonId) return
+        loadStartedFor = seasonId
+        load(seasonId)
+    }
 
     lateinit var seasonId: UUID
 
@@ -43,10 +54,34 @@ constructor(
         viewModelScope.launch {
             mediaStateSync.patches.collect { patch ->
                 _state.update { s ->
-                    s.copy(
-                        season = s.season.patched(patch),
-                        episodes = s.episodes.patched(patch),
-                    )
+                    val previousSeason = s.season
+                    val replacementSeason = patch.replacement as? FindroidSeason
+                    val toggledPlayed =
+                        when {
+                            patch.played != null && patch.itemId == previousSeason?.id ->
+                                patch.played
+                            replacementSeason != null &&
+                                previousSeason != null &&
+                                replacementSeason.id == previousSeason.id &&
+                                replacementSeason.played != previousSeason.played ->
+                                replacementSeason.played
+                            else -> null
+                        }
+                    val episodes =
+                        if (toggledPlayed != null) {
+                            s.episodes.map { episode ->
+                                episode.withPatch(
+                                    ItemPatch(
+                                        itemId = episode.id,
+                                        played = toggledPlayed,
+                                        resetPlaybackPosition = toggledPlayed,
+                                    )
+                                ) as FindroidEpisode
+                            }
+                        } else {
+                            s.episodes.patched(patch)
+                        }
+                    s.copy(season = s.season.patched(patch), episodes = episodes)
                 }
             }
         }
@@ -159,6 +194,7 @@ constructor(
                 }
             }
             if (result.isSuccess) {
+                if (played != null) refresher.refreshAfterPlayed(seasonId)
                 swrStore.invalidateMediaLists()
             }
         }

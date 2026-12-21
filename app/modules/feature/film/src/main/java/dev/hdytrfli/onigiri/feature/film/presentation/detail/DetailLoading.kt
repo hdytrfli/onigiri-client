@@ -1,5 +1,13 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.detail
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import dev.hdytrfli.onigiri.core.R as CoreR
+import dev.hdytrfli.onigiri.ui.components.AppSnackbarTone
+import dev.hdytrfli.onigiri.ui.components.LocalAppSnackbarHostState
+import dev.hdytrfli.onigiri.ui.components.showAppSnackbar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -53,6 +61,22 @@ class DetailLoadRunner {
             } catch (e: Exception) {
                 state.update { fail(it, e) }
             }
+        }
+    }
+}
+
+/** Reports a failed pull refresh through the app snackbar while the stale content stays visible. */
+@Composable
+fun DetailRefreshErrorSnackbar(error: Throwable?, enabled: Boolean) {
+    val host = LocalAppSnackbarHostState.current ?: return
+    val context = LocalContext.current
+    LaunchedEffect(error, enabled) {
+        if (error != null && enabled) {
+            host.showAppSnackbar(
+                message = context.getString(CoreR.string.detail_refresh_failed),
+                duration = SnackbarDuration.Short,
+                tone = AppSnackbarTone.Error,
+            )
         }
     }
 }

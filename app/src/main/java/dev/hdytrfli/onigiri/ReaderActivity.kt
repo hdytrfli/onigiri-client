@@ -181,9 +181,7 @@ class ReaderActivity : AppCompatActivity() {
                     BackHandler(enabled = showContents.value) { setContentsVisible(false) }
 
                     if (showContents.value) {
-                        CompositionLocalProvider(
-                            LocalHideStatusBar provides hideStatusBar.value
-                        ) {
+                        CompositionLocalProvider(LocalHideStatusBar provides hideStatusBar.value) {
                             ReaderTocScreen(
                                 chapters = chapters.value,
                                 onBack = { setContentsVisible(false) },
@@ -280,14 +278,10 @@ class ReaderActivity : AppCompatActivity() {
             chapterPages.value = emptyList()
             return
         }
-        val pages =
-            entries.map { chapter ->
-                val href = chapter.link.href.toString()
-                positions
-                    .firstOrNull { sameResource(it.href.toString(), href) }
-                    ?.locations
-                    ?.position
-            }
+        val pages = entries.map { chapter ->
+            val href = chapter.link.href.toString()
+            positions.firstOrNull { sameResource(it.href.toString(), href) }?.locations?.position
+        }
         val distinctResources = entries.map { normalizeHref(it.link.href.toString()) }.distinct()
         val distinctPages = pages.filterNotNull().distinct()
         // Fragment-only tables of contents all point into one resource; a page per row would be

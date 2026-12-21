@@ -79,16 +79,16 @@ fun BaseItemDto.toFindroidImages(jellyfinRepository: JellyfinRepository): Findro
         } else {
             null
         }
-    // Episodes expose the series logo tag as ParentLogoImageTag, not SeriesPrimaryImageTag.
-    // The endpoint also serves the current logo without a tag, so keep that fallback for responses
-    // fetched without the extra fields.
+    // Episodes and seasons expose the series logo tag as ParentLogoImageTag. Only build a logo
+    // URL when that tag exists: the image endpoint also serves a placeholder/404 without a tag,
+    // which would make the header believe a logo exists and hide the text fallback.
     val showLogo =
-        if (seriesId != null) {
+        if (seriesId != null && parentLogoImageTag != null) {
             baseUrl
                 .buildUpon()
                 .appendEncodedPath("items/$seriesId/Images/${ImageType.LOGO}")
+                .appendQueryParameter("tag", parentLogoImageTag)
                 .appendQueryParameter("maxWidth", LOGO_IMAGE_WIDTH.toString())
-                .apply { parentLogoImageTag?.let { appendQueryParameter("tag", it) } }
                 .build()
         } else {
             null

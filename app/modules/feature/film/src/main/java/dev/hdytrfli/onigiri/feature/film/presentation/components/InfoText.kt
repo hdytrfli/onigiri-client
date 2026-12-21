@@ -103,47 +103,44 @@ private fun InfoListCard(
         modifier = modifier.fillMaxWidth().animateContentSize(InfoRowsResizeSpec),
         shape = MaterialTheme.shapes.medium,
         colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (visible.isNotEmpty()) {
                 // Match the media detail sheet's info card exactly: InfoRows with the same 16dp
                 // horizontal / 12dp vertical padding, and extra values become their own trailing
                 // rows with an empty label instead of stacked values or +N badges.
-                val entries =
-                    buildList {
-                        visible.forEach { row ->
-                            val rowValues = listOf(row.value) + row.values
-                            val shownValues = rowValues.take(MaxVisibleInfoValues)
-                            shownValues.forEachIndexed { index, value ->
-                                add(
-                                    InfoListEntry(
-                                        label = if (index == 0) row.label else "",
-                                        value = value,
-                                    )
+                val entries = buildList {
+                    visible.forEach { row ->
+                        val rowValues = listOf(row.value) + row.values
+                        val shownValues = rowValues.take(MaxVisibleInfoValues)
+                        shownValues.forEachIndexed { index, value ->
+                            add(
+                                InfoListEntry(
+                                    label = if (index == 0) row.label else "",
+                                    value = value,
                                 )
-                            }
-                            val hiddenCount =
-                                row.overflowCount
-                                    ?: (rowValues.size - shownValues.size).coerceAtLeast(0)
-                            if (hiddenCount > 0) {
-                                add(
-                                    InfoListEntry(
-                                        label = "",
-                                        value =
-                                            stringResource(
-                                                CoreR.string.and_more,
-                                                hiddenCount,
-                                                streamMoreNoun(row.label, hiddenCount),
-                                            ),
-                                        muted = true,
-                                    )
+                            )
+                        }
+                        val hiddenCount =
+                            row.overflowCount
+                                ?: (rowValues.size - shownValues.size).coerceAtLeast(0)
+                        if (hiddenCount > 0) {
+                            add(
+                                InfoListEntry(
+                                    label = "",
+                                    value =
+                                        stringResource(
+                                            CoreR.string.and_more,
+                                            hiddenCount,
+                                            streamMoreNoun(row.label, hiddenCount),
+                                        ),
+                                    muted = true,
                                 )
-                            }
+                            )
                         }
                     }
+                }
                 InfoListEntries(
                     entries = entries,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -362,7 +359,11 @@ private fun FindroidMediaStream.streamLanguageLabel(preferTrackTitle: Boolean = 
             return trackTitle
         }
     }
-    languageDisplayName(language)?.takeIf { it.isNotBlank() }?.let { return it }
+    languageDisplayName(language)
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+            return it
+        }
     val trackTitle = title.trim()
     if (
         trackTitle.isNotEmpty() &&

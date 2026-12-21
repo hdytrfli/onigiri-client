@@ -105,6 +105,7 @@ import dev.hdytrfli.onigiri.settings.R as SettingsR
 import dev.hdytrfli.onigiri.swr.SwrStore
 import dev.hdytrfli.onigiri.ui.components.AppSnackbarHost
 import dev.hdytrfli.onigiri.ui.components.AppSnackbarTone
+import dev.hdytrfli.onigiri.ui.components.LocalAppSnackbarHostState
 import dev.hdytrfli.onigiri.ui.components.TAB_TRANSITION_SPEC
 import dev.hdytrfli.onigiri.ui.components.showAppSnackbar
 import dev.hdytrfli.onigiri.ui.theme.spacings
@@ -382,6 +383,7 @@ private fun MainNavigation(
             if (hidesNavigationSuite) 0.dp else suiteType.suiteStartInset(),
         LocalSuiteBottomInset provides
             if (hidesNavigationSuite) 0.dp else suiteType.suiteBottomInset(),
+        LocalAppSnackbarHostState provides snackbarHostState,
         LocalTabReselect provides tabReselect,
         LocalOpenDownloads provides
             {

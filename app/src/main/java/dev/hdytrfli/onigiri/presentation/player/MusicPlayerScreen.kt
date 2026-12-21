@@ -78,7 +78,6 @@ import coil3.compose.AsyncImage
 import dev.hdytrfli.onigiri.R
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
-import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.player.local.R as PlayerR
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackItem
 import dev.hdytrfli.onigiri.player.local.music.MusicPlaybackState
@@ -358,8 +357,7 @@ fun MusicPlayerScreen(
                         ) {
                             val controlStackHeight = 120.dp
                             val artSize =
-                                minOf(maxWidth, maxHeight - controlStackHeight)
-                                    .coerceAtLeast(0.dp)
+                                minOf(maxWidth, maxHeight - controlStackHeight).coerceAtLeast(0.dp)
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1057,7 +1055,10 @@ private fun TransportControls(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
             val gap = ((maxWidth - 44.dp * 5) / 4).coerceIn(4.dp, 29.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1065,62 +1066,62 @@ private fun TransportControls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PlayerActionCircle(onClick = onToggleShuffle) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_shuffle),
-                    contentDescription = stringResource(FilmR.string.music_shuffle),
-                    tint = shuffleTint,
-                    modifier = Modifier.size(AppIconSize),
-                )
-            }
-            PlayerActionCircle(onClick = onCycleRepeat) {
-                AnimatedIconSwap(targetState = state.repeatMode == MusicRepeatMode.ONE) {
-                    isSingle ->
                     Icon(
-                        painter =
-                            painterResource(
-                                if (isSingle) CoreR.drawable.ic_repeat_one
-                                else CoreR.drawable.ic_repeat
-                            ),
-                        contentDescription = stringResource(FilmR.string.music_repeat),
-                        tint = repeatTint,
+                        painter = painterResource(CoreR.drawable.ic_shuffle),
+                        contentDescription = stringResource(FilmR.string.music_shuffle),
+                        tint = shuffleTint,
                         modifier = Modifier.size(AppIconSize),
                     )
                 }
-            }
-            PlayerActionCircle(onClick = onToggleFavorite) {
-                AnimatedIconSwap(targetState = favorite) { isFavorite ->
+                PlayerActionCircle(onClick = onCycleRepeat) {
+                    AnimatedIconSwap(targetState = state.repeatMode == MusicRepeatMode.ONE) {
+                        isSingle ->
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (isSingle) CoreR.drawable.ic_repeat_one
+                                    else CoreR.drawable.ic_repeat
+                                ),
+                            contentDescription = stringResource(FilmR.string.music_repeat),
+                            tint = repeatTint,
+                            modifier = Modifier.size(AppIconSize),
+                        )
+                    }
+                }
+                PlayerActionCircle(onClick = onToggleFavorite) {
+                    AnimatedIconSwap(targetState = favorite) { isFavorite ->
+                        Icon(
+                            painter =
+                                painterResource(
+                                    if (isFavorite) CoreR.drawable.ic_heart_filled
+                                    else CoreR.drawable.ic_heart
+                                ),
+                            contentDescription =
+                                stringResource(CoreR.string.favorite_button_description),
+                            tint = favoriteTint,
+                            modifier = Modifier.size(AppIconSize),
+                        )
+                    }
+                }
+                PlayerActionCircle(
+                    onClick = { item?.albumId?.let(onAlbumClick) },
+                    enabled = item?.albumId != null,
+                ) {
                     Icon(
-                        painter =
-                            painterResource(
-                                if (isFavorite) CoreR.drawable.ic_heart_filled
-                                else CoreR.drawable.ic_heart
-                            ),
-                        contentDescription =
-                            stringResource(CoreR.string.favorite_button_description),
-                        tint = favoriteTint,
+                        painter = painterResource(CoreR.drawable.ic_lucide_disc),
+                        contentDescription = stringResource(FilmR.string.music_discover_album),
+                        tint = PlayerOnBackgroundMuted,
                         modifier = Modifier.size(AppIconSize),
                     )
                 }
-            }
-            PlayerActionCircle(
-                onClick = { item?.albumId?.let(onAlbumClick) },
-                enabled = item?.albumId != null,
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_lucide_disc),
-                    contentDescription = stringResource(FilmR.string.music_discover_album),
-                    tint = PlayerOnBackgroundMuted,
-                    modifier = Modifier.size(AppIconSize),
-                )
-            }
-            PlayerActionCircle(onClick = onOpenQueue) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_flex_align_bottom),
-                    contentDescription = stringResource(FilmR.string.music_queue),
-                    tint = PlayerOnBackgroundMuted,
-                    modifier = Modifier.size(AppIconSize),
-                )
-            }
+                PlayerActionCircle(onClick = onOpenQueue) {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_flex_align_bottom),
+                        contentDescription = stringResource(FilmR.string.music_queue),
+                        tint = PlayerOnBackgroundMuted,
+                        modifier = Modifier.size(AppIconSize),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(MaterialTheme.spacings.default))
@@ -1162,13 +1163,11 @@ private fun TransportControls(
                     Icon(
                         painter =
                             painterResource(
-                                if (playing) CoreR.drawable.ic_pause
-                                else CoreR.drawable.ic_play
+                                if (playing) CoreR.drawable.ic_pause else CoreR.drawable.ic_play
                             ),
                         contentDescription =
                             stringResource(
-                                if (playing) FilmR.string.music_pause
-                                else CoreR.string.play
+                                if (playing) FilmR.string.music_pause else CoreR.string.play
                             ),
                         tint = Color.Black,
                         modifier = Modifier.size(AppIconSize),

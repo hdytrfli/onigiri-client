@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.feature.film.domain.VideoMetadataParser
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
@@ -38,11 +39,20 @@ constructor(
     private val videoMetadataParser: VideoMetadataParser,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EpisodeState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(episodeId: UUID) {
+        if (loadStartedFor == episodeId) return
+        loadStartedFor = episodeId
+        load(episodeId)
+    }
 
     lateinit var episodeId: UUID
 
@@ -214,6 +224,7 @@ constructor(
                 }
             }
             if (result.isSuccess) {
+                if (played != null) refresher.refreshAfterPlayed(episodeId)
                 swrStore.invalidateMediaLists()
             }
         }

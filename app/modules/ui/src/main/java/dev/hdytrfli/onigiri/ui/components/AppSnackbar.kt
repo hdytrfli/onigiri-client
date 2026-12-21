@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -30,6 +31,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.ui.theme.FindroidTheme
+
+/** The app-level snackbar host, so pages can report failures through the shared snackbar. */
+val LocalAppSnackbarHostState = compositionLocalOf<SnackbarHostState?> { null }
 
 /** The semantic colour and icon treatment of an [AppSnackbar]. */
 enum class AppSnackbarTone {

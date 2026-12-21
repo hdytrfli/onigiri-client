@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.collection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
@@ -42,6 +43,7 @@ constructor(
     private val appPreferences: AppPreferences,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CollectionState())
     val state = _state.asStateFlow()
@@ -49,7 +51,14 @@ constructor(
     private val serializer = CollectionDetailCache.serializer()
     private var currentId: UUID? = null
     private var observeJob: Job? = null
-    private var pullRefreshing = false
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(parentId: UUID) {
+        if (loadStartedFor == parentId) return
+        loadStartedFor = parentId
+        load(parentId)
+    }
 
     init {
         viewModelScope.launch {
@@ -78,15 +87,14 @@ constructor(
     }
 
     fun load(parentId: UUID, fromPull: Boolean = false) {
+        loadStartedFor = parentId
         seed(parentId)
-        if (fromPull) pullRefreshing = true
         _state.update { s ->
             s.copy(
                 displayFields =
                     ListDisplayField.fromKeys(
                         appPreferences.getValue(appPreferences.listDisplayFields)
                     ),
-                isRefreshing = pullRefreshing && s.collection != null,
                 error = null,
             )
         }
@@ -146,14 +154,13 @@ constructor(
                 }
             }
             if (result.isSuccess) {
+                if (played != null) refresher.refreshAfterPlayed(id)
                 swrStore.invalidateMediaLists()
             } else {
                 val revert =
                     ItemPatch(
                         itemId = id,
-                        played = played?.not(),
-                        favorite = favorite?.not(),
-                        item = updated,
+                        replacement = updated,
                     )
                 val reverted = updated?.withPatch(revert) as? FindroidBoxSet
                 _state.update { s -> s.copy(collection = reverted) }
@@ -185,8 +192,7 @@ constructor(
     }
 
     private fun applyEntry(entry: SwrEntry<CollectionDetailCache>) {
-        val refreshing = entry.isRefreshing && pullRefreshing
-        if (!entry.isRefreshing) pullRefreshing = false
+        val refreshing = entry.isRefreshing
         val cache = entry.data
         if (cache != null) {
             cache.collection?.let { DetailPreviewCache.put(it) }

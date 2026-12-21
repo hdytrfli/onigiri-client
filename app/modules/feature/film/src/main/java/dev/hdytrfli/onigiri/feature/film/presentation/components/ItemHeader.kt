@@ -54,12 +54,15 @@ fun ItemHeader(
         when (item) {
             is FindroidEpisode ->
                 if (showEpisodeBackdrop) item.images.showBackdrop else item.images.primary
+            is FindroidSeason -> item.images.showBackdrop
             is FindroidBook -> item.images.backdrop ?: item.images.primary
             else -> item.images.backdrop
         }
     val backdropBlurHash =
         when (item) {
             is FindroidEpisode -> if (showEpisodeBackdrop) null else item.images.primaryBlurHash
+            // Local seasons show the series backdrop, which has no stored blur hash.
+            is FindroidSeason -> null
             is FindroidBook ->
                 if (item.images.backdrop != null) {
                     item.images.backdropBlurHash

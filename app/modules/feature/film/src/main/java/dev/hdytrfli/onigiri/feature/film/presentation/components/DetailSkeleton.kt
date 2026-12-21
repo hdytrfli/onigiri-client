@@ -53,8 +53,8 @@ private val BadgeShape = RoundedCornerShape(percent = 50)
 
 /**
  * A silhouette of a detail page that mirrors the real layout—header geometry, facts, badges,
- * actions, overview, metadata rows, cast and recommendation rows—so content settles in without
- * jumping. Placeholders are flat and intentionally faint, with no shimmer.
+ * actions, overview, cast and recommendation rows—so content settles in without jumping.
+ * Placeholders are flat and intentionally faint, with no shimmer.
  */
 @Composable
 fun DetailSkeleton(
@@ -97,14 +97,6 @@ fun DetailSkeleton(
                     lines = 3,
                 )
                 Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                Column(modifier = Modifier.padding(horizontal = gutter)) {
-                    SkeletonInfoRows(
-                        rows = listOf(64.dp to 140.dp, 76.dp to 120.dp, 64.dp to 160.dp),
-                        colors = colors,
-                        progress = progress,
-                        spacingScale = spacingScale,
-                    )
-                }
                 SkeletonSectionGap(spacingScale)
                 SkeletonActorsRow(
                     labelWidth = 150.dp,
@@ -130,14 +122,6 @@ fun DetailSkeleton(
                     lines = 3,
                 )
                 Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                Column(modifier = Modifier.padding(horizontal = gutter)) {
-                    SkeletonInfoRows(
-                        rows = listOf(64.dp to 140.dp, 76.dp to 120.dp, 64.dp to 160.dp),
-                        colors = colors,
-                        progress = progress,
-                        spacingScale = spacingScale,
-                    )
-                }
                 SkeletonSectionGap(spacingScale)
                 SkeletonSeasonsGrid(
                     colors = colors,
@@ -169,15 +153,6 @@ fun DetailSkeleton(
                     lines = 3,
                 )
                 Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
-                Column(modifier = Modifier.padding(horizontal = gutter)) {
-                    SkeletonInfoRows(
-                        rows = listOf(76.dp to 120.dp, 64.dp to 150.dp),
-                        colors = colors,
-                        progress = progress,
-                        spacingScale = spacingScale,
-                    )
-                }
-                SkeletonSectionGap(spacingScale)
                 SkeletonActorsRow(
                     labelWidth = 150.dp,
                     colors = colors,
@@ -223,18 +198,7 @@ fun DetailSkeleton(
                     label = true,
                     lines = 4,
                 )
-                Column(
-                    modifier =
-                        Modifier.padding(horizontal = gutter)
-                            .padding(top = MaterialTheme.spacings.medium * spacingScale)
-                ) {
-                    SkeletonInfoRows(
-                        rows = listOf(58.dp to 110.dp, 64.dp to 160.dp, 76.dp to 130.dp),
-                        colors = colors,
-                        progress = progress,
-                        spacingScale = spacingScale,
-                    )
-                }
+                Spacer(Modifier.height(MaterialTheme.spacings.medium * spacingScale))
                 SkeletonSectionGap(spacingScale)
                 SkeletonActorsRow(
                     labelWidth = 130.dp,
@@ -362,37 +326,6 @@ private fun SkeletonOverview(
                         .skeleton(LineShape, colors, progress)
             )
             if (index < lines - 1) Spacer(Modifier.height(9.dp))
-        }
-    }
-}
-
-@Composable
-private fun SkeletonInfoRows(
-    rows: List<Pair<Dp, Dp>>,
-    colors: SkeletonColors,
-    progress: State<Float>,
-    spacingScale: Float,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium * spacingScale)
-    ) {
-        rows.forEach { (labelWidth, valueWidth) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.width(96.dp)) {
-                    Box(
-                        modifier =
-                            Modifier.width(labelWidth)
-                                .height(15.dp)
-                                .skeleton(LineShape, colors, progress)
-                    )
-                }
-                Box(
-                    modifier =
-                        Modifier.width(valueWidth)
-                            .height(15.dp)
-                            .skeleton(LineShape, colors, progress)
-                )
-            }
         }
     }
 }

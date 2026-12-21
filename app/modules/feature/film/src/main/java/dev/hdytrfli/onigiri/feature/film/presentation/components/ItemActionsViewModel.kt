@@ -18,6 +18,7 @@ constructor(
     private val repository: JellyfinRepository,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     fun loadItemForActions(itemId: UUID, onLoaded: (FindroidItem?) -> Unit) {
         viewModelScope.launch {
@@ -43,7 +44,7 @@ constructor(
                 propagateItemUpdate(
                     swrStore,
                     mediaStateSync,
-                    ItemPatch(itemId = item.id, favorite = !favorite, item = item),
+                    ItemPatch(itemId = item.id, replacement = item),
                 )
             }
         }
@@ -65,12 +66,13 @@ constructor(
                 if (played) repository.markAsPlayed(item.id) else repository.markAsUnplayed(item.id)
             }
             if (result.isSuccess) {
+                refresher.refreshAfterPlayed(item.id)
                 swrStore.invalidateMediaLists()
             } else {
                 propagateItemUpdate(
                     swrStore,
                     mediaStateSync,
-                    ItemPatch(itemId = item.id, played = !played, item = item),
+                    ItemPatch(itemId = item.id, replacement = item),
                 )
             }
         }

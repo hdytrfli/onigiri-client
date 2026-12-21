@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.editimages
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.models.FindroidEpisode
 import dev.hdytrfli.onigiri.models.FindroidMovie
 import dev.hdytrfli.onigiri.models.FindroidSeason
@@ -28,6 +29,7 @@ class EditImagesViewModel
 constructor(
     private val repository: JellyfinRepository,
     private val applyHolder: RemoteImageApplyHolder,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EditImagesState())
     val state = _state.asStateFlow()
@@ -108,6 +110,7 @@ constructor(
             try {
                 block()
                 reload(itemId)
+                refresher.refresh(itemId)
             } catch (e: Exception) {
                 _state.update { it.copy(busyKey = null, error = e) }
             }

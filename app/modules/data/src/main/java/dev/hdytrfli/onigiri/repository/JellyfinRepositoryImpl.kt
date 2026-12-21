@@ -342,18 +342,16 @@ class JellyfinRepositoryImpl(
 
     override suspend fun getMusicArtist(itemId: UUID): FindroidMusicArtist? =
         withContext(Dispatchers.IO) {
-            jellyfinApi.userLibraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toFindroidMusicArtist(this@JellyfinRepositoryImpl)
+            val dto = jellyfinApi.userLibraryApi.getItem(itemId, jellyfinApi.userId!!).content
+            if (dto.type != BaseItemKind.MUSIC_ARTIST) return@withContext null
+            dto.toFindroidMusicArtist(this@JellyfinRepositoryImpl)
         }
 
     override suspend fun getMusicAlbum(itemId: UUID): FindroidMusicAlbum? =
         withContext(Dispatchers.IO) {
-            jellyfinApi.userLibraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toFindroidMusicAlbum(this@JellyfinRepositoryImpl)
+            val dto = jellyfinApi.userLibraryApi.getItem(itemId, jellyfinApi.userId!!).content
+            if (dto.type != BaseItemKind.MUSIC_ALBUM) return@withContext null
+            dto.toFindroidMusicAlbum(this@JellyfinRepositoryImpl)
         }
 
     override suspend fun getMusicAlbums(artistId: UUID): List<FindroidMusicAlbum> =
@@ -939,15 +937,21 @@ class JellyfinRepositoryImpl(
         Timber.d("Sending stop $itemId")
         withContext(Dispatchers.IO) {
             val userId = jellyfinApi.userId!!
-            try {
+            val result = runCatching {
                 jellyfinApi.playStateApi.reportPlaybackStopped(
-                    PlaybackStopInfo(itemId = itemId, positionTicks = positionTicks, failed = false)
+                    PlaybackStopInfo(
+                        itemId = itemId,
+                        positionTicks = positionTicks,
+                        failed = false,
+                    )
                 )
                 updateLocalPlaybackStop(userId, itemId, positionTicks, playedPercentage, false)
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to report playback stop for $itemId")
+            }
+            if (result.isFailure) {
+                Timber.e(result.exceptionOrNull(), "Failed to report playback stop for $itemId")
                 updateLocalPlaybackStop(userId, itemId, positionTicks, playedPercentage, true)
             }
+            PlaybackEvents.publish(PlaybackEvent.Stopped(itemId, positionTicks, playedPercentage))
         }
     }
 
@@ -989,7 +993,7 @@ class JellyfinRepositoryImpl(
         Timber.d("Posting progress of $itemId, position: $positionTicks ($playMethod)")
         withContext(Dispatchers.IO) {
             val userId = jellyfinApi.userId!!
-            try {
+            val result = runCatching {
                 jellyfinApi.playStateApi.reportPlaybackProgress(
                     PlaybackProgressInfo(
                         itemId = itemId,
@@ -1005,10 +1009,12 @@ class JellyfinRepositoryImpl(
                     )
                 )
                 updateLocalPlaybackProgress(userId, itemId, positionTicks, false)
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to report playback progress for $itemId")
+            }
+            if (result.isFailure) {
+                Timber.e(result.exceptionOrNull(), "Failed to report playback progress for $itemId")
                 updateLocalPlaybackProgress(userId, itemId, positionTicks, true)
             }
+            PlaybackEvents.publish(PlaybackEvent.Progress(itemId, positionTicks))
         }
     }
 

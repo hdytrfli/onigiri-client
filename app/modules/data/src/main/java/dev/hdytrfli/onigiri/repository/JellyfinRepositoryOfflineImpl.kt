@@ -392,6 +392,7 @@ class JellyfinRepositoryOfflineImpl(
             }
             database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
         }
+        PlaybackEvents.publish(PlaybackEvent.Stopped(itemId, positionTicks, playedPercentage))
     }
 
     override suspend fun postPlaybackProgress(
@@ -406,6 +407,7 @@ class JellyfinRepositoryOfflineImpl(
             database.setPlaybackPositionTicks(itemId, jellyfinApi.userId!!, positionTicks)
             database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
         }
+        PlaybackEvents.publish(PlaybackEvent.Progress(itemId, positionTicks))
     }
 
     override suspend fun getPlaybackSession(): SessionInfoDto? = null

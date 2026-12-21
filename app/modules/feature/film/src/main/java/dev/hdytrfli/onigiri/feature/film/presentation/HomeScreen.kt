@@ -4,13 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -348,97 +353,101 @@ private fun HomeScreenLayout(
                     )
                 },
                 content = {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
-                        contentPadding = PaddingValues(bottom = paddingBottom),
-                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f }
                     ) {
-                        if (!hasContent && !state.isLoading) {
-                            item(key = "empty-state") {
+                        val viewportHeight = maxHeight
+                        val scrollState = rememberScrollState()
+                        Column(
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .verticalScroll(scrollState)
+                                    .padding(bottom = paddingBottom),
+                            verticalArrangement =
+                                Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                        ) {
+                            if (!hasContent && !state.isLoading) {
                                 EmptyState(
                                     context = stringResource(CoreR.string.empty_context_media),
                                     onRefresh = { onAction(HomeAction.OnRetryClick) },
-                                    modifier = Modifier.fillParentMaxSize(),
+                                    modifier = Modifier.fillMaxWidth().height(viewportHeight),
                                 )
                             }
-                        }
-                        if (heroItems != null) {
-                            // Full-bleed backdrop carousel: the artwork starts at the top edge,
-                            // under the floating toolbar, instead of below it.
-                            item(key = "home-hero") {
-                                HomeHeroCarousel(
-                                    items = heroItems,
-                                    onAction = onAction,
-                                )
-                            }
-                        } else {
-                            item(key = "home-top-inset") {
+                            if (heroItems != null) {
+                                // Full-bleed backdrop carousel: the artwork starts at the top
+                                // edge, under the floating toolbar, instead of below it.
+                                key("home-hero") {
+                                    HomeHeroCarousel(
+                                        items = heroItems,
+                                        onAction = onAction,
+                                    )
+                                }
+                            } else {
                                 Spacer(Modifier.height(contentPaddingTop))
                             }
-                        }
-                        state.resumeSection?.let { section ->
-                            item(key = section.id) {
-                                MediaSectionRow(
-                                    section =
-                                        MediaSection(
-                                            id = section.id.toString(),
-                                            title = section.homeSection.name,
-                                            items = section.homeSection.items,
-                                            useThumbnails = true,
-                                            showRemainingTime = true,
-                                        ),
-                                    displayFields = state.displayFields,
-                                    onItemClick = { item ->
-                                        onAction(HomeAction.OnItemClick(item))
-                                    },
-                                )
+                            state.resumeSection?.let { section ->
+                                key(section.id) {
+                                    MediaSectionRow(
+                                        section =
+                                            MediaSection(
+                                                id = section.id.toString(),
+                                                title = section.homeSection.name,
+                                                items = section.homeSection.items,
+                                                useThumbnails = true,
+                                                showRemainingTime = true,
+                                            ),
+                                        displayFields = state.displayFields,
+                                        onItemClick = { item ->
+                                            onAction(HomeAction.OnItemClick(item))
+                                        },
+                                    )
+                                }
                             }
-                        }
-                        state.nextUpSection?.let { section ->
-                            item(key = section.id) {
-                                HomeSection(
-                                    section = section.homeSection,
-                                    itemsPadding = itemsPadding,
-                                    onAction = onAction,
-                                    displayFields = state.displayFields,
-                                )
+                            state.nextUpSection?.let { section ->
+                                key(section.id) {
+                                    HomeSection(
+                                        section = section.homeSection,
+                                        itemsPadding = itemsPadding,
+                                        onAction = onAction,
+                                        displayFields = state.displayFields,
+                                    )
+                                }
                             }
-                        }
-                        itemsIndexed(
-                            items = state.views,
-                            key = { index, view -> "${view.id}-$index" },
-                        ) { _, view ->
-                            HomeView(
-                                view = view,
-                                itemsPadding = itemsPadding,
-                                onAction = onAction,
-                                displayFields = state.displayFields,
-                            )
-                        }
-                        state.latestBooksSection?.let { section ->
-                            item(key = section.id) {
-                                HomeSection(
-                                    section = section.homeSection,
-                                    itemsPadding = itemsPadding,
-                                    onAction = onAction,
-                                    displayFields = state.displayFields,
-                                    gridSize = GridSize.POSTER,
-                                    vertical = true,
-                                    onMoreClick = { onBooksClick(false) },
-                                )
+                            state.views.forEachIndexed { index, view ->
+                                key("${view.id}-$index") {
+                                    HomeView(
+                                        view = view,
+                                        itemsPadding = itemsPadding,
+                                        onAction = onAction,
+                                        displayFields = state.displayFields,
+                                    )
+                                }
                             }
-                        }
-                        state.latestAudiobooksSection?.let { section ->
-                            item(key = section.id) {
-                                HomeSection(
-                                    section = section.homeSection,
-                                    itemsPadding = itemsPadding,
-                                    onAction = onAction,
-                                    displayFields = state.displayFields,
-                                    gridSize = GridSize.POSTER,
-                                    vertical = true,
-                                    onMoreClick = { onBooksClick(true) },
-                                )
+                            state.latestBooksSection?.let { section ->
+                                key(section.id) {
+                                    HomeSection(
+                                        section = section.homeSection,
+                                        itemsPadding = itemsPadding,
+                                        onAction = onAction,
+                                        displayFields = state.displayFields,
+                                        gridSize = GridSize.POSTER,
+                                        vertical = true,
+                                        onMoreClick = { onBooksClick(false) },
+                                    )
+                                }
+                            }
+                            state.latestAudiobooksSection?.let { section ->
+                                key(section.id) {
+                                    HomeSection(
+                                        section = section.homeSection,
+                                        itemsPadding = itemsPadding,
+                                        onAction = onAction,
+                                        displayFields = state.displayFields,
+                                        gridSize = GridSize.POSTER,
+                                        vertical = true,
+                                        onMoreClick = { onBooksClick(true) },
+                                    )
+                                }
                             }
                         }
                     }

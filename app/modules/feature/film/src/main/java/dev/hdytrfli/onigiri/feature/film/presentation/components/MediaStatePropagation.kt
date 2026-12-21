@@ -36,6 +36,13 @@ data class ItemPatch(
     val played: Boolean? = null,
     val resetPlaybackPosition: Boolean = false,
     val item: FindroidItem? = null,
+    /** Authoritative fresh copy from the server; replaces matching cached items everywhere. */
+    val replacement: FindroidItem? = null,
+    /** Authoritative fresh copies for the music detail models (not [FindroidItem]s). */
+    val albumReplacement: FindroidMusicAlbum? = null,
+    val artistReplacement: FindroidMusicArtist? = null,
+    /** Exact resume position from a playback progress report. */
+    val playbackPositionTicks: Long? = null,
 )
 
 /**
@@ -55,17 +62,48 @@ class MediaStateSync @Inject constructor() {
 
 /** Applies the optimistic user-data fields while preserving the concrete item type. */
 fun FindroidItem.withPatch(patch: ItemPatch): FindroidItem {
-    var updated = this
+    var updated = withReplacement(patch)
     if (patch.played != null) {
         updated = updated.withUserData(played = patch.played)
         if (patch.played && patch.resetPlaybackPosition) {
             updated = updated.withPlaybackPosition(0)
         }
     }
+    if (patch.playbackPositionTicks != null) {
+        updated = updated.withPlaybackPosition(patch.playbackPositionTicks)
+    }
     if (patch.favorite != null) {
         updated = updated.withUserData(favorite = patch.favorite)
     }
     return updated
+}
+
+private fun FindroidItem.withReplacement(patch: ItemPatch): FindroidItem {
+    val replacement = patch.replacement
+    if (replacement != null && replacement.id == id) return replacement
+    if (this is FindroidMusicFavorite) {
+        val album = patch.albumReplacement
+        if (album != null && album.id == id) {
+            return copy(
+                name = album.name,
+                overview = album.overview,
+                subtitle =
+                    listOfNotNull(album.artistName, album.productionYear?.toString())
+                        .joinToString(" · ")
+                        .ifBlank { null },
+                images = album.images,
+            )
+        }
+        val artist = patch.artistReplacement
+        if (artist != null && artist.id == id) {
+            return copy(
+                name = artist.name,
+                overview = artist.overview,
+                images = artist.images.copy(primary = artist.images.primary ?: artist.images.logo),
+            )
+        }
+    }
+    return this
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -90,12 +128,18 @@ fun propagateItemUpdate(
     mediaStateSync: MediaStateSync? = null,
     patch: ItemPatch,
 ) {
-    when (val cached = DetailPreviewCache.get(patch.itemId)) {
-        is FindroidItem -> DetailPreviewCache.put(cached.withPatch(patch))
-        is FindroidMusicAlbum ->
-            patch.favorite?.let { DetailPreviewCache.put(cached.copy(favorite = it)) }
-        is FindroidMusicArtist ->
-            patch.favorite?.let { DetailPreviewCache.put(cached.copy(favorite = it)) }
+    when {
+        patch.replacement != null -> DetailPreviewCache.put(patch.replacement)
+        patch.albumReplacement != null -> DetailPreviewCache.put(patch.albumReplacement)
+        patch.artistReplacement != null -> DetailPreviewCache.put(patch.artistReplacement)
+        else ->
+            when (val cached = DetailPreviewCache.get(patch.itemId)) {
+                is FindroidItem -> DetailPreviewCache.put(cached.withPatch(patch))
+                is FindroidMusicAlbum ->
+                    patch.favorite?.let { DetailPreviewCache.put(cached.copy(favorite = it)) }
+                is FindroidMusicArtist ->
+                    patch.favorite?.let { DetailPreviewCache.put(cached.copy(favorite = it)) }
+            }
     }
     swrStore.mutateCachedPayloads { key, payload -> transformPayload(key, payload, patch) }
     mediaStateSync?.publish(patch)

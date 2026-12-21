@@ -1,5 +1,6 @@
 package dev.hdytrfli.onigiri.feature.film.presentation.music
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,6 +40,32 @@ fun MusicDetailHeader(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    MusicDetailHeaderContent(images = images, modifier = modifier, content = content) {
+        imageModifier ->
+        imageModifier.parallaxLayoutModifier(lazyListState = lazyListState, rate = 2)
+    }
+}
+
+@Composable
+fun MusicDetailHeader(
+    images: FindroidImages,
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    MusicDetailHeaderContent(images = images, modifier = modifier, content = content) {
+        imageModifier ->
+        imageModifier.parallaxLayoutModifier(scrollState = scrollState, rate = 2)
+    }
+}
+
+@Composable
+private fun MusicDetailHeaderContent(
+    images: FindroidImages,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+    imageParallax: (Modifier) -> Modifier,
+) {
     val safePadding = rememberSafePadding()
     val backdropRatios = LocalBackdropRatios.current
     val configuration = LocalConfiguration.current
@@ -54,9 +81,7 @@ fun MusicDetailHeader(
                 AsyncImage(
                     model = image,
                     contentDescription = null,
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
+                    modifier = imageParallax(Modifier.fillMaxSize()),
                     placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
                     contentScale = ContentScale.Crop,
                 )

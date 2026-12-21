@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hdytrfli.onigiri.database.ServerDatabaseDao
 import dev.hdytrfli.onigiri.feature.film.R as FilmR
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUpdate
@@ -54,6 +55,7 @@ constructor(
     val database: ServerDatabaseDao,
     private val swrStore: SwrStore,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeState())
     val state = _state.asStateFlow()
@@ -305,16 +307,13 @@ constructor(
                         }
                     }
                     if (result.isSuccess) {
+                        refresher.refreshAfterPlayed(action.item.id)
                         swrStore.invalidateMediaLists()
                     } else {
                         propagateItemUpdate(
                             swrStore,
                             mediaStateSync,
-                            ItemPatch(
-                                itemId = action.item.id,
-                                played = !played,
-                                item = action.item,
-                            ),
+                            ItemPatch(itemId = action.item.id, replacement = action.item),
                         )
                     }
                 }
@@ -344,11 +343,7 @@ constructor(
                         propagateItemUpdate(
                             swrStore,
                             mediaStateSync,
-                            ItemPatch(
-                                itemId = action.item.id,
-                                favorite = !favorite,
-                                item = action.item,
-                            ),
+                            ItemPatch(itemId = action.item.id, replacement = action.item),
                         )
                     }
                 }

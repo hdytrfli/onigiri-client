@@ -119,6 +119,7 @@
     <string name="display_age_rating">Age rating</string>
     <string name="episodes_label">Episodes</string>
     <string name="overview_label">Overview</string>
+    <string name="detail_refresh_failed">Couldn\'t refresh. Showing cached data.</string>
     <string name="hero_kind_movie">Movie</string>
     <string name="hero_kind_show">Series</string>
     <string name="hero_kind_episode">Episode</string>

@@ -9,7 +9,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.propagateItemUp
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toFindroidMusicFavorite
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailLoadRunner
 import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailUiState
-import dev.hdytrfli.onigiri.feature.film.presentation.detail.loadSection
 import dev.hdytrfli.onigiri.models.DetailPreviewCache
 import dev.hdytrfli.onigiri.models.FindroidMusicAlbum
 import dev.hdytrfli.onigiri.models.FindroidMusicArtist
@@ -19,6 +18,8 @@ import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -48,26 +49,49 @@ constructor(
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(artistId: UUID) {
+        if (loadStartedFor == artistId) return
+        loadStartedFor = artistId
+        load(artistId)
+    }
 
     init {
         viewModelScope.launch {
             mediaStateSync.patches.collect { patch ->
-                val favorite = patch.favorite ?: return@collect
+                val artistReplacement = patch.artistReplacement
+                val favorite = patch.favorite
+                if (artistReplacement == null && favorite == null) return@collect
                 _state.update { s ->
-                    s.copy(
-                        artist =
-                            s.artist?.let {
-                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
-                            },
-                        albums =
+                    val artist =
+                        when {
+                            artistReplacement != null && s.artist?.id == patch.itemId ->
+                                artistReplacement
+                            favorite != null && s.artist?.id == patch.itemId ->
+                                s.artist.copy(favorite = favorite)
+                            else -> s.artist
+                        }
+                    val albums =
+                        if (favorite == null) {
+                            s.albums
+                        } else {
                             s.albums.map {
                                 if (it.id == patch.itemId) it.copy(favorite = favorite) else it
-                            },
-                        similarArtists =
-                            s.similarArtists.map {
-                                if (it.id == patch.itemId) it.copy(favorite = favorite) else it
-                            },
-                    )
+                            }
+                        }
+                    val similarArtists =
+                        s.similarArtists.map {
+                            when {
+                                artistReplacement != null && it.id == patch.itemId ->
+                                    artistReplacement
+                                favorite != null && it.id == patch.itemId ->
+                                    it.copy(favorite = favorite)
+                                else -> it
+                            }
+                        }
+                    s.copy(artist = artist, albums = albums, similarArtists = similarArtists)
                 }
             }
         }
@@ -86,6 +110,7 @@ constructor(
     }
 
     fun load(artistId: UUID, fromPull: Boolean = false) {
+        loadStartedFor = artistId
         seed(artistId)
         loader.launch(
             scope = viewModelScope,
@@ -96,51 +121,57 @@ constructor(
             fail = { s, e -> s.copy(error = e, isRefreshing = false) },
         ) {
             val artist = repository.getMusicArtist(artistId) ?: error("Artist not found")
+            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
             var albumsError: Exception? = null
-            val albums =
-                try {
-                    repository.getMusicAlbums(artistId)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    albumsError = e
-                    null
+            val (albums, similarArtists) =
+                coroutineScope {
+                    val albumsDeferred = async {
+                        try {
+                            Result.success(repository.getMusicAlbums(artistId))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            albumsError = e
+                            Result.failure(e)
+                        }
+                    }
+                    val similarDeferred = async {
+                        if (!showRecommendations) {
+                            Result.success(emptyList<FindroidMusicArtist>())
+                        } else {
+                            try {
+                                Result.success(repository.getSimilarArtists(artistId))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Result.failure(e)
+                            }
+                        }
+                    }
+                    albumsDeferred.await() to similarDeferred.await()
                 }
-            DetailPreviewCache.put(artist)
-            albums?.forEach { DetailPreviewCache.put(it) }
+            val loadedAlbums = albums.getOrNull()
+            val loadedSimilar = similarArtists.getOrNull()
+            // Whole page updates together; stale content stays while refreshing.
             _state.update { s ->
                 s.copy(
                     artist = artist,
-                    albums = albums ?: s.albums,
+                    albums = loadedAlbums ?: s.albums,
                     detailsLoaded = true,
+                    similarArtists =
+                        if (showRecommendations) {
+                            loadedSimilar ?: s.similarArtists
+                        } else {
+                            emptyList()
+                        },
+                    showRecommendations = showRecommendations,
                     isRefreshing = false,
                     error = albumsError,
                 )
             }
-
-            val showRecommendations = appPreferences.getValue(appPreferences.showRecommendations)
-            _state.loadSection(
-                fetch = {
-                    if (showRecommendations) {
-                        repository.getSimilarArtists(artistId)
-                    } else {
-                        emptyList()
-                    }
-                },
-                apply = { s, list ->
-                    list.forEach { DetailPreviewCache.put(it) }
-                    s.copy(
-                        similarArtists = list,
-                        showRecommendations = showRecommendations,
-                    )
-                },
-                onFailure = { s ->
-                    s.copy(
-                        similarArtists = if (showRecommendations) s.similarArtists else emptyList(),
-                        showRecommendations = showRecommendations,
-                    )
-                },
-            )
+            DetailPreviewCache.put(artist)
+            loadedAlbums?.forEach { DetailPreviewCache.put(it) }
+            loadedSimilar?.forEach { DetailPreviewCache.put(it) }
         }
     }
 

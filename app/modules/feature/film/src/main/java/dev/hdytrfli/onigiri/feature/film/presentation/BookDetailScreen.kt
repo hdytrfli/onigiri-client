@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hdytrfli.onigiri.core.R as CoreR
 import dev.hdytrfli.onigiri.feature.film.R
@@ -29,11 +28,9 @@ import dev.hdytrfli.onigiri.feature.film.presentation.book.BookDetailViewModel
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
-import dev.hdytrfli.onigiri.feature.film.presentation.components.InfoListRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeader
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemHeaderContent
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemTopBar
@@ -42,6 +39,7 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailRefreshErrorSnackbar
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderViewModel
@@ -55,7 +53,6 @@ import dev.hdytrfli.onigiri.ui.utils.appearOnLoad
 import dev.hdytrfli.onigiri.ui.utils.rememberSafePadding
 import dev.hdytrfli.onigiri.utils.ObserveAsEvents
 import java.util.UUID
-import org.jellyfin.sdk.model.api.PersonKind
 
 /** A book's detail page, built from the same components as the movie detail page. */
 @Composable
@@ -71,15 +68,16 @@ fun BookDetailScreen(
 ) {
     remember(bookId) { viewModel.seed(bookId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    DetailRefreshErrorSnackbar(
+        error = state.error,
+        enabled = state.detailsLoaded && state.item != null,
+    )
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
     var showMediaDetails by remember { mutableStateOf(false) }
 
     val pullToRefreshState = rememberPullToRefreshState()
 
-    LifecycleResumeEffect(bookId) {
-        viewModel.load(bookId)
-        onPauseOrDispose {}
-    }
+    LaunchedEffect(bookId) { viewModel.ensureLoaded(bookId) }
     OfflineModeReload { viewModel.load(bookId) }
     LaunchedEffect(state.item) { state.item?.let { item -> downloaderViewModel.update(item) } }
     ObserveAsEvents(downloaderViewModel.events) { event ->
@@ -234,66 +232,6 @@ fun BookDetailScreen(
                                         OverviewText(text = item.overview, maxCollapsedLines = 4)
                                     }
                                     Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                                    DetailInfoCard(
-                                        rows =
-                                            buildList {
-                                                (item.productionYear
-                                                        ?: item.premiereDate?.year)
-                                                    ?.let { year ->
-                                                        add(
-                                                            InfoListRow(
-                                                                label =
-                                                                    stringResource(
-                                                                        R.string
-                                                                            .book_info_year
-                                                                    ),
-                                                                value = year.toString(),
-                                                            )
-                                                        )
-                                                    }
-                                                val authors =
-                                                    item.people
-                                                        .filter {
-                                                            it.type == PersonKind.AUTHOR
-                                                        }
-                                                        .ifEmpty { item.people }
-                                                        .map { it.name.trim() }
-                                                        .filter { it.isNotEmpty() }
-                                                        .distinct()
-                                                if (authors.isNotEmpty()) {
-                                                    add(
-                                                        InfoListRow(
-                                                            label =
-                                                                stringResource(
-                                                                    R.string.book_info_author
-                                                                ),
-                                                            value = authors.first(),
-                                                            values = authors.drop(1),
-                                                        )
-                                                    )
-                                                }
-                                                val publishers =
-                                                    item.studios
-                                                        .map { it.trim() }
-                                                        .filter { it.isNotEmpty() }
-                                                        .distinct()
-                                                if (publishers.isNotEmpty()) {
-                                                    add(
-                                                        InfoListRow(
-                                                            label =
-                                                                stringResource(
-                                                                    R.string
-                                                                        .book_info_publisher
-                                                                ),
-                                                            value = publishers.first(),
-                                                            values = publishers.drop(1),
-                                                        )
-                                                    )
-                                                }
-                                            },
-                                        onViewMediaDetails = { showMediaDetails = true },
-                                        modifier = Modifier.appearOnLoad(index = 1),
-                                    )
                                     if (item.people.isNotEmpty()) {
                                         Spacer(Modifier.height(MaterialTheme.spacings.medium))
                                     }

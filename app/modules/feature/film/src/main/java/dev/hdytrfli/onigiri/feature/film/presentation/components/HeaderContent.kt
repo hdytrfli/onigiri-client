@@ -197,6 +197,8 @@ fun BoxScope.ItemHeaderContent(
     modifier: Modifier = Modifier,
     title: String = item.name,
     logoUri: Uri? = item.images.logo,
+    /** Text shown when the header has no usable logo; defaults to [title]. */
+    fallbackTitle: String = title,
     maxLines: Int = 2,
     titleCompact: Boolean = false,
     facts: String? = null,
@@ -208,7 +210,7 @@ fun BoxScope.ItemHeaderContent(
     canPlay: Boolean = true,
     downloadButton: (@Composable () -> Unit)? = null,
 ) {
-    val resolvedTitle = rememberResolvedTitle(title, logoUri)
+    val resolvedTitle = rememberResolvedTitle(fallbackTitle, logoUri)
     Column(
         modifier = modifier.then(headerContentModifier(paddingStart, paddingEnd)),
         horizontalAlignment = headerHorizontalAlignment(),

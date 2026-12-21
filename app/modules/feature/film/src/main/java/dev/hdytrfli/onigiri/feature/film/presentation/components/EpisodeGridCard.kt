@@ -46,7 +46,6 @@ fun EpisodeGridCard(episode: FindroidEpisode, onClick: () -> Unit, modifier: Mod
         modifier =
             modifier
                 .pressScale(interactionSource, pressedScale = 0.97f)
-                .clip(MaterialTheme.shapes.medium)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,

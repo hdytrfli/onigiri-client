@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import dev.hdytrfli.onigiri.core.R as CoreR
@@ -33,8 +32,6 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.ActorsRow
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailAction
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailActionsMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailEpisodeRow
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailGenresSection
-import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailInfoCard
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DetailSkeleton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.DownloadButton
 import dev.hdytrfli.onigiri.feature.film.presentation.components.FullPageError
@@ -46,9 +43,8 @@ import dev.hdytrfli.onigiri.feature.film.presentation.components.OverviewText
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ParentNavMenu
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonCrossfade
 import dev.hdytrfli.onigiri.feature.film.presentation.components.SkeletonKind
-import dev.hdytrfli.onigiri.feature.film.presentation.components.VideoMetadataBar
-import dev.hdytrfli.onigiri.feature.film.presentation.components.mediaInfoRows
 import dev.hdytrfli.onigiri.feature.film.presentation.components.toMediaDetailInfo
+import dev.hdytrfli.onigiri.feature.film.presentation.detail.DetailRefreshErrorSnackbar
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderAction
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderEvent
 import dev.hdytrfli.onigiri.feature.film.presentation.downloader.DownloaderState
@@ -93,14 +89,15 @@ fun EpisodeScreen(
 
     remember(episodeId) { viewModel.seed(episodeId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    DetailRefreshErrorSnackbar(
+        error = state.error,
+        enabled = state.detailsLoaded && state.episode != null,
+    )
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
 
     // The player runs in its own activity, so returning from playback only resumes this screen.
     // Reload on resume so the resume position shown in the play button is up to date.
-    LifecycleResumeEffect(episodeId) {
-        viewModel.load(episodeId)
-        onPauseOrDispose {}
-    }
+    LaunchedEffect(episodeId) { viewModel.ensureLoaded(episodeId) }
     OfflineModeReload { viewModel.load(episodeId) }
 
     LaunchedEffect(state.episode) {
@@ -255,6 +252,7 @@ private fun EpisodeScreenLayout(
                                         paddingStart = paddingStart,
                                         paddingEnd = paddingEnd,
                                         logoUri = episode.images.showLogo ?: episode.images.logo,
+                                        fallbackTitle = episode.seriesName.ifBlank { episode.name },
                                         onPlayClick = { startFromBeginning ->
                                             onAction(
                                                 EpisodeAction.Play(
@@ -329,54 +327,6 @@ private fun EpisodeScreenLayout(
                                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                                         OverviewText(text = episode.overview, maxCollapsedLines = 3)
                                     }
-                                    state.videoMetadata?.let { metadata ->
-                                        Spacer(
-                                            Modifier.height(
-                                                MaterialTheme.spacings.small * spacingScale
-                                            )
-                                        )
-                                        VideoMetadataBar(
-                                            videoMetadata = metadata,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
-                                    val genres =
-                                        episode.genres
-                                            .map { it.trim() }
-                                            .filter { it.isNotEmpty() }
-                                            .distinct()
-                                    if (genres.isNotEmpty()) {
-                                        Spacer(
-                                            Modifier.height(
-                                                MaterialTheme.spacings.medium * spacingScale
-                                            )
-                                        )
-                                        DetailGenresSection(
-                                            genres = genres,
-                                            modifier = Modifier.appearOnLoad(index = 1),
-                                        )
-                                    }
-                                    Spacer(
-                                        Modifier.height(
-                                            MaterialTheme.spacings.medium * spacingScale
-                                        )
-                                    )
-                                    DetailInfoCard(
-                                        rows =
-                                            mediaInfoRows(
-                                                directors = state.directors,
-                                                writers = state.writers,
-                                                studios = state.studios,
-                                                originalLanguage = state.originalLanguage,
-                                                mediaStreams =
-                                                    episode.sources
-                                                        .firstOrNull()
-                                                        ?.mediaStreams
-                                                        .orEmpty(),
-                                            ),
-                                        onViewMediaDetails = { showMediaDetails = true },
-                                        modifier = Modifier.appearOnLoad(index = 2),
-                                    )
                                     Spacer(
                                         Modifier.height(
                                             MaterialTheme.spacings.medium * spacingScale

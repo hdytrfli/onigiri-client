@@ -3,6 +3,7 @@ package dev.hdytrfli.onigiri.feature.film.presentation.book
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemContentRefresher
 import dev.hdytrfli.onigiri.feature.film.presentation.components.ItemPatch
 import dev.hdytrfli.onigiri.feature.film.presentation.components.MediaStateSync
 import dev.hdytrfli.onigiri.feature.film.presentation.components.patched
@@ -48,11 +49,20 @@ constructor(
     private val swrStore: SwrStore,
     private val playerManager: MusicPlayerManager,
     private val mediaStateSync: MediaStateSync,
+    private val refresher: ItemContentRefresher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(BookDetailState())
     val state = _state.asStateFlow()
 
     private val loader = DetailLoadRunner()
+    private var loadStartedFor: UUID? = null
+
+    /** Loads once when opened; returning from a child page keeps the existing state. */
+    fun ensureLoaded(bookId: UUID) {
+        if (loadStartedFor == bookId) return
+        loadStartedFor = bookId
+        load(bookId)
+    }
 
     init {
         viewModelScope.launch {
@@ -156,7 +166,7 @@ constructor(
         _state.update { s -> s.copy(item = updated) }
         updated?.let { DetailPreviewCache.put(it) }
         propagateItemUpdate(swrStore, mediaStateSync, patch)
-        update {
+        update(refreshPlayedId = bookId.takeIf { played != null }) {
             if (played == true) repository.markAsPlayed(bookId)
             else if (played == false) repository.markAsUnplayed(bookId)
             else if (favorite == true) repository.markAsFavorite(bookId)
@@ -171,10 +181,11 @@ constructor(
         }
     }
 
-    private fun update(block: suspend () -> Unit) {
+    private fun update(refreshPlayedId: UUID? = null, block: suspend () -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { block() } }
             if (result.isSuccess) {
+                refreshPlayedId?.let { refresher.refreshAfterPlayed(it) }
                 swrStore.invalidateMediaLists()
             }
         }
