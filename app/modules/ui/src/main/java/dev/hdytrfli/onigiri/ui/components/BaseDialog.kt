@@ -70,6 +70,7 @@ fun BaseDialog(
     title: String,
     onDismiss: () -> Unit,
     description: String? = null,
+    scrollable: Boolean = false,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)? = null,
 ) {
     BaseDialogImpl(
@@ -78,6 +79,7 @@ fun BaseDialog(
         description = description,
         negativeButton = null,
         positiveButton = null,
+        scrollable = scrollable,
         content = content,
     )
 }
@@ -88,6 +90,7 @@ fun BaseDialog(
     onDismiss: () -> Unit,
     description: String? = null,
     positiveButton: @Composable () -> Unit,
+    scrollable: Boolean = false,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)? = null,
 ) {
     BaseDialogImpl(
@@ -96,6 +99,7 @@ fun BaseDialog(
         description = description,
         negativeButton = null,
         positiveButton = positiveButton,
+        scrollable = scrollable,
         content = content,
     )
 }
@@ -107,6 +111,7 @@ fun BaseDialog(
     description: String? = null,
     negativeButton: @Composable () -> Unit,
     positiveButton: @Composable () -> Unit,
+    scrollable: Boolean = false,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)? = null,
 ) {
     BaseDialogImpl(
@@ -115,6 +120,7 @@ fun BaseDialog(
         description = description,
         negativeButton = negativeButton,
         positiveButton = positiveButton,
+        scrollable = scrollable,
         content = content,
     )
 }
@@ -298,6 +304,7 @@ private fun BaseDialogImpl(
     description: String?,
     negativeButton: (@Composable () -> Unit)?,
     positiveButton: (@Composable () -> Unit)?,
+    scrollable: Boolean,
     content: (@Composable ColumnScope.(contentPadding: PaddingValues) -> Unit)?,
 ) {
     if (useBottomSheetForPopups()) {
@@ -317,10 +324,7 @@ private fun BaseDialogImpl(
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(PopupScrimAlpha) }
         Column(modifier = Modifier.widthIn(max = Dimens.dialogMaxWidth).fillMaxWidth()) {
             Card(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(max = Dimens.dialogCompactMaxHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(max = rememberDialogCardMaxHeight()),
                 shape = RoundedCornerShape(PopupSurfaceRadius),
                 colors =
                     CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
@@ -329,12 +333,20 @@ private fun BaseDialogImpl(
                     DialogHeader(title = title, description = description, sheet = true)
                     if (content != null) {
                         CompositionLocalProvider(LocalSheetOptionRow provides true) {
-                            Column(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .weight(1f, fill = false)
-                                        .padding(bottom = 16.dp)
-                            ) {
+                            // The body is only measured with a bounded height here, so callers with
+                            // their own scrollable body (language pickers, lists) keep working and
+                            // tall menus opt into scrolling instead of losing their last rows.
+                            val bodyModifier =
+                                Modifier.fillMaxWidth()
+                                    .then(
+                                        if (scrollable) {
+                                            Modifier.verticalScroll(rememberScrollState())
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .padding(bottom = 16.dp)
+                            Column(modifier = bodyModifier) {
                                 content(
                                     PaddingValues(
                                         start = 24.dp,
@@ -354,6 +366,31 @@ private fun BaseDialogImpl(
                 positiveButton = positiveButton,
             )
         }
+    }
+}
+
+/** Room reserved under the card for [DialogActions], keeping the dialog inside the window. */
+private val DialogActionsHeight = 72.dp
+
+/** Space kept free around the dialog window: platform margins plus system bars. */
+private val DialogWindowMargin = 96.dp
+
+/** The card never grows past this share of the screen, however long its content is. */
+private const val DialogMaxHeightFraction = 0.6f
+
+/**
+ * Height budget of the dialog card. Dialog content is measured with unbounded height, so a fixed
+ * budget from the app window keeps scrollable bodies bounded and the actions row on screen. The
+ * card may use at most [DialogMaxHeightFraction] of the screen height, whichever is smaller than
+ * the room left once the action row and the window margins are accounted for.
+ */
+@Composable
+private fun rememberDialogCardMaxHeight(): Dp {
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    return remember(screenHeight) {
+        (screenHeight.dp * DialogMaxHeightFraction)
+            .coerceAtMost(screenHeight.dp - DialogActionsHeight - DialogWindowMargin)
+            .coerceAtLeast(240.dp)
     }
 }
 

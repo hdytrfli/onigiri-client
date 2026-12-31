@@ -93,6 +93,7 @@ fun AppDropdownMenu(
                 title = sheetTitle,
                 description = sheetDescription,
                 onDismiss = onDismissRequest,
+                scrollable = true,
             ) { _ ->
                 if (grouped) {
                     Column(
