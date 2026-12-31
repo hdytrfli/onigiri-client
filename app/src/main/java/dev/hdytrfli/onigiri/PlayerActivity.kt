@@ -196,6 +196,9 @@ class PlayerActivity : BasePlayerActivity() {
     /** Where the current keyboard seek burst started, so the pill can show the real jump. */
     private var keyboardSeekBurstStartMs = 0L
 
+    /** True while a play/pause key is held down, so its repeats never toggle twice. */
+    private var playPauseKeyHeld = false
+
     /** Guards the seek pill correction, so an older seek cannot overwrite a newer pill. */
     private var seekOverlayToken = 0
     private var seekOverlayCorrection: Runnable? = null
@@ -274,7 +277,15 @@ class PlayerActivity : BasePlayerActivity() {
 
         val isDown = event.action == KeyEvent.ACTION_DOWN
         if (isPlayPause) {
-            if (isDown && event.repeatCount == 0) toggleKeyboardPlayback()
+            // One physical press stays one toggle. Some keyboards report a held key as a stream of
+            // fresh presses instead of repeats, so the key-up - not the repeat count - ends a
+            // press.
+            if (isDown) {
+                if (!playPauseKeyHeld && event.repeatCount == 0) toggleKeyboardPlayback()
+                playPauseKeyHeld = true
+            } else {
+                playPauseKeyHeld = false
+            }
             return true
         }
 
