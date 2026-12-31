@@ -1210,13 +1210,23 @@ class MPVPlayer(
     ) {
         if (mediaItemIndex == currentMediaItemIndex) {
             val seekTo = if (positionMs != C.TIME_UNSET) positionMs else initialSeekTo
+            if (
+                !exactSeeking &&
+                    (seekCommand == Player.COMMAND_SEEK_FORWARD ||
+                        seekCommand == Player.COMMAND_SEEK_BACK)
+            ) {
+                // A step in keyframe mode is applied relatively - see seekBy - so that repeated
+                // presses always cross into the next keyframe instead of being clamped to the one
+                // already on screen.
+                seekBy(
+                    if (seekCommand == Player.COMMAND_SEEK_FORWARD) seekForwardIncrement
+                    else -seekBackIncrement
+                )
+                return
+            }
             initialSeekTo =
                 if (isPlayerReady) {
-                    MPVLib.command(
-                        "seek",
-                        "${seekTo.toDouble().div(C.MILLIS_PER_SECOND)}",
-                        if (exactSeeking) "absolute+exact" else "absolute+keyframes",
-                    )
+                    requestAbsoluteSeek(seekTo)
                     0L
                 } else {
                     seekTo
@@ -1264,6 +1274,47 @@ class MPVPlayer(
 
     override fun getMaxSeekToPreviousPosition(): Long {
         return C.DEFAULT_MAX_SEEK_TO_PREVIOUS_POSITION_MS
+    }
+
+    /**
+     * Seeks [deltaMs] from the current position, honouring the user's seek mode.
+     *
+     * Keyframe seeking asks mpv for a relative seek, which makes the demuxer pick the keyframe in
+     * the direction of travel. An absolute target is clamped to the keyframe already on screen
+     * until the step has grown past the next one, so a small step looked stuck and repeated presses
+     * only moved the overlay.
+     *
+     * @return the position that was requested, for the seek overlay.
+     */
+    fun seekBy(deltaMs: Long): Long {
+        val position = currentPosition
+        val duration = duration.takeIf { it != C.TIME_UNSET && it > 0L }
+        val target =
+            (position + deltaMs).coerceAtLeast(0L).let {
+                if (duration != null) it.coerceAtMost(duration) else it
+            }
+        if (isPlayerReady) {
+            if (exactSeeking) {
+                requestAbsoluteSeek(target)
+            } else {
+                MPVLib.command(
+                    "seek",
+                    "${deltaMs.toDouble().div(C.MILLIS_PER_SECOND)}",
+                    "relative+keyframes",
+                )
+            }
+        } else {
+            initialSeekTo = target
+        }
+        return target
+    }
+
+    private fun requestAbsoluteSeek(positionMs: Long) {
+        MPVLib.command(
+            "seek",
+            "${positionMs.toDouble().div(C.MILLIS_PER_SECOND)}",
+            if (exactSeeking) "absolute+exact" else "absolute+keyframes",
+        )
     }
 
     /**

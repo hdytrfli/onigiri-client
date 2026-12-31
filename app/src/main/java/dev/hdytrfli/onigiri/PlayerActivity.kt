@@ -98,6 +98,9 @@ import timber.log.Timber
 var isControlsLocked: Boolean = false
 var isVolumeBrightnessLocked: Boolean = false
 
+/** Time given to a seek to land before the seek pill is corrected to the real jump. */
+private const val SEEK_OVERLAY_CORRECTION_MS = 400L
+
 private val playerSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 private val playerSpeedTexts = listOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "1.75x", "2x")
 private val playerBitrates =
@@ -190,6 +193,13 @@ class PlayerActivity : BasePlayerActivity() {
     /** Net offset of the current keyboard seek burst, so repeated presses add up on screen. */
     private var keyboardSeekDeltaMs = 0L
 
+    /** Where the current keyboard seek burst started, so the pill can show the real jump. */
+    private var keyboardSeekBurstStartMs = 0L
+
+    /** Guards the seek pill correction, so an older seek cannot overwrite a newer pill. */
+    private var seekOverlayToken = 0
+    private var seekOverlayCorrection: Runnable? = null
+
     private val detailItemId = mutableStateOf<UUID?>(null)
     private val detailItemIsEpisode = mutableStateOf(false)
 
@@ -203,6 +213,7 @@ class PlayerActivity : BasePlayerActivity() {
                 binding.progressScrubberLayout.visibility = View.GONE
                 binding.progressScrubberLayout.alpha = 1f
                 keyboardSeekDeltaMs = 0L
+                keyboardSeekBurstStartMs = 0L
             }
             .start()
     }
@@ -293,24 +304,16 @@ class PlayerActivity : BasePlayerActivity() {
                 .toLongOrNull()
                 ?.coerceAtLeast(0L) ?: 5_000L
         if (step == 0L) return
-        val duration = player.duration
+        if (keyboardSeekBurstStartMs == 0L) keyboardSeekBurstStartMs = player.currentPosition
         val position = player.currentPosition
-        val target =
-            (position + direction * step).let { position ->
-                if (duration == C.TIME_UNSET || duration <= 0L) {
-                    position.coerceAtLeast(0L)
-                } else {
-                    position.coerceIn(0L, duration)
-                }
-            }
-        player.seekTo(target)
+        val target = player.seekBy(direction * step)
         // Only count what actually moved, so pressing on at the start or end adds nothing.
         keyboardSeekDeltaMs += target - position
         if (keyboardSeekDeltaMs != 0L) {
-            val sign = if (keyboardSeekDeltaMs > 0) "+" else "-"
-            showPersistentPlayerOverlayMessage(sign + formatPlayerTime(abs(keyboardSeekDeltaMs)))
+            showSeekOverlay(keyboardSeekBurstStartMs, keyboardSeekDeltaMs)
+        } else {
+            schedulePlayerOverlayMessageHide()
         }
-        schedulePlayerOverlayMessageHide()
     }
 
     private fun switchKeyboardMediaItem(direction: Int) {
@@ -1533,6 +1536,33 @@ class PlayerActivity : BasePlayerActivity() {
     internal fun schedulePlayerOverlayMessageHide() {
         binding.progressScrubberLayout.removeCallbacks(hidePlayerOverlayMessageAction)
         binding.progressScrubberLayout.postDelayed(hidePlayerOverlayMessageAction, 1500L)
+    }
+
+    /**
+     * Pill for a seek that started at [startPositionMs] and asked for [requestedDeltaMs].
+     *
+     * The requested offset appears at once, then is replaced by what actually happened: keyframe
+     * seeking stops at the keyframe in the direction of travel, which can be a few seconds past the
+     * request, and the pill must not claim a jump the bar did not make.
+     */
+    internal fun showSeekOverlay(startPositionMs: Long, requestedDeltaMs: Long) {
+        showSeekDelta(requestedDeltaMs)
+        val token = ++seekOverlayToken
+        val correction = Runnable {
+            if (token == seekOverlayToken) {
+                showSeekDelta(viewModel.player.currentPosition - startPositionMs)
+                schedulePlayerOverlayMessageHide()
+            }
+        }
+        seekOverlayCorrection?.let(binding.progressScrubberLayout::removeCallbacks)
+        seekOverlayCorrection = correction
+        binding.progressScrubberLayout.postDelayed(correction, SEEK_OVERLAY_CORRECTION_MS)
+        schedulePlayerOverlayMessageHide()
+    }
+
+    private fun showSeekDelta(deltaMs: Long) {
+        val sign = if (deltaMs < 0) "-" else "+"
+        showPersistentPlayerOverlayMessage(sign + formatPlayerTime(abs(deltaMs)))
     }
 
     /** Fades the current overlay out without clearing its text, so it never flashes blank. */

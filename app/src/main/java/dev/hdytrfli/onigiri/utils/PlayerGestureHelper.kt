@@ -90,6 +90,9 @@ class PlayerGestureHelper(
      */
     private var doubleTapAccumulator: Long = 0L
     private var doubleTapDirection: Int = 0
+
+    /** Where the current double-tap burst started, so the pill can show the real jump. */
+    private var doubleTapBurstStartMs: Long = 0L
     private val doubleTapSeekRunnable = Runnable { applyDoubleTapSeek() }
 
     private val screenWidth = Resources.getSystem().displayMetrics.widthPixels
@@ -163,6 +166,7 @@ class PlayerGestureHelper(
         if (direction != doubleTapDirection) {
             doubleTapDirection = direction
             doubleTapAccumulator = 0L
+            doubleTapBurstStartMs = playerView.player?.currentPosition ?: 0L
         }
         doubleTapAccumulator +=
             if (direction > 0) {
@@ -180,15 +184,11 @@ class PlayerGestureHelper(
     }
 
     private fun applyDoubleTapSeek() {
-        val player = playerView.player ?: return
+        val player = playerView.player as? MPVPlayer ?: return
         if (doubleTapDirection == 0 || doubleTapAccumulator <= 0L) return
-        val target =
-            (player.currentPosition + doubleTapDirection * doubleTapAccumulator).coerceIn(
-                0L,
-                maxSeekPosition(player),
-            )
-        seekTo(target)
-        activity.schedulePlayerOverlayMessageHide()
+        // The whole burst in one seek, so keyframe seeking only has to find one keyframe.
+        player.seekBy(doubleTapDirection * doubleTapAccumulator)
+        activity.showSeekOverlay(doubleTapBurstStartMs, doubleTapDirection * doubleTapAccumulator)
         doubleTapDirection = 0
         doubleTapAccumulator = 0L
     }
@@ -250,11 +250,6 @@ class PlayerGestureHelper(
     /** Applies [value] (0..1) to the player window's brightness (app-local, remembered). */
     private fun applyBrightness(value: Float) {
         activity.window.attributes = activity.window.attributes.apply { screenBrightness = value }
-    }
-
-    private fun maxSeekPosition(player: androidx.media3.common.Player): Long {
-        val duration = player.duration
-        return if (duration > 0L) duration else Long.MAX_VALUE
     }
 
     private fun togglePlayback() {
