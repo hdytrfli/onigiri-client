@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.Process
 import android.text.TextUtils
 import android.util.Rational
+import android.view.KeyEvent
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
@@ -88,6 +89,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -177,6 +179,17 @@ class PlayerActivity : BasePlayerActivity() {
     private lateinit var mediaNextButton: ImageButton
     private var hasChapters = false
 
+    /** The player's own panels; while one is open the keyboard belongs to it, not to playback. */
+    private val playerSheetOverlays =
+        intArrayOf(
+            R.id.player_options_overlay,
+            R.id.player_episodes_overlay,
+            R.id.player_detail_overlay,
+        )
+
+    /** Net offset of the current keyboard seek burst, so repeated presses add up on screen. */
+    private var keyboardSeekDeltaMs = 0L
+
     private val detailItemId = mutableStateOf<UUID?>(null)
     private val detailItemIsEpisode = mutableStateOf(false)
 
@@ -189,6 +202,7 @@ class PlayerActivity : BasePlayerActivity() {
             .withEndAction {
                 binding.progressScrubberLayout.visibility = View.GONE
                 binding.progressScrubberLayout.alpha = 1f
+                keyboardSeekDeltaMs = 0L
             }
             .start()
     }
@@ -214,6 +228,144 @@ class PlayerActivity : BasePlayerActivity() {
     private var overlayTimeoutMs = 5000L
 
     private val hidePlayerControlsAction = Runnable { hidePlayerControls() }
+
+    /**
+     * Keyboard playback control: space toggles play/pause, arrows seek by the configured step,
+     * ctrl+arrows switch media items and shift+arrows switch chapters.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val keyCode = event.keyCode
+        val isPlayPause =
+            keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        val direction =
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT -> -1
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT -> 1
+                else -> 0
+            }
+        if (!isPlayPause && direction == 0) {
+            // Focus never walks the controls, so the keys that would only move focus there are
+            // swallowed instead of popping media3's controller over the video. Sheets keep theirs.
+            if (isFocusNavigationKey(keyCode) && !isPlayerSheetOpen()) return true
+            return super.dispatchKeyEvent(event)
+        }
+
+        val isDown = event.action == KeyEvent.ACTION_DOWN
+        if (isPlayPause) {
+            if (isDown && event.repeatCount == 0) toggleKeyboardPlayback()
+            return true
+        }
+
+        if (event.isCtrlPressed) {
+            if (isDown && event.repeatCount == 0) switchKeyboardMediaItem(direction)
+            return true
+        }
+        if (event.isShiftPressed) {
+            if (isDown && event.repeatCount == 0) switchKeyboardChapter(direction)
+            return true
+        }
+
+        // Holding an arrow key repeats, which is the expected way to seek further.
+        if (isDown) seekFromKeyboard(direction)
+        return true
+    }
+
+    private fun toggleKeyboardPlayback() {
+        val player = viewModel.player
+        if (player.isPlaying) {
+            player.pause()
+        } else {
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+            player.play()
+        }
+    }
+
+    private fun seekFromKeyboard(direction: Int) {
+        val player = viewModel.player
+        val step =
+            appPreferences
+                .getValue(
+                    if (direction > 0) appPreferences.playerSeekForwardIncStep
+                    else appPreferences.playerSeekBackIncStep
+                )
+                .toLongOrNull()
+                ?.coerceAtLeast(0L) ?: 5_000L
+        if (step == 0L) return
+        val duration = player.duration
+        val position = player.currentPosition
+        val target =
+            (position + direction * step).let { position ->
+                if (duration == C.TIME_UNSET || duration <= 0L) {
+                    position.coerceAtLeast(0L)
+                } else {
+                    position.coerceIn(0L, duration)
+                }
+            }
+        player.seekTo(target)
+        // Only count what actually moved, so pressing on at the start or end adds nothing.
+        keyboardSeekDeltaMs += target - position
+        if (keyboardSeekDeltaMs != 0L) {
+            val sign = if (keyboardSeekDeltaMs > 0) "+" else "-"
+            showPersistentPlayerOverlayMessage(sign + formatPlayerTime(abs(keyboardSeekDeltaMs)))
+        }
+        schedulePlayerOverlayMessageHide()
+    }
+
+    private fun switchKeyboardMediaItem(direction: Int) {
+        val player = viewModel.player
+        val moved =
+            if (direction > 0) {
+                if (player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    true
+                } else {
+                    false
+                }
+            } else {
+                if (player.hasPreviousMediaItem()) {
+                    player.seekToPreviousMediaItem()
+                    true
+                } else {
+                    false
+                }
+            }
+        if (!moved) {
+            showPlayerOverlayMessage(
+                getString(
+                    if (direction > 0) R.string.player_no_next_item
+                    else R.string.player_no_previous_item
+                )
+            )
+        }
+    }
+
+    private fun switchKeyboardChapter(direction: Int) {
+        if (!hasChapters) {
+            showPlayerOverlayMessage(getString(R.string.player_no_chapters))
+            return
+        }
+        val chapter =
+            if (direction > 0) viewModel.seekToNextChapter() else viewModel.seekToPreviousChapter()
+        chapter?.name?.takeIf { it.isNotBlank() }?.let(::showPlayerOverlayMessage)
+    }
+
+    /** Keys that only exist to walk focus through media3's controls. */
+    private fun isFocusNavigationKey(keyCode: Int): Boolean =
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER -> true
+            else -> false
+        }
+
+    /** True while one of the player's own sheets covers the video. */
+    private fun isPlayerSheetOpen(): Boolean = playerSheetOverlays.any {
+        findViewById<View>(it)?.isVisible == true
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1353,6 +1505,7 @@ class PlayerActivity : BasePlayerActivity() {
 
     /** Briefly shows [message] in the same pill used for the seek/speed-up overlay. */
     internal fun showPlayerOverlayMessage(message: String) {
+        keyboardSeekDeltaMs = 0L
         binding.progressScrubberTrickplay.visibility = View.GONE
         binding.progressScrubberText.text = message
         binding.progressScrubberLayout.animate().cancel()
