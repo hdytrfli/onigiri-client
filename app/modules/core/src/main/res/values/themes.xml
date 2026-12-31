@@ -69,6 +69,10 @@
         <!-- Navigation bar -->
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
 
+        <!-- No focus highlight: the platform draws a translucent veil over any focused View
+             (buttons, the player surface) and the app has no keyboard/remote focus design yet. -->
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
+
         <!-- Extra -->
         <item name="elevationOverlayEnabled">false</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
