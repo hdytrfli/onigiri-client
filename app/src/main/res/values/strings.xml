@@ -129,6 +129,8 @@
     <string name="player_gestures_unlocked">Volume, brightness and zoom unlocked</string>
     <string name="player_screen_locked">Screen locked</string>
     <string name="player_screen_unlocked">Screen unlocked</string>
+    <string name="player_zoom_fill">Filled to screen</string>
+    <string name="player_zoom_fit">Fit to screen</string>
     <string name="player_controls_info">Media details</string>
     <string name="other_episodes">Other episodes</string>
     <string name="player_queue_parts">Parts</string>

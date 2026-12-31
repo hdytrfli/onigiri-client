@@ -246,6 +246,15 @@ class PlayerActivity : BasePlayerActivity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
+        if (keyCode == KeyEvent.KEYCODE_F) {
+            // Sheets keep their own key handling, so a typed "f" never toggles the picture behind
+            // them.
+            if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                toggleKeyboardZoom()
+            }
+            return true
+        }
         val isPlayPause =
             keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
         val direction =
@@ -352,6 +361,17 @@ class PlayerActivity : BasePlayerActivity() {
         val chapter =
             if (direction > 0) viewModel.seekToNextChapter() else viewModel.seekToPreviousChapter()
         chapter?.name?.takeIf { it.isNotBlank() }?.let(::showPlayerOverlayMessage)
+    }
+
+    /** Toggles the fill-the-screen zoom, the same mode the pinch gesture switches between. */
+    private fun toggleKeyboardZoom() {
+        if (isControlsLocked || isVolumeBrightnessLocked) return
+        val gestures = playerGestureHelper ?: return
+        val fill = !gestures.isZoomEnabled
+        gestures.updateZoomMode(fill)
+        showPlayerOverlayMessage(
+            getString(if (fill) R.string.player_zoom_fill else R.string.player_zoom_fit)
+        )
     }
 
     /** Keys that only exist to walk focus through media3's controls. */
