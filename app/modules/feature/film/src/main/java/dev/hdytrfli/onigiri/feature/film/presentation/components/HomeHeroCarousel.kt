@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -170,6 +171,8 @@ private fun SlidingHero(
             else -> null
         }
     val blend = abs(progress)
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Box(
         modifier =
@@ -206,23 +209,40 @@ private fun SlidingHero(
                 )
             }
     ) {
-        HeroSlide(
+        HeroArtwork(
             item = items[index],
-            onAction = onAction,
             backgroundAlpha = 1f - blend,
             contentOffset = progress,
         )
         neighbor?.let {
-            HeroSlide(
+            HeroArtwork(
                 item = it,
-                onAction = onAction,
                 backgroundAlpha = blend,
                 contentOffset = progress + if (progress < 0f) 1f else -1f,
             )
         }
 
+        // One scrim above both artworks, at full strength: fading the per-slide scrim with the
+        // artwork used to expose the backdrop's bottom edge halfway through a swipe. The gradient
+        // must stay put while only the pictures crossfade.
+        Box(Modifier.matchParentSize().backdropScrim(backgroundColor, wide))
+
+        HeroContent(
+            item = items[index],
+            onAction = onAction,
+            contentOffset = progress,
+            contentAlpha = 1f - blend,
+        )
+        neighbor?.let {
+            HeroContent(
+                item = it,
+                onAction = onAction,
+                contentOffset = progress + if (progress < 0f) 1f else -1f,
+                contentAlpha = blend,
+            )
+        }
+
         // Page dots live in the rail below the content, as on detail pages.
-        val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         PageDots(
             count = itemCount,
             position = index - progress,
@@ -237,120 +257,132 @@ private fun SlidingHero(
 }
 
 @Composable
-private fun HeroSlide(
+private fun HeroArtwork(
     item: FindroidItem,
-    onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
     /**
      * Opacity of the artwork layer; the incoming backdrop fades in as the outgoing one fades out.
      */
     backgroundAlpha: Float = 1f,
-    /** Horizontal offset of the overlaid content in screen widths: 0 centred, ±1 off-screen. */
+    /** Horizontal offset of the artwork in screen widths: 0 centred, ±1 off-screen. */
     contentOffset: Float = 0f,
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
     val configuration = LocalConfiguration.current
     val ratios = LocalBackdropRatios.current
-    val playbackLauncher = LocalPlaybackLauncher.current
 
     // The home and detail backdrops share their height, a share of the screen, so moving between
     // them is seamless.
     val heroHeight = configuration.screenHeightDp.dp * ratios.heightFraction()
-    val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
-    val heroClickSource = remember { MutableInteractionSource() }
     val density = LocalDensity.current
     Box(modifier = modifier.fillMaxWidth().pullOverscrollHeight(heroHeight).clipToBounds()) {
-        Box(
+        BoxWithConstraints(
             modifier =
-                Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = backgroundAlpha }
-                    .clipToBounds()
-                    .backdropScrim(backgroundColor, wide)
+                Modifier.fillMaxSize().graphicsLayer { alpha = backgroundAlpha }.clipToBounds()
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                // The artwork is landscape and already wider than the hero on phones. Slide
-                // inside that existing overflow instead of zooming the image; tablets and
-                // screens without enough horizontal overflow keep a regular crossfade.
-                val canSlideWithoutZoom =
-                    !isTablet &&
-                        maxHeight * BACKDROP_ASPECT_RATIO >=
-                            maxWidth * (1f + 2f * HERO_BACKGROUND_PARALLAX)
-                val parallax = if (canSlideWithoutZoom) HERO_BACKGROUND_PARALLAX else 0f
-                val imageWidth = maxWidth * (1f + 2f * parallax)
-                val parallaxPx = with(density) { maxWidth.toPx() } * parallax
-                val backdrop = item.images.backdrop
-                val context = LocalContext.current
-                val placeholder =
-                    rememberBlurHashPainter(
-                        hash = item.images.backdropBlurHash,
-                        width = BLUR_HASH_LANDSCAPE_WIDTH,
-                        height = BLUR_HASH_LANDSCAPE_HEIGHT,
+            // The artwork is landscape and already wider than the hero on phones. Slide inside
+            // that existing overflow instead of zooming the image; tablets and screens without
+            // enough horizontal overflow keep a regular crossfade.
+            val canSlideWithoutZoom =
+                !isTablet &&
+                    maxHeight * BACKDROP_ASPECT_RATIO >=
+                        maxWidth * (1f + 2f * HERO_BACKGROUND_PARALLAX)
+            val parallax = if (canSlideWithoutZoom) HERO_BACKGROUND_PARALLAX else 0f
+            val imageWidth = maxWidth * (1f + 2f * parallax)
+            val parallaxPx = with(density) { maxWidth.toPx() } * parallax
+            val backdrop = item.images.backdrop
+            val context = LocalContext.current
+            val placeholder =
+                rememberBlurHashPainter(
+                    hash = item.images.backdropBlurHash,
+                    width = BLUR_HASH_LANDSCAPE_WIDTH,
+                    height = BLUR_HASH_LANDSCAPE_HEIGHT,
+                )
+            Box(
+                modifier =
+                    Modifier.requiredWidth(imageWidth)
+                        .fillMaxHeight()
+                        .align(Alignment.Center)
+                        .graphicsLayer { translationX = contentOffset * parallaxPx }
+            ) {
+                if (backdrop != null) {
+                    val model =
+                        remember(context, backdrop) {
+                            ImageRequest.Builder(context)
+                                .data(backdrop)
+                                // Same size and cache policy as the prefetch and detail headers,
+                                // so a cached backdrop never falls back to the blur placeholder.
+                                .size(coil3.size.Size(1600, 900))
+                                .memoryCachePolicy(CachePolicy.ENABLED)
+                                .build()
+                        }
+                    AsyncImage(
+                        model = model,
+                        contentDescription = null,
+                        placeholder = placeholder,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                Box(
-                    modifier =
-                        Modifier.requiredWidth(imageWidth)
-                            .fillMaxHeight()
-                            .align(Alignment.Center)
-                            .graphicsLayer { translationX = contentOffset * parallaxPx }
-                ) {
-                    if (backdrop != null) {
-                        val model =
-                            remember(context, backdrop) {
-                                ImageRequest.Builder(context)
-                                    .data(backdrop)
-                                    // Same size and cache policy as the prefetch and detail
-                                    // headers, so a cached backdrop never falls back to the blur
-                                    // placeholder.
-                                    .size(coil3.size.Size(1600, 900))
-                                    .memoryCachePolicy(CachePolicy.ENABLED)
-                                    .build()
-                            }
-                        AsyncImage(
-                            model = model,
-                            contentDescription = null,
-                            placeholder = placeholder,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Box(
-                            modifier =
-                                Modifier.fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        )
-                    }
+                } else {
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    )
                 }
             }
         }
+    }
+}
 
-        CompositionLocalProvider(LocalHeaderWide provides wide) {
-            // Exactly the same content as a detail header - title, facts, badges and actions - in
-            // the same bottom rail. Only the artwork crossfade and content slide are hero-specific.
-            ItemHeaderContent(
-                item = item,
-                paddingStart = MaterialTheme.spacings.gutter,
-                paddingEnd = MaterialTheme.spacings.gutter,
-                modifier =
-                    Modifier.graphicsLayer { translationX = contentOffset * size.width }
-                        .padding(bottom = HeaderRailHeight)
-                        .clickable(
-                            interactionSource = heroClickSource,
-                            indication = null,
-                        ) {
-                            onAction(HomeAction.OnItemClick(item))
-                        },
-                onPlayClick = { startFromBeginning ->
-                    playbackLauncher.launch(
-                        itemId = item.id,
-                        itemKind = item.playbackKind(),
-                        startFromBeginning = startFromBeginning,
-                    )
-                },
-                onMarkAsPlayedClick = { onAction(HomeAction.TogglePlayed(item)) },
-                onMarkAsFavoriteClick = { onAction(HomeAction.ToggleFavorite(item)) },
-            )
-        }
+@Composable
+private fun BoxScope.HeroContent(
+    item: FindroidItem,
+    onAction: (HomeAction) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Horizontal offset of the overlaid content in screen widths: 0 centred, ±1 off-screen. */
+    contentOffset: Float = 0f,
+    /**
+     * Opacity of the overlaid content: the incoming title, facts and actions fade in while the
+     * outgoing ones fade out, so the two slides never overlap at full strength.
+     */
+    contentAlpha: Float = 1f,
+) {
+    val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val playbackLauncher = LocalPlaybackLauncher.current
+    val heroClickSource = remember { MutableInteractionSource() }
+
+    CompositionLocalProvider(LocalHeaderWide provides wide) {
+        // Exactly the same content as a detail header - title, facts, badges and actions - in the
+        // same bottom rail. Only the artwork crossfade and the content slide/fade are
+        // hero-specific.
+        ItemHeaderContent(
+            item = item,
+            paddingStart = MaterialTheme.spacings.gutter,
+            paddingEnd = MaterialTheme.spacings.gutter,
+            modifier =
+                modifier
+                    .graphicsLayer {
+                        translationX = contentOffset * size.width
+                        alpha = contentAlpha
+                    }
+                    .padding(bottom = HeaderRailHeight)
+                    .clickable(
+                        interactionSource = heroClickSource,
+                        indication = null,
+                    ) {
+                        onAction(HomeAction.OnItemClick(item))
+                    },
+            onPlayClick = { startFromBeginning ->
+                playbackLauncher.launch(
+                    itemId = item.id,
+                    itemKind = item.playbackKind(),
+                    startFromBeginning = startFromBeginning,
+                )
+            },
+            onMarkAsPlayedClick = { onAction(HomeAction.TogglePlayed(item)) },
+            onMarkAsFavoriteClick = { onAction(HomeAction.ToggleFavorite(item)) },
+        )
     }
 }
 
