@@ -16,6 +16,7 @@ import dev.hdytrfli.onigiri.swr.SwrKey
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -102,7 +103,20 @@ constructor(
         val itemId = openedItemId ?: return
         openedItemId = null
         viewModelScope.launch {
-            val item = repository.getItem(itemId) ?: return@launch
+            val item =
+                try {
+                    repository.getItem(itemId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The item is gone, typically deleted from its detail page.
+                    null
+                }
+            if (item == null) {
+                // Drop the row instead of keeping an entry the server no longer has.
+                load(force = true)
+                return@launch
+            }
             val key = QueryKeys.books(_state.value.sortBy, _state.value.sortOrder)
             swrStore.mutate(key, serializer) { cache ->
                 cache?.copy(books = cache.books.map { if (it.id == item.id) item else it })

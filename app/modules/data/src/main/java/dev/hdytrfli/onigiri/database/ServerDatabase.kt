@@ -40,8 +40,9 @@ import dev.hdytrfli.onigiri.models.User
             FindroidTrickplayInfoDto::class,
             FindroidSegmentDto::class,
             QueryCacheEntity::class,
+            QueryCacheChunkEntity::class,
         ],
-    version = 10,
+    version = 11,
     autoMigrations =
         [
             AutoMigration(from = 2, to = 3),
@@ -51,6 +52,7 @@ import dev.hdytrfli.onigiri.models.User
             AutoMigration(from = 7, to = 8),
             AutoMigration(from = 8, to = 9),
             AutoMigration(from = 9, to = 10),
+            AutoMigration(from = 10, to = 11),
         ],
 )
 @ColumnTypeConverters(Converters::class)

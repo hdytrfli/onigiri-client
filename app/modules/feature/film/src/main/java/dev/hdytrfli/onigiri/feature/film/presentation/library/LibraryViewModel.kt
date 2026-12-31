@@ -15,6 +15,7 @@ import dev.hdytrfli.onigiri.swr.SwrKey
 import dev.hdytrfli.onigiri.swr.SwrStore
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,7 +95,20 @@ constructor(
         val itemId = openedItemId ?: return
         openedItemId = null
         viewModelScope.launch {
-            val item = jellyfinRepository.getItem(itemId) ?: return@launch
+            val item =
+                try {
+                    jellyfinRepository.getItem(itemId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The item is gone, typically deleted from its detail page.
+                    null
+                }
+            if (item == null) {
+                // Drop the row instead of keeping an entry the server no longer has.
+                loadItems(force = true)
+                return@launch
+            }
             val key = currentKey()
             swrStore.mutate(key, serializer) { items ->
                 items?.map { cached -> if (cached.id == item.id) item else cached }

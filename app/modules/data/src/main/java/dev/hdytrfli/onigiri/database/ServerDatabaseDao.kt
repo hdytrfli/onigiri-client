@@ -78,11 +78,35 @@ interface ServerDatabaseDao {
     )
     suspend fun getServerCurrentUser(serverId: String): User?
 
-    @Query("SELECT * FROM query_cache WHERE cacheKey = :cacheKey")
-    suspend fun getQueryCache(cacheKey: String): QueryCacheEntity?
+    // The payload is deliberately not selected: a large payload row would exceed CursorWindow.
+    @Query("SELECT cacheKey, updatedAt FROM query_cache WHERE cacheKey = :cacheKey")
+    suspend fun getQueryCacheMeta(cacheKey: String): QueryCacheMeta?
+
+    @Query("SELECT chunk FROM query_cache_chunks WHERE cacheKey = :cacheKey ORDER BY chunkIndex")
+    suspend fun getQueryCacheChunks(cacheKey: String): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun putQueryCache(entry: QueryCacheEntity)
+    suspend fun insertQueryCacheChunks(chunks: List<QueryCacheChunkEntity>)
+
+    @Query("DELETE FROM query_cache_chunks WHERE cacheKey = :cacheKey")
+    suspend fun deleteQueryCacheChunks(cacheKey: String)
+
+    @Query(
+        "INSERT OR REPLACE INTO query_cache (cacheKey, payload, updatedAt) VALUES (:cacheKey, '', :updatedAt)"
+    )
+    suspend fun putQueryCacheMeta(cacheKey: String, updatedAt: Long)
+
+    /** Replaces every chunk and the metadata as one transaction, so readers never see a mix. */
+    @Transaction
+    suspend fun replaceQueryCache(
+        cacheKey: String,
+        chunks: List<QueryCacheChunkEntity>,
+        updatedAt: Long,
+    ) {
+        deleteQueryCacheChunks(cacheKey)
+        if (chunks.isNotEmpty()) insertQueryCacheChunks(chunks)
+        putQueryCacheMeta(cacheKey, updatedAt)
+    }
 
     @Query("UPDATE query_cache SET updatedAt = 0 WHERE cacheKey = :cacheKey")
     suspend fun invalidateQueryCache(cacheKey: String)
@@ -92,7 +116,15 @@ interface ServerDatabaseDao {
 
     @Query("UPDATE query_cache SET updatedAt = 0") suspend fun invalidateAllQueryCache()
 
-    @Query("DELETE FROM query_cache") suspend fun clearQueryCache()
+    @Query("DELETE FROM query_cache") suspend fun deleteQueryCacheMeta()
+
+    @Query("DELETE FROM query_cache_chunks") suspend fun deleteAllQueryCacheChunks()
+
+    @Transaction
+    suspend fun clearQueryCache() {
+        deleteQueryCacheMeta()
+        deleteAllQueryCacheChunks()
+    }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertMovie(movie: FindroidMovieDto)
 

@@ -1,6 +1,6 @@
 package dev.hdytrfli.onigiri.swr
 
-import dev.hdytrfli.onigiri.database.QueryCacheEntity
+import dev.hdytrfli.onigiri.database.QueryCacheChunkEntity
 import dev.hdytrfli.onigiri.database.ServerDatabaseDao
 import dev.hdytrfli.onigiri.settings.domain.AppPreferences
 import java.io.IOException
@@ -149,13 +149,7 @@ constructor(
                         isStale = false,
                     )
                 logicalEntries[key]?.value = flow.value
-                database.putQueryCache(
-                    QueryCacheEntity(
-                        cacheKey = storageKey.value,
-                        payload = json.encodeToString(serializer, result),
-                        updatedAt = fetchedAt,
-                    )
-                )
+                persist(storageKey.value, json.encodeToString(serializer, result), fetchedAt)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -232,13 +226,7 @@ constructor(
             flow.value = updated
             logicalEntries[key]?.value = updated
             if (data != null) {
-                database.putQueryCache(
-                    QueryCacheEntity(
-                        cacheKey = storageKey.value,
-                        payload = json.encodeToString(serializer, data),
-                        updatedAt = updatedAt,
-                    )
-                )
+                persist(storageKey.value, json.encodeToString(serializer, data), updatedAt)
             }
         }
     }
@@ -348,18 +336,30 @@ constructor(
     private fun rawFlow(key: SwrKey): MutableStateFlow<SwrEntry<Any?>> =
         entries.computeIfAbsent(key) { MutableStateFlow(SwrEntry()) }
 
+    /** Splits a payload across rows so even huge libraries never exceed the CursorWindow limit. */
+    private suspend fun persist(cacheKey: String, payload: String, updatedAt: Long) {
+        val chunks =
+            payload.chunked(QUERY_CACHE_CHUNK_CHARS).mapIndexed { index, chunk ->
+                QueryCacheChunkEntity(
+                    cacheKey = cacheKey,
+                    chunkIndex = index,
+                    chunk = chunk,
+                )
+            }
+        database.replaceQueryCache(cacheKey, chunks, updatedAt)
+    }
+
     private suspend fun <T> ensureLoaded(key: SwrKey, serializer: KSerializer<T>) {
         val storageKey = scoped(key)
         if (loadedKeys.contains(storageKey)) return
         val flow = rawFlow(storageKey)
         loadMutex.withLock {
             if (loadedKeys.contains(storageKey)) return
-            val entity = database.getQueryCache(storageKey.value)
+            val entity = database.getQueryCacheMeta(storageKey.value)
             if (entity != null) {
-                val data = runCatching {
-                    json.decodeFromString(serializer, entity.payload)
-                }
-                    .getOrNull()
+                // Chunks are small enough that no single row can hit the CursorWindow limit.
+                val payload = database.getQueryCacheChunks(storageKey.value).joinToString("")
+                val data = runCatching { json.decodeFromString(serializer, payload) }.getOrNull()
                 if (data != null) {
                     val now = System.currentTimeMillis()
                     flow.value =
@@ -379,6 +379,9 @@ constructor(
 
     private companion object {
         const val DEFAULT_STALE_AFTER_MS = 5 * 60 * 1000L
+
+        /** ~256 KB of UTF-16 at worst, comfortably below the 2 MB CursorWindow limit. */
+        const val QUERY_CACHE_CHUNK_CHARS = 128 * 1024
         val MODES = listOf(false, true)
     }
 }
