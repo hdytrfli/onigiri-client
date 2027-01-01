@@ -68,6 +68,7 @@ import dev.hdytrfli.onigiri.ui.components.PageDots
 import dev.hdytrfli.onigiri.ui.components.TopBarPageShell
 import dev.hdytrfli.onigiri.ui.components.asLabelStyle
 import dev.hdytrfli.onigiri.ui.components.asSublabelStyle
+import dev.hdytrfli.onigiri.ui.theme.Dimens
 import dev.hdytrfli.onigiri.ui.theme.OnScrimSecondary
 import dev.hdytrfli.onigiri.ui.theme.spacings
 import dev.hdytrfli.onigiri.ui.utils.AppMotion
@@ -471,9 +472,11 @@ fun OnboardingScaffold(
                                 )
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
+                        // The settings column: the whole width of a phone, the shared content
+                        // width once there is more of it.
                         Column(
                             modifier =
-                                Modifier.widthIn(max = 420.dp)
+                                Modifier.widthIn(max = Dimens.contentColumnMaxWidth)
                                     .fillMaxWidth()
                                     .align(Alignment.CenterHorizontally)
                                     .heightIn(max = contentMaxHeight)
