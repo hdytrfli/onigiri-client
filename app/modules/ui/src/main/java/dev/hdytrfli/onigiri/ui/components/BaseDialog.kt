@@ -387,8 +387,10 @@ private const val DialogWidthFraction = 0.8f
 private fun rememberDialogMaxWidth(): Dp {
     val screenWidth = LocalConfiguration.current.screenWidthDp
     return remember(screenWidth) {
-        (screenWidth.dp.coerceAtMost(Dimens.contentMaxWidth) - MaterialTheme.spacings.gutter * 2) *
-            DialogWidthFraction
+        (screenWidth.dp - MaterialTheme.spacings.gutter * 2).coerceIn(
+            0.dp,
+            Dimens.contentColumnMaxWidth,
+        ) * DialogWidthFraction
     }
 }
 

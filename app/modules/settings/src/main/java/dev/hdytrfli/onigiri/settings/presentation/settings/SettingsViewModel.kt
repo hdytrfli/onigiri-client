@@ -602,8 +602,7 @@ constructor(
                                                                     appPreferences
                                                                         .playerMpvSubMarginTop,
                                                                 options =
-                                                                    R.array
-                                                                        .mpv_sub_margin_options,
+                                                                    R.array.mpv_sub_margin_options,
                                                                 optionValues =
                                                                     R.array.mpv_sub_margin,
                                                             ),
@@ -619,8 +618,7 @@ constructor(
                                                                     appPreferences
                                                                         .playerMpvSubMarginBottom,
                                                                 options =
-                                                                    R.array
-                                                                        .mpv_sub_margin_options,
+                                                                    R.array.mpv_sub_margin_options,
                                                                 optionValues =
                                                                     R.array.mpv_sub_margin,
                                                             ),

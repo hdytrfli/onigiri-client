@@ -212,7 +212,8 @@ class PlayerGestureHelper(
 
     /**
      * Shows the seek indicator for a request of [deltaMs], the same indicator the swipe seek uses:
-     * the offset appears at full opacity, without the message pill's fade, sized by the gesture text.
+     * the offset appears at full opacity, without the message pill's fade, sized by the gesture
+     * text.
      *
      * It names the step the seek settings ask for, straight away, instead of reading the landing
      * back: an exact seek stops there, while a keyframe jump stops at whichever keyframe comes

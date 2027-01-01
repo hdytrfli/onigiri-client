@@ -414,14 +414,13 @@ class PlayerActivity : BasePlayerActivity() {
     /**
      * Turns the selected subtitle track off, and back on to the track it was on.
      *
-     * The menu remembers the choice per item, so this goes through the same call. The index is
-     * kept here because once subtitles are off there is no selected group left to read it from.
+     * The menu remembers the choice per item, so this goes through the same call. The index is kept
+     * here because once subtitles are off there is no selected group left to read it from.
      */
     private fun toggleKeyboardSubtitles() {
         val player = viewModel.player
-        val groups = player.currentTracks.groups.filter {
-            it.type == C.TRACK_TYPE_TEXT && it.isSupported
-        }
+        val groups =
+            player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSupported }
         val selected = groups.indexOfFirst { it.isSelected }
         if (selected >= 0) {
             keyboardSubtitleTrackIndex = selected

@@ -75,8 +75,9 @@ object MpvSubtitleOptions {
 
     /**
      * Vertical alignment for the styling override. The plain style stays bottom-anchored, so a
-     * cue that carries its own top alignment (a `{\an8}` tag or an ASS script's top style) still
-     * lands at the top edge and picks up the top margin.
+     * plain or converted cue that carries its own top alignment (a `{\an8}` tag) still lands at the
+     * top edge and picks up the top margin. Native ASS/SSA scripts keep their own alignment and
+     * margins.
      */
     const val ALIGN_Y = "bottom"
 
@@ -87,13 +88,16 @@ object MpvSubtitleOptions {
      * from [marginY], while top-anchored text is placed by that margin measured from the top edge.
      * The margin therefore carries [topMargin], and `sub-pos` is pulled back by the same amount so
      * bottom subtitles end up at [bottomMargin].
+     *
+     * These options only reach plain text subtitles and converted formats such as SRT; native
+     * ASS/SSA scripts keep the position and margins they carry.
      */
     fun subPos(topMargin: Int, bottomMargin: Int): Int =
         (100 - bottomMargin + topMargin).coerceIn(0, 150)
 
     /**
-     * `sub-margin-y` for [topMargin], in mpv's scaled pixels: 720 of them are the screen height,
-     * so a percentage maps straight onto the margin.
+     * `sub-margin-y` for [topMargin], in mpv's scaled pixels: 720 of them are the screen height, so
+     * a percentage maps straight onto the margin.
      */
     fun marginY(topMargin: Int): Int = topMargin * SCALED_PX_HEIGHT / 100
 

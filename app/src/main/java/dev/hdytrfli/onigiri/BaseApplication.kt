@@ -59,11 +59,13 @@ class BaseApplication : Application(), Configuration.Provider, SingletonImageLoa
         // The single subtitle position slider (0 = top, 100 = bottom) became separate margins from
         // the top and bottom edges, both in percent of the screen height.
         val prefs = appPreferences.sharedPreferences
-        val legacyPosition = prefs.getString("pref_player_mpv_sub_pos", null)
+        val legacyKey = "pref_player_mpv_sub_pos"
+        val legacyPosition = prefs.getString(legacyKey, null)
         if (legacyPosition != null) {
             val position = legacyPosition.toIntOrNull() ?: 95
-            if (!prefs.contains("pref_player_mpv_sub_margin_top") &&
-                !prefs.contains("pref_player_mpv_sub_margin_bottom")
+            if (
+                !prefs.contains(appPreferences.playerMpvSubMarginTop.backendName) &&
+                    !prefs.contains(appPreferences.playerMpvSubMarginBottom.backendName)
             ) {
                 if (position < 50) {
                     appPreferences.setValue(
@@ -77,7 +79,7 @@ class BaseApplication : Application(), Configuration.Provider, SingletonImageLoa
                     )
                 }
             }
-            prefs.edit().remove("pref_player_mpv_sub_pos").apply()
+            prefs.edit().remove(legacyKey).apply()
         }
     }
 

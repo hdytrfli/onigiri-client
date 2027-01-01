@@ -1340,14 +1340,13 @@ class MPVPlayer(
      *
      * Forward, a relative seek of a hair in the direction of travel snaps to the next keyframe.
      * Backward, the demuxer takes the keyframe at or before the target, which is the one the
-     * current GOP already starts at: the picture only rewinds to where that GOP began, so the
-     * press can look like it did nothing. A backward press therefore walks two steps - onto that
+     * current GOP already starts at: the picture only rewinds to where that GOP began, so the press
+     * can look like it did nothing. A backward press therefore walks two steps - onto that
      * keyframe, then past it to the one before - and a burst of presses is walked one step at a
      * time, each waiting for the previous one to land.
      *
-     * The step back is longer than the hair forward because playback moves on between the
-     * landing and the next command, so a one-frame target would land on the keyframe it started
-     * from again.
+     * The step back is longer than the hair forward because playback moves on between the landing
+     * and the next command, so a one-frame target would land on the keyframe it started from again.
      *
      * There is no step size to honour, so the configured increment goes unused in this mode.
      */
@@ -1913,9 +1912,9 @@ class MPVPlayer(
     private var subtitleIsAss: Boolean = false
 
     /**
-     * Applies the configured subtitle margins. Plain text subtitles always use them; ASS/SSA
-     * subtitles only follow them when the user's style override says so, otherwise they keep the
-     * position from the script.
+     * Applies the configured subtitle margins. Plain text subtitles always use them; native ASS/SSA
+     * scripts keep their own margins and alignment, so only the line-position shift reaches them,
+     * unless their style override is off and the position stays neutral.
      */
     fun configureSubtitlePosition(topMargin: Int, bottomMargin: Int, assOverridden: Boolean) {
         configuredSubPos = MpvSubtitleOptions.subPos(topMargin, bottomMargin)
