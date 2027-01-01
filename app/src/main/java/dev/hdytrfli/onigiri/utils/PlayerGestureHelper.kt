@@ -93,6 +93,9 @@ class PlayerGestureHelper(
 
     /** Double taps inside the current burst, which is one keyframe jump each in keyframe mode. */
     private var doubleTapTaps: Int = 0
+
+    /** Where the current double-tap burst started, so the OSD can show the real jump. */
+    private var doubleTapBurstStartMs: Long = 0L
     private val doubleTapSeekRunnable = Runnable { applyDoubleTapSeek() }
 
     private val screenWidth = Resources.getSystem().displayMetrics.widthPixels
@@ -167,6 +170,7 @@ class PlayerGestureHelper(
             doubleTapDirection = direction
             doubleTapAccumulator = 0L
             doubleTapTaps = 0
+            doubleTapBurstStartMs = playerView.player?.currentPosition ?: 0L
         }
         doubleTapAccumulator +=
             if (direction > 0) {
@@ -179,31 +183,40 @@ class PlayerGestureHelper(
         doubleTapTaps++
         playerView.removeCallbacks(doubleTapSeekRunnable)
         playerView.postDelayed(doubleTapSeekRunnable, DOUBLE_TAP_WINDOW_MS)
-        // Keyframe mode has no step size, so there is no offset to preview: the landing position
-        // is shown once the jump is applied.
-        if (!isKeyframeSeeking()) {
-            activity.showSeekDeltaMessage(direction * doubleTapAccumulator)
-        }
     }
 
     private fun applyDoubleTapSeek() {
         val player = playerView.player as? MPVPlayer ?: return
         if (doubleTapDirection == 0 || doubleTapAccumulator <= 0L) return
+        val start = doubleTapBurstStartMs
         if (player.isKeyframeSeeking) {
             // One double tap is one keyframe; the accumulated step does not apply in this mode.
             repeat(doubleTapTaps.coerceAtLeast(1)) { player.seekToKeyframe(doubleTapDirection) }
-            activity.scheduleKeyframeSeekPill()
         } else {
             player.seekBy(doubleTapDirection * doubleTapAccumulator)
-            activity.schedulePlayerOverlayMessageHide()
         }
+        activity.scheduleSeekPill(start)
         doubleTapDirection = 0
         doubleTapAccumulator = 0L
         doubleTapTaps = 0
+        doubleTapBurstStartMs = 0L
     }
 
-    private fun isKeyframeSeeking(): Boolean =
-        (playerView.player as? MPVPlayer)?.isKeyframeSeeking == true
+    /**
+     * Shows the seek OSD for a jump of [deltaMs], the same indicator the swipe seek uses: the
+     * offset appears at full opacity, without the message pill's fade, sized by the gesture text.
+     */
+    fun showSeekOsd(deltaMs: Long) {
+        val layout = activity.binding.progressScrubberLayout
+        activity.binding.progressScrubberTrickplay.visibility = View.GONE
+        layout.animate().cancel()
+        layout.alpha = 1f
+        layout.visibility = View.VISIBLE
+        activity.binding.progressScrubberText.text = longToTimestamp(deltaMs)
+        // The swipe seek hides its indicator after a second; the keys do the same.
+        layout.removeCallbacks(hideGestureProgressOverlayAction)
+        layout.postDelayed(hideGestureProgressOverlayAction, 1000L)
+    }
 
     private fun enableSpeedIncrease() {
         playerView.player?.let {
