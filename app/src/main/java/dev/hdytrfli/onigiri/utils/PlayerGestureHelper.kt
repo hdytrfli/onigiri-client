@@ -91,8 +91,8 @@ class PlayerGestureHelper(
     private var doubleTapAccumulator: Long = 0L
     private var doubleTapDirection: Int = 0
 
-    /** Where the current double-tap burst started, so the pill can show the real jump. */
-    private var doubleTapBurstStartMs: Long = 0L
+    /** Double taps inside the current burst, which is one keyframe jump each in keyframe mode. */
+    private var doubleTapTaps: Int = 0
     private val doubleTapSeekRunnable = Runnable { applyDoubleTapSeek() }
 
     private val screenWidth = Resources.getSystem().displayMetrics.widthPixels
@@ -166,7 +166,7 @@ class PlayerGestureHelper(
         if (direction != doubleTapDirection) {
             doubleTapDirection = direction
             doubleTapAccumulator = 0L
-            doubleTapBurstStartMs = playerView.player?.currentPosition ?: 0L
+            doubleTapTaps = 0
         }
         doubleTapAccumulator +=
             if (direction > 0) {
@@ -176,22 +176,34 @@ class PlayerGestureHelper(
                 appPreferences.getValue(appPreferences.playerSeekBackIncStep).toLongOrNull()
                     ?: 5_000L
             }
+        doubleTapTaps++
         playerView.removeCallbacks(doubleTapSeekRunnable)
         playerView.postDelayed(doubleTapSeekRunnable, DOUBLE_TAP_WINDOW_MS)
-        activity.showPersistentPlayerOverlayMessage(
-            longToTimestamp(direction * doubleTapAccumulator)
-        )
+        // Keyframe mode has no step size, so there is no offset to preview: the landing position
+        // is shown once the jump is applied.
+        if (!isKeyframeSeeking()) {
+            activity.showSeekDeltaMessage(direction * doubleTapAccumulator)
+        }
     }
 
     private fun applyDoubleTapSeek() {
         val player = playerView.player as? MPVPlayer ?: return
         if (doubleTapDirection == 0 || doubleTapAccumulator <= 0L) return
-        // The whole burst in one seek, so keyframe seeking only has to find one keyframe.
-        player.seekBy(doubleTapDirection * doubleTapAccumulator)
-        activity.showSeekOverlay(doubleTapBurstStartMs, doubleTapDirection * doubleTapAccumulator)
+        if (player.isKeyframeSeeking) {
+            // One double tap is one keyframe; the accumulated step does not apply in this mode.
+            repeat(doubleTapTaps.coerceAtLeast(1)) { player.seekToKeyframe(doubleTapDirection) }
+            activity.scheduleKeyframeSeekPill()
+        } else {
+            player.seekBy(doubleTapDirection * doubleTapAccumulator)
+            activity.schedulePlayerOverlayMessageHide()
+        }
         doubleTapDirection = 0
         doubleTapAccumulator = 0L
+        doubleTapTaps = 0
     }
+
+    private fun isKeyframeSeeking(): Boolean =
+        (playerView.player as? MPVPlayer)?.isKeyframeSeeking == true
 
     private fun enableSpeedIncrease() {
         playerView.player?.let {

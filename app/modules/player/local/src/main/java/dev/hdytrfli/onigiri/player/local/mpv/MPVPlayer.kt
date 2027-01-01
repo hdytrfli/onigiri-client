@@ -71,6 +71,9 @@ private const val DYNAMIC_ZOOM_MIN = -1.0
 /** Finger movement is amplified a little, which is what makes the pinch feel responsive. */
 private const val DYNAMIC_ZOOM_GAIN = 1.2
 
+/** The hair of a relative seek used to walk one keyframe; the demuxer snaps it to the boundary. */
+private const val KEYFRAME_JUMP_SECONDS = "0.001"
+
 class MPVPlayer(
     context: Context,
     private val audioAttributes: AudioAttributes = AudioAttributes.DEFAULT,
@@ -1215,13 +1218,8 @@ class MPVPlayer(
                     (seekCommand == Player.COMMAND_SEEK_FORWARD ||
                         seekCommand == Player.COMMAND_SEEK_BACK)
             ) {
-                // A step in keyframe mode is applied relatively - see seekBy - so that repeated
-                // presses always cross into the next keyframe instead of being clamped to the one
-                // already on screen.
-                seekBy(
-                    if (seekCommand == Player.COMMAND_SEEK_FORWARD) seekForwardIncrement
-                    else -seekBackIncrement
-                )
+                // Keyframe mode has no step size: the buttons walk one keyframe at a time.
+                seekToKeyframe(if (seekCommand == Player.COMMAND_SEEK_FORWARD) 1 else -1)
                 return
             }
             initialSeekTo =
@@ -1277,14 +1275,9 @@ class MPVPlayer(
     }
 
     /**
-     * Seeks [deltaMs] from the current position, honouring the user's seek mode.
+     * Seeks [deltaMs] from the current position, for exact seeking.
      *
-     * Keyframe seeking asks mpv for a relative seek, which makes the demuxer pick the keyframe in
-     * the direction of travel. An absolute target is clamped to the keyframe already on screen
-     * until the step has grown past the next one, so a small step looked stuck and repeated presses
-     * only moved the overlay.
-     *
-     * @return the position that was requested, for the seek overlay.
+     * @return the requested position, for the seek pill.
      */
     fun seekBy(deltaMs: Long): Long {
         val position = currentPosition
@@ -1294,19 +1287,31 @@ class MPVPlayer(
                 if (duration != null) it.coerceAtMost(duration) else it
             }
         if (isPlayerReady) {
-            if (exactSeeking) {
-                requestAbsoluteSeek(target)
-            } else {
-                MPVLib.command(
-                    "seek",
-                    "${deltaMs.toDouble().div(C.MILLIS_PER_SECOND)}",
-                    "relative+keyframes",
-                )
-            }
+            requestAbsoluteSeek(target)
         } else {
             initialSeekTo = target
         }
         return target
+    }
+
+    /** True when steps land on keyframes instead of on the requested position. */
+    val isKeyframeSeeking: Boolean
+        get() = !exactSeeking
+
+    /**
+     * Jumps to the next keyframe when [direction] is positive, the previous one otherwise.
+     *
+     * A relative seek of a hair in the direction of travel makes the demuxer pick the first
+     * keyframe at or after that point, which is the neighbouring keyframe in the file. There is no
+     * step size to honour, so the configured increment goes unused in this mode.
+     */
+    fun seekToKeyframe(direction: Int) {
+        if (!isPlayerReady) return
+        MPVLib.command(
+            "seek",
+            if (direction > 0) KEYFRAME_JUMP_SECONDS else "-$KEYFRAME_JUMP_SECONDS",
+            "relative+keyframes",
+        )
     }
 
     private fun requestAbsoluteSeek(positionMs: Long) {
