@@ -336,12 +336,7 @@ class MPVPlayer(
         MPVLib.setOptionString("sub-font-size", subFontSize)
         MPVLib.setOptionString("sub-color", subColor)
         MPVLib.setOptionString("sub-pos", subPos)
-        // Plain text subtitles are anchored by the top edge in the upper half of the position
-        // range, see MpvSubtitleOptions.alignY.
-        MPVLib.setOptionString(
-            "sub-align-y",
-            MpvSubtitleOptions.alignY(subPos.toIntOrNull() ?: 100),
-        )
+        MPVLib.setOptionString("sub-align-y", MpvSubtitleOptions.ALIGN_Y)
         MPVLib.setOptionString("sub-margin-y", subMarginY)
         MPVLib.setOptionString("sub-use-margins", subUseMargins)
         MPVLib.setOptionString("sub-ass-force-margins", subUseMargins)
@@ -1913,16 +1908,18 @@ class MPVPlayer(
     }
 
     private var configuredSubPos: Int = 100
+    private var configuredSubMarginY: Int = 0
     private var assStyleOverridden: Boolean = true
     private var subtitleIsAss: Boolean = false
 
     /**
-     * Applies the configured subtitle position. Plain text subtitles always use it; ASS/SSA
-     * subtitles only follow it when the user's style override says so, otherwise they keep the
+     * Applies the configured subtitle margins. Plain text subtitles always use them; ASS/SSA
+     * subtitles only follow them when the user's style override says so, otherwise they keep the
      * position from the script.
      */
-    fun configureSubtitlePosition(position: Int, assOverridden: Boolean) {
-        configuredSubPos = position
+    fun configureSubtitlePosition(topMargin: Int, bottomMargin: Int, assOverridden: Boolean) {
+        configuredSubPos = MpvSubtitleOptions.subPos(topMargin, bottomMargin)
+        configuredSubMarginY = MpvSubtitleOptions.marginY(topMargin)
         assStyleOverridden = assOverridden
         applySubtitlePosition()
     }
@@ -1935,19 +1932,13 @@ class MPVPlayer(
     }
 
     private fun applySubtitlePosition() {
-        val effective =
-            if (subtitleIsAss && !assStyleOverridden) ASS_NEUTRAL_SUB_POS else configuredSubPos
+        val neutral = subtitleIsAss && !assStyleOverridden
+        val position = if (neutral) ASS_NEUTRAL_SUB_POS else configuredSubPos
+        val marginY = if (neutral) 0 else configuredSubMarginY
         runCatching {
-            MPVLib.setPropertyString("sub-pos", effective.toString())
-            // The upper half of the range is measured from the top edge: libass always anchors
-            // plain text by its bottom edge, so a small position would leave less than the
-            // requested gap and clamp the text against the top of the screen. There the margin
-            // carries the position instead.
-            MPVLib.setPropertyString("sub-align-y", MpvSubtitleOptions.alignY(effective))
-            MPVLib.setPropertyString(
-                "sub-margin-y",
-                MpvSubtitleOptions.marginY(effective).toString(),
-            )
+            MPVLib.setPropertyString("sub-pos", position.toString())
+            MPVLib.setPropertyString("sub-align-y", MpvSubtitleOptions.ALIGN_Y)
+            MPVLib.setPropertyString("sub-margin-y", marginY.toString())
         }
     }
 

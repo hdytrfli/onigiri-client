@@ -225,7 +225,10 @@ constructor(
                 .build()
 
         player.configureSubtitlePosition(
-            position = subOptions.getValue("sub-pos").toIntOrNull() ?: 100,
+            topMargin =
+                appPreferences.getValue(appPreferences.playerMpvSubMarginTop).toIntOrNull() ?: 5,
+            bottomMargin =
+                appPreferences.getValue(appPreferences.playerMpvSubMarginBottom).toIntOrNull() ?: 5,
             assOverridden = subOptions.getValue("sub-ass-override") != "no",
         )
     }

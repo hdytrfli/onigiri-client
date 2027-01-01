@@ -127,7 +127,10 @@ class AppPreferences(
     val playerMpvSubFontWeight =
         Preference("pref_player_mpv_sub_font_weight", SubtitleFonts.DEFAULT_WEIGHT.toString())
     val playerMpvSubColor = Preference("pref_player_mpv_sub_color", "#FFFFFFFF")
-    val playerMpvSubPosition = Preference("pref_player_mpv_sub_pos", "95")
+
+    /** Margins of plain subtitles from the edges, as percent of the screen height. */
+    val playerMpvSubMarginTop = Preference("pref_player_mpv_sub_margin_top", "5")
+    val playerMpvSubMarginBottom = Preference("pref_player_mpv_sub_margin_bottom", "5")
 
     /** Where subtitles are anchored: the whole screen, or just the video frame. */
     val playerMpvSubAnchor = Preference("pref_player_mpv_sub_anchor", "screen")

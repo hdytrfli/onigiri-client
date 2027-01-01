@@ -51,15 +51,17 @@ object MpvSubtitleOptions {
         val weight =
             appPreferences.getValue(appPreferences.playerMpvSubFontWeight).toIntOrNull()
                 ?: SubtitleFonts.DEFAULT_WEIGHT
-        val position =
-            appPreferences.getValue(appPreferences.playerMpvSubPosition).toIntOrNull() ?: 100
+        val topMargin =
+            appPreferences.getValue(appPreferences.playerMpvSubMarginTop).toIntOrNull() ?: 5
+        val bottomMargin =
+            appPreferences.getValue(appPreferences.playerMpvSubMarginBottom).toIntOrNull() ?: 5
 
         return mapOf(
             "sub-font" to SubtitleFonts.fontOption(font, weight),
             "sub-font-size" to appPreferences.getValue(appPreferences.playerMpvSubFontSize),
             "sub-color" to appPreferences.getValue(appPreferences.playerMpvSubColor),
-            "sub-pos" to position.toString(),
-            "sub-margin-y" to marginY(position).toString(),
+            "sub-pos" to subPos(topMargin, bottomMargin).toString(),
+            "sub-margin-y" to marginY(topMargin).toString(),
             "sub-use-margins" to subUseMargins,
             "sub-ass-force-margins" to subUseMargins,
             "sub-outline-size" to borderSize,
@@ -72,28 +74,28 @@ object MpvSubtitleOptions {
     }
 
     /**
-     * Positions below [TOP_ANCHOR_LIMIT] are measured from the top of the screen.
-     *
-     * libass anchors plain text subtitles by their bottom edge, and the position it is given is
-     * where that edge ends up. The bottom half of the range needs exactly that, but near the top
-     * the requested line eats into the gap - the text is drawn as high as its own height allows -
-     * and at the very top libass clamps the text against the screen edge. Anchoring the top half by
-     * the top edge instead keeps the configured gap and lets multi line subtitles grow downward
-     * from it.
+     * Vertical alignment for the styling override. The plain style stays bottom-anchored, so a
+     * cue that carries its own top alignment (a `{\an8}` tag or an ASS script's top style) still
+     * lands at the top edge and picks up the top margin.
      */
-    fun isTopAnchored(positionPercent: Int): Boolean = positionPercent < TOP_ANCHOR_LIMIT
-
-    /** `sub-align-y` for [positionPercent]. */
-    fun alignY(positionPercent: Int): String =
-        if (isTopAnchored(positionPercent)) "top" else "bottom"
+    const val ALIGN_Y = "bottom"
 
     /**
-     * `sub-margin-y` for [positionPercent], in mpv's scaled pixels: 720 of them are the screen
-     * height, so a percentage maps straight onto the margin.
+     * `sub-pos` for the two margins.
+     *
+     * Bottom-anchored text sits `100 - sub-pos` percent up from the bottom edge plus the margin
+     * from [marginY], while top-anchored text is placed by that margin measured from the top edge.
+     * The margin therefore carries [topMargin], and `sub-pos` is pulled back by the same amount so
+     * bottom subtitles end up at [bottomMargin].
      */
-    fun marginY(positionPercent: Int): Int =
-        if (isTopAnchored(positionPercent)) positionPercent * SCALED_PX_HEIGHT / 100 else 0
+    fun subPos(topMargin: Int, bottomMargin: Int): Int =
+        (100 - bottomMargin + topMargin).coerceIn(0, 150)
 
-    private const val TOP_ANCHOR_LIMIT = 50
+    /**
+     * `sub-margin-y` for [topMargin], in mpv's scaled pixels: 720 of them are the screen height,
+     * so a percentage maps straight onto the margin.
+     */
+    fun marginY(topMargin: Int): Int = topMargin * SCALED_PX_HEIGHT / 100
+
     private const val SCALED_PX_HEIGHT = 720
 }

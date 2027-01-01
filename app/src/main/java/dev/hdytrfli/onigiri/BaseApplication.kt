@@ -56,11 +56,28 @@ class BaseApplication : Application(), Configuration.Provider, SingletonImageLoa
             scheduleMpvCleanup(workManager)
         }
 
-        // The subtitle-position slider used to run past the screen bottom (up to 120%); its range
-        // is 0-100 now, so a stored 110/120 would otherwise fall outside the options.
-        val subPosition = appPreferences.getValue(appPreferences.playerMpvSubPosition)
-        if ((subPosition.toIntOrNull() ?: 0) > 100) {
-            appPreferences.setValue(appPreferences.playerMpvSubPosition, "100")
+        // The single subtitle position slider (0 = top, 100 = bottom) became separate margins from
+        // the top and bottom edges, both in percent of the screen height.
+        val prefs = appPreferences.sharedPreferences
+        val legacyPosition = prefs.getString("pref_player_mpv_sub_pos", null)
+        if (legacyPosition != null) {
+            val position = legacyPosition.toIntOrNull() ?: 95
+            if (!prefs.contains("pref_player_mpv_sub_margin_top") &&
+                !prefs.contains("pref_player_mpv_sub_margin_bottom")
+            ) {
+                if (position < 50) {
+                    appPreferences.setValue(
+                        appPreferences.playerMpvSubMarginTop,
+                        position.coerceIn(0, 50).toString(),
+                    )
+                } else {
+                    appPreferences.setValue(
+                        appPreferences.playerMpvSubMarginBottom,
+                        (100 - position).coerceIn(0, 50).toString(),
+                    )
+                }
+            }
+            prefs.edit().remove("pref_player_mpv_sub_pos").apply()
         }
     }
 

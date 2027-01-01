@@ -583,16 +583,48 @@ constructor(
                                         nameStringResource = R.string.mpv_sub_group_position,
                                         preferences =
                                             listOf(
-                                                PreferenceSlider(
+                                                PreferenceSliders(
                                                     nameStringResource =
                                                         R.string.pref_player_mpv_sub_pos,
                                                     descriptionStringRes =
                                                         R.string.pref_player_mpv_sub_pos_summary,
-                                                    optionIcon = OptionIcon.Subtitle,
-                                                    backendPreference =
-                                                        appPreferences.playerMpvSubPosition,
-                                                    options = R.array.mpv_sub_pos_options,
-                                                    optionValues = R.array.mpv_sub_pos,
+                                                    sliders =
+                                                        listOf(
+                                                            PreferenceSlider(
+                                                                nameStringResource =
+                                                                    R.string
+                                                                        .pref_player_mpv_sub_margin_top,
+                                                                descriptionStringRes =
+                                                                    R.string
+                                                                        .pref_player_mpv_sub_pos_summary,
+                                                                optionIcon = OptionIcon.Subtitle,
+                                                                backendPreference =
+                                                                    appPreferences
+                                                                        .playerMpvSubMarginTop,
+                                                                options =
+                                                                    R.array
+                                                                        .mpv_sub_margin_options,
+                                                                optionValues =
+                                                                    R.array.mpv_sub_margin,
+                                                            ),
+                                                            PreferenceSlider(
+                                                                nameStringResource =
+                                                                    R.string
+                                                                        .pref_player_mpv_sub_margin_bottom,
+                                                                descriptionStringRes =
+                                                                    R.string
+                                                                        .pref_player_mpv_sub_pos_summary,
+                                                                optionIcon = OptionIcon.Subtitle,
+                                                                backendPreference =
+                                                                    appPreferences
+                                                                        .playerMpvSubMarginBottom,
+                                                                options =
+                                                                    R.array
+                                                                        .mpv_sub_margin_options,
+                                                                optionValues =
+                                                                    R.array.mpv_sub_margin,
+                                                            ),
+                                                        ),
                                                 ),
                                                 PreferenceSelect(
                                                     nameStringResource =
