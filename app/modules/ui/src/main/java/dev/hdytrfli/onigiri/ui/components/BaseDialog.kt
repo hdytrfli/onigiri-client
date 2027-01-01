@@ -322,7 +322,7 @@ private fun BaseDialogImpl(
     Dialog(onDismissRequest = onDismiss) {
         val view = LocalView.current
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(PopupScrimAlpha) }
-        Column(modifier = Modifier.widthIn(max = Dimens.dialogMaxWidth).fillMaxWidth()) {
+        Column(modifier = Modifier.widthIn(max = rememberDialogMaxWidth()).fillMaxWidth()) {
             Card(
                 modifier = Modifier.fillMaxWidth().heightIn(max = rememberDialogCardMaxHeight()),
                 shape = RoundedCornerShape(PopupSurfaceRadius),
@@ -374,6 +374,23 @@ private val DialogActionsHeight = 72.dp
 
 /** Space kept free around the dialog window: platform margins plus system bars. */
 private val DialogWindowMargin = 96.dp
+
+/** Share of the page's content width a dialog card may use. */
+private const val DialogWidthFraction = 0.8f
+
+/**
+ * Width budget of the dialog card: a share of the page content width, which follows the window the
+ * way [PageContent] does - the full width of a phone, the shared column once there is more of it -
+ * so a dialog never outgrows the settings page it opens from.
+ */
+@Composable
+private fun rememberDialogMaxWidth(): Dp {
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    return remember(screenWidth) {
+        (screenWidth.dp.coerceAtMost(Dimens.contentMaxWidth) - MaterialTheme.spacings.gutter * 2) *
+            DialogWidthFraction
+    }
+}
 
 /** The card never grows past this share of the screen, however long its content is. */
 private const val DialogMaxHeightFraction = 0.6f

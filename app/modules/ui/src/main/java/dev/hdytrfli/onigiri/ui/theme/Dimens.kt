@@ -7,6 +7,12 @@ object Dimens {
     /** Max width of the wide, centred content columns (settings, identify, subtitles). */
     val contentMaxWidth = 640.dp
 
+    /**
+     * Width of a page content column itself, with the page gutter taken out: what a page's cards
+     * actually span, so dialogs and full-screen flows can line up with them.
+     */
+    val contentColumnMaxWidth = contentMaxWidth - Spacings.gutter * 2
+
     /** Max width of the music player artwork itself, independent of the swipe viewport. */
     val playerArtworkMaxWidth = 480.dp
 
@@ -18,7 +24,4 @@ object Dimens {
 
     /** Max height of a full-width dialog card. */
     val dialogMaxHeight = 540.dp
-
-    /** Max width of a compact settings dialog (grid layout, sort by). */
-    val dialogMaxWidth = 400.dp
 }
