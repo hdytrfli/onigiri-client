@@ -201,6 +201,9 @@ class PlayerActivity : BasePlayerActivity() {
     /** True while a play/pause key is held down, so its repeats never toggle twice. */
     private var playPauseKeyHeld = false
 
+    /** Subtitle track the keyboard last turned off, restored when subtitles are turned back on. */
+    private var keyboardSubtitleTrackIndex = 0
+
     /** Guards the seek OSD, so an older seek cannot post over a newer one. */
     private var seekPillToken = 0
 
@@ -282,6 +285,13 @@ class PlayerActivity : BasePlayerActivity() {
             if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 playerGestureHelper?.toggleKeyboardMute()
+            }
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_C) {
+            if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                toggleKeyboardSubtitles()
             }
             return true
         }
@@ -411,6 +421,33 @@ class PlayerActivity : BasePlayerActivity() {
         showPlayerOverlayMessage(
             getString(if (fill) R.string.player_zoom_fill else R.string.player_zoom_fit)
         )
+    }
+
+    /**
+     * Turns the selected subtitle track off, and back on to the track it was on.
+     *
+     * The menu remembers the choice per item, so this goes through the same call. The index is
+     * kept here because once subtitles are off there is no selected group left to read it from.
+     */
+    private fun toggleKeyboardSubtitles() {
+        val player = viewModel.player
+        val groups = player.currentTracks.groups.filter {
+            it.type == C.TRACK_TYPE_TEXT && it.isSupported
+        }
+        val selected = groups.indexOfFirst { it.isSelected }
+        if (selected >= 0) {
+            keyboardSubtitleTrackIndex = selected
+            viewModel.switchToTrack(C.TRACK_TYPE_TEXT, -1)
+            showPlayerOverlayMessage(getString(R.string.player_subtitles_off))
+            return
+        }
+        if (groups.isEmpty()) {
+            showPlayerOverlayMessage(getString(R.string.track_none_subtitle))
+            return
+        }
+        val index = keyboardSubtitleTrackIndex.coerceIn(0, groups.lastIndex)
+        viewModel.switchToTrack(C.TRACK_TYPE_TEXT, index)
+        showPlayerOverlayMessage(getString(R.string.player_subtitles_on))
     }
 
     /** Keys that only exist to walk focus through media3's controls. */

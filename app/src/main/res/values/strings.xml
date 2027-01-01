@@ -119,6 +119,8 @@
     <string name="player_subtitle_offset_unavailable">Subtitle offset is only available with the mpv player backend</string>
     <string name="player_subtitle_delay_earlier">Subtitles earlier</string>
     <string name="player_subtitle_delay_later">Subtitles later</string>
+    <string name="player_subtitles_on">Subtitles on</string>
+    <string name="player_subtitles_off">Subtitles off</string>
     <string name="player_time_finished_at">finished at %1$s</string>
     <string name="player_no_chapters">No chapters available</string>
     <string name="player_no_next_item">No next item available</string>
