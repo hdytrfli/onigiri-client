@@ -692,12 +692,15 @@ class MPVPlayer(
                     } else {
                         setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
                     }
-                    // A keyframe walk only counts a step once it landed: the next starts from there.
-                    if (keyframeSeekInFlight) {
-                        keyframeSeekInFlight = false
+                    // Any landing in keyframe mode is a keyframe, so a following step knows where
+                    // it is; a walk only counts a step once it landed, and starts the next there.
+                    if (!exactSeeking) {
                         val landedMs =
                             MPVLib.getPropertyDouble("time-pos")?.times(C.MILLIS_PER_SECOND)
                         if (landedMs != null) lastKeyframeMs = landedMs.toLong()
+                    }
+                    if (keyframeSeekInFlight) {
+                        keyframeSeekInFlight = false
                         issueNextKeyframeStep()
                     }
                 }
@@ -1417,9 +1420,12 @@ class MPVPlayer(
 
     private fun requestAbsoluteSeek(positionMs: Long) {
         if (!exactSeeking) {
-            // The landing of a keyframe seek is a keyframe too, so a following step has to know
-            // where it is; the walk picks the position up when the seek restarts playback.
-            keyframeSeekInFlight = true
+            // A jump elsewhere ends any walk in progress; the landing is picked up as the new
+            // keyframe, so a following step starts from there.
+            keyframeBackSteps = 0
+            keyframeForwardSteps = 0
+            keyframeSnapPending = false
+            keyframeSeekInFlight = false
         }
         MPVLib.command(
             "seek",
