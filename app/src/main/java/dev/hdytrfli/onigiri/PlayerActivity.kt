@@ -253,6 +253,33 @@ class PlayerActivity : BasePlayerActivity() {
             }
             return true
         }
+        if (keyCode == KeyEvent.KEYCODE_G) {
+            if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
+            // Held down it boosts the speed, released it drops back, the same gesture the finger
+            // long press does.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) playerGestureHelper?.startKeyboardSpeedBoost()
+            } else {
+                playerGestureHelper?.stopKeyboardSpeedBoost()
+            }
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
+            // Volume on the arrows, which otherwise only walk focus through the controls. Held
+            // keys repeat, and that is the expected way to turn the volume up or down.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                playerGestureHelper?.stepKeyboardVolume(up = keyCode == KeyEvent.KEYCODE_DPAD_UP)
+            }
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_M) {
+            if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                playerGestureHelper?.toggleKeyboardMute()
+            }
+            return true
+        }
         val isPlayPause =
             keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
         val direction =

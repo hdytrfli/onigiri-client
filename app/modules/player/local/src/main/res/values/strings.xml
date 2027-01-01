@@ -15,6 +15,8 @@
     <string name="player_controls_fast_forward">Fast forward</string>
     <string name="player_controls_next_chapter">Next chapter</string>
     <string name="player_speed_up">Speed up</string>
+    <string name="player_muted">Muted</string>
+    <string name="player_unmuted">Unmuted</string>
     <string name="player_controls_skip_forward">Skip forward</string>
     <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_progress">Progress bar</string>

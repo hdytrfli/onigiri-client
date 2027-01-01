@@ -220,6 +220,58 @@ class PlayerGestureHelper(
         }
     }
 
+    /** Hold-to-speed-up from the keyboard, the same boost the long press on the picture starts. */
+    fun startKeyboardSpeedBoost() {
+        enableSpeedIncrease()
+    }
+
+    /** Drops back to the normal speed when the keyboard's speed key is released. */
+    fun stopKeyboardSpeedBoost() {
+        if (lastPlaybackSpeed > 0) {
+            rampPlaybackSpeed(lastPlaybackSpeed)
+            lastPlaybackSpeed = 0f
+            activity.fadeOutPlayerOverlayMessage()
+        }
+    }
+
+    /** Steps the media volume for the keyboard, reusing the HUD the volume swipe shows. */
+    fun stepKeyboardVolume(up: Boolean) {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        if (max <= 0) return
+        val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val volume = (current + if (up) 1 else -1).coerceIn(0, max)
+        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0)
+        showVolumeHud(volume, max)
+    }
+
+    /** Mutes or unmutes the media stream for the keyboard, with the pill naming the state. */
+    fun toggleKeyboardMute() {
+        audioManager.adjustStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            AudioManager.ADJUST_TOGGLE_MUTE,
+            0,
+        )
+        val muted = audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
+        activity.showPlayerOverlayMessage(
+            activity.getString(if (muted) R.string.player_muted else R.string.player_unmuted)
+        )
+    }
+
+    private fun showVolumeHud(volume: Int, max: Int) {
+        val layout = activity.binding.gestureVolumeLayout
+        if (!volumeHudShown) {
+            volumeHudShown = true
+            showGestureHud(layout, fromLeft = true)
+        }
+        activity.binding.gestureVolumeProgressBar.max = max.times(100)
+        activity.binding.gestureVolumeProgressBar.progress = volume.times(100)
+        val percent = volume.times(100).div(max)
+        activity.binding.gestureVolumeText.text = "$percent%"
+        activity.binding.gestureVolumeImage.setImageLevel(percent)
+        layout.removeCallbacks(hideGestureVolumeIndicatorOverlayAction)
+        layout.postDelayed(hideGestureVolumeIndicatorOverlayAction, 1000)
+    }
+
     /**
      * Moves the playback speed to [target] in [SPEED_RAMP_STEPS] steps instead of one jump.
      *
