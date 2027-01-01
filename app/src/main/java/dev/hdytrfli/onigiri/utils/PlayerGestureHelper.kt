@@ -41,6 +41,12 @@ private const val SPEED_RAMP_STEP_MS = 15L
 /** How long consecutive double taps keep adding before the accumulated seek is applied. */
 private const val DOUBLE_TAP_WINDOW_MS = 500L
 
+/**
+ * How long the speed key has to be held before the boost starts, so shift used as a modifier -
+ * shift+arrows switch chapters - never ramps the speed on its way to the arrow.
+ */
+private const val SPEED_BOOST_ARM_DELAY_MS = 200L
+
 class PlayerGestureHelper(
     private val appPreferences: AppPreferences,
     private val activity: PlayerActivity,
@@ -255,13 +261,27 @@ class PlayerGestureHelper(
         }
     }
 
-    /** Hold-to-speed-up from the keyboard, the same boost the long press on the picture starts. */
+    private val speedBoostAction = Runnable { enableSpeedIncrease() }
+
+    /**
+     * Hold-to-speed-up from the keyboard, the same boost the long press on the picture starts.
+     *
+     * The boost is armed rather than started: the speed key is shift, which is also the chapter
+     * switch modifier, so a shift+arrow reaching the player cancels it before the speed changes.
+     */
     fun startKeyboardSpeedBoost() {
-        enableSpeedIncrease()
+        playerView.removeCallbacks(speedBoostAction)
+        playerView.postDelayed(speedBoostAction, SPEED_BOOST_ARM_DELAY_MS)
+    }
+
+    /** Drops an armed boost, for a key that only borrowed shift as a modifier. */
+    fun cancelKeyboardSpeedBoost() {
+        playerView.removeCallbacks(speedBoostAction)
     }
 
     /** Drops back to the normal speed when the keyboard's speed key is released. */
     fun stopKeyboardSpeedBoost() {
+        playerView.removeCallbacks(speedBoostAction)
         if (lastPlaybackSpeed > 0) {
             rampPlaybackSpeed(lastPlaybackSpeed)
             lastPlaybackSpeed = 0f

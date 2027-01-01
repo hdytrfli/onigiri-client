@@ -233,7 +233,7 @@ class PlayerActivity : BasePlayerActivity() {
 
     /**
      * Keyboard playback control: space toggles play/pause, arrows seek by the configured step,
-     * ctrl+arrows switch media items and shift+arrows switch chapters.
+     * shift holds the speed boost, ctrl+arrows switch media items and shift+arrows switch chapters.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
@@ -246,10 +246,11 @@ class PlayerActivity : BasePlayerActivity() {
             }
             return true
         }
-        if (keyCode == KeyEvent.KEYCODE_G) {
+        if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
             if (isPlayerSheetOpen()) return super.dispatchKeyEvent(event)
             // Held down it boosts the speed, released it drops back, the same gesture the finger
-            // long press does.
+            // long press does. The boost only starts once shift is really held, so using it as a
+            // modifier does not flick the speed up on the way to another key.
             if (event.action == KeyEvent.ACTION_DOWN) {
                 if (event.repeatCount == 0) playerGestureHelper?.startKeyboardSpeedBoost()
             } else {
@@ -316,6 +317,9 @@ class PlayerActivity : BasePlayerActivity() {
             return true
         }
         if (event.isShiftPressed) {
+            // Shift is the speed key while it is held on its own; an arrow makes it a modifier, so
+            // any boost still waiting to start is dropped.
+            playerGestureHelper?.cancelKeyboardSpeedBoost()
             if (isDown && event.repeatCount == 0) switchKeyboardChapter(direction)
             return true
         }
