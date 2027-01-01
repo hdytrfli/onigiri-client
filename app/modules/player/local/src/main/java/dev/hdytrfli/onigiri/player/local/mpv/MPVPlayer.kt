@@ -43,6 +43,7 @@ import `is`.xyz.mpv.MPVNode
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArraySet
+import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -73,6 +74,18 @@ private const val DYNAMIC_ZOOM_GAIN = 1.2
 
 /** The hair of a relative seek used to walk one keyframe; the demuxer snaps it to the boundary. */
 private const val KEYFRAME_JUMP_SECONDS = "0.001"
+
+/**
+ * How far back a backward step reaches. Playback moves on between a landing and the next seek
+ * command, so a one-frame target would snap to the keyframe it started from again.
+ */
+private const val KEYFRAME_BACK_STEP_SECONDS = "0.3"
+
+/** How close the position has to be to a keyframe to count as sitting on it. */
+private const val KEYFRAME_LANDING_TOLERANCE_MS = 40L
+
+/** How many keyframe presses can pile up while the previous step is still landing. */
+private const val KEYFRAME_STEP_QUEUE_LIMIT = 3
 
 class MPVPlayer(
     context: Context,
@@ -508,6 +521,19 @@ class MPVPlayer(
     private var initialSeekTo: Long = 0L
     private var oldMediaItem: MediaItem? = null
 
+    /** Keyframe the player last landed on, so a backward step knows where it starts. */
+    private var lastKeyframeMs: Long = -1L
+
+    /** Keyframe presses still to walk, counted per direction. */
+    private var keyframeBackSteps = 0
+    private var keyframeForwardSteps = 0
+
+    /** True while the keyframe seek that starts the next walk is still landing. */
+    private var keyframeSeekInFlight = false
+
+    /** True when the next backward walk has to snap onto the current GOP's keyframe first. */
+    private var keyframeSnapPending = false
+
     // mpv events
     override fun eventProperty(property: String) {
         // Nothing to do...
@@ -665,6 +691,14 @@ class MPVPlayer(
                         }
                     } else {
                         setPlayerStateAndNotifyIfChanged(playbackState = STATE_READY)
+                    }
+                    // A keyframe walk only counts a step once it landed: the next starts from there.
+                    if (keyframeSeekInFlight) {
+                        keyframeSeekInFlight = false
+                        val landedMs =
+                            MPVLib.getPropertyDouble("time-pos")?.times(C.MILLIS_PER_SECOND)
+                        if (landedMs != null) lastKeyframeMs = landedMs.toLong()
+                        issueNextKeyframeStep()
                     }
                 }
                 else -> Unit
@@ -1042,6 +1076,11 @@ class MPVPlayer(
         currentCacheDurationMs = null
         currentTracks = Tracks.EMPTY
         playbackParameters = PlaybackParameters.DEFAULT
+        lastKeyframeMs = -1L
+        keyframeBackSteps = 0
+        keyframeForwardSteps = 0
+        keyframeSeekInFlight = false
+        keyframeSnapPending = false
         initialCommands.clear()
     }
 
@@ -1301,20 +1340,87 @@ class MPVPlayer(
     /**
      * Jumps to the next keyframe when [direction] is positive, the previous one otherwise.
      *
-     * A relative seek of a hair in the direction of travel makes the demuxer pick the first
-     * keyframe at or after that point, which is the neighbouring keyframe in the file. There is no
-     * step size to honour, so the configured increment goes unused in this mode.
+     * Forward, a relative seek of a hair in the direction of travel snaps to the next keyframe.
+     * Backward, the demuxer takes the keyframe at or before the target, which is the one the
+     * current GOP already starts at: the picture only rewinds to where that GOP began, so the
+     * press can look like it did nothing. A backward press therefore walks two steps - onto that
+     * keyframe, then past it to the one before - and a burst of presses is walked one step at a
+     * time, each waiting for the previous one to land.
+     *
+     * The step back is longer than the hair forward because playback moves on between the
+     * landing and the next command, so a one-frame target would land on the keyframe it started
+     * from again.
+     *
+     * There is no step size to honour, so the configured increment goes unused in this mode.
      */
     fun seekToKeyframe(direction: Int) {
         if (!isPlayerReady) return
+        if (direction > 0) {
+            keyframeBackSteps = 0
+            keyframeSnapPending = false
+            keyframeForwardSteps =
+                (keyframeForwardSteps + 1).coerceAtMost(KEYFRAME_STEP_QUEUE_LIMIT)
+        } else {
+            keyframeForwardSteps = 0
+            keyframeBackSteps = (keyframeBackSteps + 1).coerceAtMost(KEYFRAME_STEP_QUEUE_LIMIT)
+            if (!keyframeSeekInFlight) {
+                // Sitting on a keyframe, the step below already moves; from inside a GOP it only
+                // snaps back to that GOP's keyframe, and one more step is needed after it.
+                keyframeSnapPending = !isOnKeyframe()
+            }
+        }
+        if (!keyframeSeekInFlight) issueNextKeyframeStep()
+    }
+
+    /** Sends the next queued keyframe seek, or stops the walk when nothing is left to do. */
+    private fun issueNextKeyframeStep() {
+        if (keyframeSnapPending) {
+            keyframeSnapPending = false
+            sendKeyframeStep(-1, KEYFRAME_JUMP_SECONDS)
+            return
+        }
+        if (keyframeBackSteps > 0) {
+            keyframeBackSteps--
+            sendKeyframeStep(-1, KEYFRAME_BACK_STEP_SECONDS)
+            return
+        }
+        if (keyframeForwardSteps > 0) {
+            keyframeForwardSteps--
+            sendKeyframeStep(1, KEYFRAME_JUMP_SECONDS)
+            return
+        }
+        keyframeSeekInFlight = false
+    }
+
+    /** True while a keyframe walk still has steps to land, so the OSD can wait for the last one. */
+    fun isKeyframeWalkInFlight(): Boolean =
+        keyframeSeekInFlight ||
+            keyframeSnapPending ||
+            keyframeBackSteps > 0 ||
+            keyframeForwardSteps > 0
+
+    private fun sendKeyframeStep(direction: Int, seconds: String) {
+        keyframeSeekInFlight = true
         MPVLib.command(
             "seek",
-            if (direction > 0) KEYFRAME_JUMP_SECONDS else "-$KEYFRAME_JUMP_SECONDS",
+            if (direction > 0) seconds else "-$seconds",
             "relative+keyframes",
         )
     }
 
+    /** True when the playback position sits on the keyframe the player last landed on. */
+    private fun isOnKeyframe(): Boolean {
+        val position = currentPositionMs ?: return false
+        return lastKeyframeMs >= 0 &&
+            abs(position - lastKeyframeMs) <= KEYFRAME_LANDING_TOLERANCE_MS
+    }
+
     private fun requestAbsoluteSeek(positionMs: Long) {
+        if (!exactSeeking) {
+            // The landing of a keyframe seek is a keyframe too, so a following step has to know
+            // where it is; the walk picks the position up when the seek restarts playback.
+            keyframeSeekInFlight = true
+        }
         MPVLib.command(
             "seek",
             "${positionMs.toDouble().div(C.MILLIS_PER_SECOND)}",
