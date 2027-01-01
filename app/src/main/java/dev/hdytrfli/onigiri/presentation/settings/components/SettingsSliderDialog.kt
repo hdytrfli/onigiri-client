@@ -129,6 +129,13 @@ fun SettingsSliderDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            preference.noteStringRes?.let {
+                Text(
+                    text = stringResource(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                )
+            }
         }
     }
 }

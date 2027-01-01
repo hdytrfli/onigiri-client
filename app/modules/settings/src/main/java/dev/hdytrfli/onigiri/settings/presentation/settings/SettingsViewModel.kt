@@ -1086,6 +1086,8 @@ constructor(
                                                         appPreferences.playerSeekBackIncStep,
                                                     options = R.array.seek_increment_options,
                                                     optionValues = R.array.seek_increment_values,
+                                                    noteStringRes =
+                                                        R.string.seek_increment_keyframe_note,
                                                 ),
                                                 PreferenceSlider(
                                                     nameStringResource =
@@ -1097,6 +1099,8 @@ constructor(
                                                         appPreferences.playerSeekForwardIncStep,
                                                     options = R.array.seek_increment_options,
                                                     optionValues = R.array.seek_increment_values,
+                                                    noteStringRes =
+                                                        R.string.seek_increment_keyframe_note,
                                                 ),
                                             ),
                                     ),

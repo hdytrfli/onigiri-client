@@ -238,6 +238,7 @@
     <string name="pref_player_time_end_format_summary">Clock format used for the end time</string>
     <string name="seek_back_increment_summary">How far each seek back goes</string>
     <string name="seek_forward_increment_summary">How far each seek forward goes</string>
+    <string name="seek_increment_keyframe_note">With keyframe seeking the player stops at the nearest keyframe instead, so a seek only estimates this step. The seek indicator still shows the increment.</string>
     <string name="pref_player_media_segments_skip_button_type_summary">Which segment types show the skip button</string>
     <string name="pref_player_media_segments_skip_button_duration_summary">How long the skip button stays visible</string>
     <string name="pref_player_media_segments_auto_skip_mode_summary">Always skip, or only in picture-in-picture</string>

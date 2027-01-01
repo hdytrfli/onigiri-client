@@ -22,4 +22,6 @@ data class PreferenceSlider(
     val optionValues: Int,
     val value: String? = null,
     val optionIcon: OptionIcon? = null,
+    /** A caveat shown under the description in the editing dialog, where it can wrap. */
+    @param:StringRes val noteStringRes: Int? = null,
 ) : Preference
