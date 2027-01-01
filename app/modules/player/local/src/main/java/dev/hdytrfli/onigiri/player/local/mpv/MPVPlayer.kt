@@ -1395,13 +1395,6 @@ class MPVPlayer(
         keyframeSeekInFlight = false
     }
 
-    /** True while a keyframe walk still has steps to land, so the OSD can wait for the last one. */
-    fun isKeyframeWalkInFlight(): Boolean =
-        keyframeSeekInFlight ||
-            keyframeSnapPending ||
-            keyframeBackSteps > 0 ||
-            keyframeForwardSteps > 0
-
     private fun sendKeyframeStep(direction: Int, seconds: String) {
         keyframeSeekInFlight = true
         MPVLib.command(

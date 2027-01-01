@@ -97,15 +97,6 @@ import timber.log.Timber
 var isControlsLocked: Boolean = false
 var isVolumeBrightnessLocked: Boolean = false
 
-/** Time given to a seek to land before the OSD reports what it actually jumped by. */
-private const val SEEK_PILL_DELAY_MS = 400L
-
-/** Time between checks while a keyframe walk is still stepping towards its landing. */
-private const val SEEK_PILL_SETTLE_MS = 150L
-
-/** How long the OSD keeps waiting for a slow keyframe walk before reporting what it has. */
-private const val SEEK_PILL_MAX_WAIT_MS = 1_500L
-
 private val playerSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 private val playerSpeedTexts = listOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "1.75x", "2x")
 private val playerBitrates =
@@ -195,17 +186,11 @@ class PlayerActivity : BasePlayerActivity() {
             R.id.player_detail_overlay,
         )
 
-    /** Where the current keyboard seek burst started, so the OSD can show the real jump. */
-    private var seekPillStartMs = 0L
-
     /** True while a play/pause key is held down, so its repeats never toggle twice. */
     private var playPauseKeyHeld = false
 
     /** Subtitle track the keyboard last turned off, restored when subtitles are turned back on. */
     private var keyboardSubtitleTrackIndex = 0
-
-    /** Guards the seek OSD, so an older seek cannot post over a newer one. */
-    private var seekPillToken = 0
 
     private val detailItemId = mutableStateOf<UUID?>(null)
     private val detailItemIsEpisode = mutableStateOf(false)
@@ -219,7 +204,7 @@ class PlayerActivity : BasePlayerActivity() {
             .withEndAction {
                 binding.progressScrubberLayout.visibility = View.GONE
                 binding.progressScrubberLayout.alpha = 1f
-                seekPillStartMs = 0L
+                playerGestureHelper?.resetSeekOsd()
             }
             .start()
     }
@@ -352,26 +337,25 @@ class PlayerActivity : BasePlayerActivity() {
 
     private fun seekFromKeyboard(direction: Int) {
         val player = viewModel.player
-        // The whole burst reads as one jump: the start is taken once, and every press until the
-        // OSD appears counts into the same offset.
-        val start = if (seekPillStartMs != 0L) seekPillStartMs else player.currentPosition
+        // Both modes report the step the increment setting asks for. The OSD says so immediately
+        // instead of waiting to read the landing back: only an exact seek stops on the step, while
+        // a keyframe jump stops at whichever keyframe comes next.
+        val step =
+            appPreferences
+                .getValue(
+                    if (direction > 0) appPreferences.playerSeekForwardIncStep
+                    else appPreferences.playerSeekBackIncStep
+                )
+                .toLongOrNull()
+                ?.coerceAtLeast(0L) ?: 5_000L
         if (player.isKeyframeSeeking) {
             // Keyframe mode has no step size: one press is one keyframe.
             player.seekToKeyframe(direction)
         } else {
-            val step =
-                appPreferences
-                    .getValue(
-                        if (direction > 0) appPreferences.playerSeekForwardIncStep
-                        else appPreferences.playerSeekBackIncStep
-                    )
-                    .toLongOrNull()
-                    ?.coerceAtLeast(0L) ?: 5_000L
             if (step == 0L) return
             player.seekBy(direction * step)
         }
-        seekPillStartMs = start
-        scheduleSeekPill(start)
+        if (step > 0L) playerGestureHelper?.showSeekStepOsd(direction * step)
     }
 
     private fun switchKeyboardMediaItem(direction: Int) {
@@ -1604,9 +1588,8 @@ class PlayerActivity : BasePlayerActivity() {
 
     /** Briefly shows [message] in the same pill used for the seek/speed-up overlay. */
     internal fun showPlayerOverlayMessage(message: String) {
-        seekPillStartMs = 0L
-        // A message takes over the pill, so a seek that has not landed yet must not post over it.
-        seekPillToken++
+        // A message takes over the pill, so a seek burst must not add to it any more.
+        playerGestureHelper?.resetSeekOsd()
         binding.progressScrubberTrickplay.visibility = View.GONE
         binding.progressScrubberText.text = message
         binding.progressScrubberLayout.animate().cancel()
@@ -1634,47 +1617,6 @@ class PlayerActivity : BasePlayerActivity() {
     internal fun schedulePlayerOverlayMessageHide() {
         binding.progressScrubberLayout.removeCallbacks(hidePlayerOverlayMessageAction)
         binding.progressScrubberLayout.postDelayed(hidePlayerOverlayMessageAction, 1500L)
-    }
-
-    /**
-     * Shows the seek OSD once the jump has landed, in the same style as the swipe seek.
-     *
-     * A seek does not land where it was asked to: an exact seek stops at the media edges, and a
-     * keyframe jump goes to whichever keyframe comes next, sometimes seconds away. Reading the
-     * position back after the jump lets both modes show the same `+`/`-` offset, naming the step
-     * that really happened instead of the one that was requested.
-     */
-    internal fun scheduleSeekPill(startMs: Long) {
-        val token = ++seekPillToken
-        postSeekPill(token, startMs, SEEK_PILL_DELAY_MS)
-    }
-
-    /**
-     * Waits for the seek from [startMs] to land, then shows the OSD once.
-     *
-     * A keyframe walk can take two seeks, so while it is still stepping the OSD is held back
-     * instead of reporting a jump that is only half way there.
-     */
-    private fun postSeekPill(token: Int, startMs: Long, waitMs: Long) {
-        binding.progressScrubberLayout.postDelayed(
-            {
-                if (token != seekPillToken) return@postDelayed
-                val player = viewModel.player
-                if (player.isKeyframeWalkInFlight() && waitMs < SEEK_PILL_MAX_WAIT_MS) {
-                    postSeekPill(token, startMs, waitMs + SEEK_PILL_SETTLE_MS)
-                    return@postDelayed
-                }
-                seekPillStartMs = 0L
-                val delta = player.currentPosition - startMs
-                // A press at the very start or end moves nothing, so there is nothing to report.
-                if (delta == 0L) {
-                    binding.progressScrubberLayout.visibility = View.GONE
-                } else {
-                    playerGestureHelper?.showSeekOsd(delta)
-                }
-            },
-            waitMs,
-        )
     }
 
     /** Fades the current overlay out without clearing its text, so it never flashes blank. */

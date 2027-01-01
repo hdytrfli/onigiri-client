@@ -94,8 +94,12 @@ class PlayerGestureHelper(
     /** Double taps inside the current burst, which is one keyframe jump each in keyframe mode. */
     private var doubleTapTaps: Int = 0
 
-    /** Where the current double-tap burst started, so the OSD can show the real jump. */
-    private var doubleTapBurstStartMs: Long = 0L
+    /**
+     * Seek step the current burst has asked for. Presses add up into one offset until the OSD
+     * hides, so three presses of the 5 s key read "+00:00:15".
+     */
+    private var seekStepShownMs: Long = 0L
+
     private val doubleTapSeekRunnable = Runnable { applyDoubleTapSeek() }
 
     private val screenWidth = Resources.getSystem().displayMetrics.widthPixels
@@ -170,7 +174,6 @@ class PlayerGestureHelper(
             doubleTapDirection = direction
             doubleTapAccumulator = 0L
             doubleTapTaps = 0
-            doubleTapBurstStartMs = playerView.player?.currentPosition ?: 0L
         }
         doubleTapAccumulator +=
             if (direction > 0) {
@@ -188,34 +191,53 @@ class PlayerGestureHelper(
     private fun applyDoubleTapSeek() {
         val player = playerView.player as? MPVPlayer ?: return
         if (doubleTapDirection == 0 || doubleTapAccumulator <= 0L) return
-        val start = doubleTapBurstStartMs
+        val requested = doubleTapDirection * doubleTapAccumulator
         if (player.isKeyframeSeeking) {
-            // One double tap is one keyframe; the accumulated step does not apply in this mode.
+            // One double tap is one keyframe; the accumulated step only sizes what the OSD says.
             repeat(doubleTapTaps.coerceAtLeast(1)) { player.seekToKeyframe(doubleTapDirection) }
         } else {
-            player.seekBy(doubleTapDirection * doubleTapAccumulator)
+            player.seekBy(requested)
         }
-        activity.scheduleSeekPill(start)
+        showSeekStepOsd(requested)
         doubleTapDirection = 0
         doubleTapAccumulator = 0L
         doubleTapTaps = 0
-        doubleTapBurstStartMs = 0L
     }
 
     /**
-     * Shows the seek OSD for a jump of [deltaMs], the same indicator the swipe seek uses: the
-     * offset appears at full opacity, without the message pill's fade, sized by the gesture text.
+     * Shows the seek indicator for a request of [deltaMs], the same indicator the swipe seek uses:
+     * the offset appears at full opacity, without the message pill's fade, sized by the gesture text.
+     *
+     * It names the step the seek settings ask for, straight away, instead of reading the landing
+     * back: an exact seek stops there, while a keyframe jump stops at whichever keyframe comes
+     * next, which is what the seek mode setting says. Presses in one burst add up, and a press in
+     * the opposite direction cancels the offsets they overlap.
      */
-    fun showSeekOsd(deltaMs: Long) {
+    fun showSeekStepOsd(deltaMs: Long) {
         val layout = activity.binding.progressScrubberLayout
+        seekStepShownMs += deltaMs
+        if (seekStepShownMs == 0L) {
+            layout.removeCallbacks(hideGestureProgressOverlayAction)
+            layout.visibility = View.GONE
+            return
+        }
         activity.binding.progressScrubberTrickplay.visibility = View.GONE
         layout.animate().cancel()
         layout.alpha = 1f
         layout.visibility = View.VISIBLE
-        activity.binding.progressScrubberText.text = longToTimestamp(deltaMs)
+        activity.binding.progressScrubberText.text = longToTimestamp(seekStepShownMs)
         // The swipe seek hides its indicator after a second; the keys do the same.
         layout.removeCallbacks(hideGestureProgressOverlayAction)
         layout.postDelayed(hideGestureProgressOverlayAction, 1000L)
+    }
+
+    /**
+     * Ends the running seek OSD: forgets the burst's offset and drops its pending hide, so a
+     * message pill that takes the indicator over is not cut short by it.
+     */
+    fun resetSeekOsd() {
+        seekStepShownMs = 0L
+        activity.binding.progressScrubberLayout.removeCallbacks(hideGestureProgressOverlayAction)
     }
 
     private fun enableSpeedIncrease() {
@@ -576,6 +598,8 @@ class PlayerGestureHelper(
 
     private val hideGestureProgressOverlayAction = Runnable {
         activity.binding.progressScrubberLayout.visibility = View.GONE
+        // The burst is over, so the next seek starts its offset from zero.
+        seekStepShownMs = 0L
     }
 
     /** Handles scale/zoom gesture */
